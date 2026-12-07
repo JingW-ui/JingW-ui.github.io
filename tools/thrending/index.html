@@ -99,13 +99,10 @@
 
   /* ---- Compact actions row + collapsible options panel ---- */
   [hidden]{display:none!important}
-  .controls-row{
-    flex:1 1 100%;display:flex;align-items:center;
-    justify-content:space-between;gap:10px;flex-wrap:wrap;
-  }
   .period-group{gap:8px}
   .actions-group{display:flex;align-items:center;gap:8px;margin-left:auto}
-  .icon-pill{display:inline-flex;align-items:center}
+  .icon-pill{display:inline-flex;align-items:center;gap:4px}
+  .pill-ic{line-height:1}
   .opt-count{
     display:inline-flex;align-items:center;justify-content:center;
     min-width:17px;height:17px;padding:0 5px;margin-left:5px;
@@ -421,11 +418,19 @@
 
   /* ---- Responsive ---- */
   @media(max-width:640px){
-    .header{padding-top:30px}
+    /* 顶栏精简:标题一行 + 两行控件,副标题与统计条不上屏 */
+    .header{padding-top:24px}
     .header h1{font-size:clamp(1.6rem,5vw,2.4rem)}
-    .header .subtitle{font-size:0.88rem}
+    .header .subtitle{display:none}
+    .stats-bar{display:none}
 
-    .controls{gap:8px;margin-top:22px;padding:0 14px}
+    .controls{gap:8px;margin-top:14px;padding:0 14px}
+    .search-group{flex:1 1 auto;justify-content:flex-start;order:1}
+    .actions-group{order:2}
+    .period-group{order:3;flex:1 1 100%}
+    /* 足迹/刷新收成图标钮,搜索框腾出宽度 */
+    .icon-pill .pill-tx{display:none}
+    .icon-pill{padding:6px 10px}
     .control-label{font-size:0.72rem}
     .pill{padding:6px 12px;font-size:0.78rem;border-radius:80px}
     .badge-style-pill{padding:5px 10px;font-size:0.72rem}
@@ -434,11 +439,7 @@
     .more-grid{gap:12px 22px}
     .agent-row{gap:10px;margin-bottom:36px}
 
-    .stats-bar{gap:18px;margin-bottom:28px;padding:0 16px}
-    .stat-value{font-size:1.15rem}
-    .stat-label{font-size:0.68rem}
-
-    .container{padding:0 12px;margin-top:20px}
+    .container{padding:0 12px;margin-top:14px}
     .repo-card{padding:14px 14px}
     .repo-rank{font-size:1.15rem;min-width:26px}
     .repo-info{min-width:0}
@@ -481,15 +482,12 @@
   }
 
   @media(max-width:400px){
+    .header{padding-top:20px}
     .header h1{font-size:1.5rem}
-    .header .subtitle{font-size:0.8rem}
-    .controls{gap:6px;margin-top:20px}
+    .controls{gap:6px;margin-top:12px;padding:0 12px}
     .pill{padding:5px 10px;font-size:0.72rem}
     .badge-style-pill{padding:4px 8px;font-size:0.68rem}
     .date-input{padding:4px 8px;font-size:16px}
-    .stats-bar{gap:12px}
-    .stat-value{font-size:1rem}
-    .stat-label{font-size:0.62rem}
     .repo-card{padding:11px 11px}
     .repo-rank{font-size:1rem;min-width:22px}
     .repo-name{font-size:0.85rem}
@@ -568,18 +566,16 @@
   <div class="control-group search-group">
     <input type="search" class="search-input" id="searchInput" placeholder="搜本榜名称/描述 · author:用户名" aria-label="搜索仓库或按作者筛选">
   </div>
-  <div class="controls-row">
-    <div class="control-group period-group">
-      <button class="pill view-pill" data-view="daily">Daily</button>
-      <button class="pill view-pill active" data-view="weekly">Weekly</button>
-      <button class="pill view-pill" data-view="monthly">Monthly</button>
-      <button class="pill view-pill" data-view="all">All-Time</button>
-    </div>
-    <div class="control-group actions-group">
-      <button class="pill icon-pill" id="histBtn" title="本浏览器保存的历史浏览足迹">🕘 足迹</button>
-      <button class="pill icon-pill" id="refreshBtn" title="清除缓存并重新拉取">↻ 刷新</button>
-      <button class="pill icon-pill" id="moreBtn" aria-expanded="false" aria-controls="morePanel" title="回看日期 / 语言 / 排序 / 徽章样式">选项<span class="opt-count" id="optCount" hidden></span></button>
-    </div>
+  <div class="control-group period-group">
+    <button class="pill view-pill" data-view="daily">Daily</button>
+    <button class="pill view-pill active" data-view="weekly">Weekly</button>
+    <button class="pill view-pill" data-view="monthly">Monthly</button>
+    <button class="pill view-pill" data-view="all">All-Time</button>
+  </div>
+  <div class="control-group actions-group">
+    <button class="pill icon-pill" id="histBtn" title="本浏览器保存的历史浏览足迹"><span class="pill-ic">🕘</span><span class="pill-tx">足迹</span></button>
+    <button class="pill icon-pill" id="refreshBtn" title="清除缓存并重新拉取"><span class="pill-ic">↻</span><span class="pill-tx">刷新</span></button>
+    <button class="pill icon-pill" id="moreBtn" aria-expanded="false" aria-controls="morePanel" title="回看日期 / 语言 / 排序 / 徽章样式">选项<span class="opt-count" id="optCount" hidden></span></button>
   </div>
   <div class="more-panel" id="morePanel" hidden>
     <div class="more-grid">
@@ -1212,7 +1208,10 @@
     updateHistBtn(hist.length);
   }
   function updateHistBtn(n) {
-    if (histBtn) histBtn.textContent = "🕘 足迹" + (n ? " (" + n + ")" : "");
+    if (!histBtn) return;
+    var tx = histBtn.querySelector(".pill-tx"); // 移动端为图标钮,文案写入文本 span
+    if (tx) tx.textContent = "足迹" + (n ? " (" + n + ")" : "");
+    else histBtn.textContent = "🕘 足迹" + (n ? " (" + n + ")" : "");
   }
 
   function renderHistory() {
