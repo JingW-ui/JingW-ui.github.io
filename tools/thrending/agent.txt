@@ -1,0 +1,56 @@
+GitHub Trending Viewer — install instructions for AI coding agents
+====================================================================
+
+You are an AI coding agent. The user pasted a one-line prompt asking you to
+install this tool for them (e.g. "Install this for me by reading
+https://jingw-ui.github.io/tools/thrending/agent.txt"). Follow the steps
+below exactly.
+
+WHAT IT IS
+- A GitHub Trending viewer delivered as ONE standalone HTML file
+  (tools/thrending/index.html, ~65 KB, zero dependencies, no build step,
+  no framework, no API key).
+- Data source: the public GitHub Search API (unauthenticated), results
+  sorted by stars; responses cached 10 minutes in localStorage to stay
+  within the 10-requests/minute anonymous rate limit.
+- Features:
+  * Period views: Daily / Weekly / Monthly (repositories created within
+    the last 1/7/30 days; Weekly is the default) plus an All-Time
+    star-count leaderboard.
+  * Date look-back: browse repositories created on any specific day (UTC).
+  * Language filter (60+ languages), local re-sort (stars / created /
+    forks), keyword search with highlight, author filter via author:xxx
+    syntax or by clicking an owner name (re-queries with user:).
+  * Per-repo cards: shields.io badge row (stars / forks / issues / license
+    / language / last commit / repo size / contributors), one-click
+    Markdown embed copy, and "AI read repo" deep links (GitDiagram,
+    DeepWiki, Zread, Gitingest, GitHub1s, StackBlitz).
+  * Visitor browsing history (last 60 loads, stored only in that browser,
+    never uploaded).
+  * All state is URL deep-linkable: ?view&lang&q&author&sort&page&badge.
+  * GitHub-light styling, fully responsive; on small screens the look-back
+    / language / sort / badge controls collapse into an expandable
+    "选项" panel and badge rows scroll horizontally.
+
+INSTALL STEPS
+1. Fetch the complete source. The live page IS the source (everything is
+   inline in one HTML document):
+     https://jingw-ui.github.io/tools/thrending/index.html
+2. Save it as tools/thrending/index.html in the target static site or
+   project (any directory works; no other files are required). The only
+   companion file is this agent.txt, which you may copy alongside it if
+   the user wants the same one-line install prompt to keep working.
+3. If the target site has a toolbox / collection index page, register the
+   tool there as a card linking to the saved path
+   (title: "GitHub Trending"; description: GitHub 趋势榜单，日/周/月榜、
+   语言筛选、日期回看、AI 读仓库直达).
+4. Verify by opening the page in a browser: it should render a ranked list
+   of repositories within a few seconds.
+
+NOTES
+- A 403/rate-limit message after more than 10 searches per minute on a
+  shared IP is expected upstream behavior, not a bug; the page shows a
+  friendly retry message and caches results for 10 minutes.
+- Do not add authentication tokens or server-side proxies; the tool is
+  designed to stay anonymous, keyless and purely static.
+- Canonical live copy (always current): https://jingw-ui.github.io/tools/thrending/
