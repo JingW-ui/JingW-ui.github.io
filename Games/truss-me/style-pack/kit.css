@@ -1,0 +1,57 @@
+/* Components inherit semantic roles. Gameplay layout, placement and copy belong to the game. */
+:root {
+  color: var(--ga-ink);
+  background: var(--ga-sky);
+  font: var(--ga-weight) var(--ga-type-body)/1.25 var(--ga-font);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+.ga-button, .ga-panel, .ga-dialogue, .ga-tooltip, .ga-hud, .ga-menu, .ga-card, .ga-toast {
+  color: var(--ga-ink);
+  background: var(--ga-surface);
+  border: var(--ga-border) solid var(--ga-ink);
+  border-radius: var(--ga-radius-edge);
+  box-shadow: var(--ga-shadow);
+}
+.ga-button {
+  appearance: none;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding: var(--ga-space-sm) var(--ga-space-md);
+  font: inherit;
+  cursor: pointer;
+  border-radius: var(--ga-radius-action);
+  transition: background-color var(--ga-fast) var(--ga-ease), transform var(--ga-fast) var(--ga-ease);
+}
+.ga-button:is(:hover, [aria-pressed="true"]):not(:disabled), .ga-button[data-primary] {
+  color: var(--ga-on-accent);
+  background: var(--ga-accent);
+}
+.ga-button:active:not(:disabled) { transform: translateY(2px); }
+.ga-button:disabled { opacity: .58; cursor: default; }
+.ga-button:focus-visible, .ga-menu :is(a, button):focus-visible {
+  outline: 3px solid var(--ga-ink);
+  box-shadow: 0 0 0 2px var(--ga-surface);
+  outline-offset: 2px;
+}
+.ga-panel, .ga-dialogue, .ga-menu, .ga-card, .ga-toast { padding: var(--ga-space-md); }
+.ga-dialogue { position: relative; overflow-wrap: anywhere; }
+.ga-hud, .ga-tooltip { padding: var(--ga-space-xs) var(--ga-space-md); }
+.ga-hud { font-variant-numeric: tabular-nums; }
+.ga-tooltip { font-size: var(--ga-type-small); }
+.ga-menu { min-inline-size: min(15rem, 90vw); }
+.ga-menu ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ga-space-sm); }
+.ga-menu .ga-button { inline-size: 100%; text-align: start; }
+.ga-card :is(h2,h3,p) { margin-block: 0 var(--ga-space-sm); }
+.ga-toast[data-tone="success"] { border-color: var(--ga-success); }
+.ga-toast[data-tone="danger"] { border-color: var(--ga-danger); }
+
+@media (min-width: 700px) {
+  :root, .ga-tooltip { font-size: var(--ga-type-readable); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --ga-fast: 0ms; --ga-action: 0ms; --ga-idle: 0ms; }
+  .ga-button { transition: none; }
+}
