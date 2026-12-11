@@ -181,22 +181,46 @@ def run_ffmpeg(args: list[str]) -> None:
         raise RuntimeError("ffmpeg 失败: " + " / ".join(tail))
 
 
-def to_webp_anim(src: Path, dst: Path, quality: int) -> None:
+def _filters(size: int, sharpen: float) -> list[str]:
+    """缩放/锐化滤镜。size=0 表示保持源尺寸（180×180）。
+
+    源素材只有 180px，手机上一放大就发虚。这里在打包阶段用 lanczos 放大到
+    稍大尺寸再轻微 unsharp，等于把插值做在离线环节，比运行时 GPU 双线性插值
+    明显更实一些；代价只是每条约 +6~10 KB。
+    """
+    out = []
+    if size:
+        out.append(f"scale={size}:{size}:flags=lanczos")
+    if sharpen > 0:
+        out.append(f"unsharp=5:5:{sharpen}")
+    return out
+
+
+def to_webp_anim(src: Path, dst: Path, quality: int,
+                 size: int = 0, sharpen: float = 0.0) -> None:
     dst.parent.mkdir(parents=True, exist_ok=True)
-    run_ffmpeg([
+    cmd = [
         "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(src),
+    ]
+    vf = _filters(size, sharpen)
+    if vf:
+        cmd += ["-vf", ",".join(vf)]
+    cmd += [
         "-vcodec", "libwebp_anim", "-lossless", "0", "-q:v", str(quality),
         "-loop", "0", "-fps_mode", "passthrough", "-an", str(dst),
-    ])
+    ]
+    run_ffmpeg(cmd)
 
 
-def to_mp4_loop(src: Path, dst: Path, crf: int) -> None:
+def to_mp4_loop(src: Path, dst: Path, crf: int,
+                size: int = 0, sharpen: float = 0.0) -> None:
     dst.parent.mkdir(parents=True, exist_ok=True)
+    vf = _filters(size, sharpen) or ["scale=trunc(iw/2)*2:trunc(ih/2)*2"]
     run_ffmpeg([
         "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(src),
         "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", str(crf),
         "-movflags", "+faststart", "-an",
-        "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", str(dst),
+        "-vf", ",".join(vf), str(dst),
     ])
 
 
@@ -243,9 +267,11 @@ def build_one(ex: dict, args, cache: Path, out: Path, formats: set[str]) -> dict
             src = cached_media(gif_rel, cache, args.hosts)
             record["gif_bytes"] = src.stat().st_size
             if "webp" in formats and (args.force or not webp_path.exists()):
-                to_webp_anim(src, webp_path, args.webp_quality)
+                to_webp_anim(src, webp_path, args.webp_quality,
+                             args.anim_size, args.sharpen)
             if "mp4" in formats and (args.force or not mp4_path.exists()):
-                to_mp4_loop(src, mp4_path, args.crf)
+                to_mp4_loop(src, mp4_path, args.crf,
+                            args.anim_size, args.sharpen)
         if webp_path.exists():
             record["files"]["webp"] = {
                 "path": f"media/{eid}.webp",
@@ -290,6 +316,10 @@ def main() -> int:
     ap.add_argument("--host", action="append", default=None,
                     help="自定义 CDN 基址, 可重复; 默认用内置三节点")
     ap.add_argument("--webp-quality", type=int, default=75)
+    ap.add_argument("--anim-size", type=int, default=0,
+                    help="动图长边像素; 0=保持源尺寸(180), 推荐 256(手机上更实)")
+    ap.add_argument("--sharpen", type=float, default=0.0,
+                    help="放大后轻度锐化强度, 0=关闭, 推荐 0.4")
     ap.add_argument("--thumb-quality", type=int, default=82)
     ap.add_argument("--crf", type=int, default=30)
     ap.add_argument("--seed", type=int, default=20261211, help="抽样随机种子")

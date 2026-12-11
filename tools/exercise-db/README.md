@@ -59,7 +59,9 @@ python scripts/build_app_assets.py --out ./app_assets --limit 24   # 抽样试�
 - 源数据只认本目录的 `assets/data/*.js`,不再重复抓上游元数据;
 - 媒体仍从 CDN 取,GIF 缓存在 `scripts/.media_cache/`(已在 .gitignore),重跑不重复下载;
 - 幂等:产物已存在则跳过,中断后重跑可续;`--force` 强制重转。
-- 实测:动画 WebP 均 35.8 KB、缩略图 3.2 KB,1324 条约 51 MB;MP4 均 9.6 KB,约 12 MB。
+- 源 GIF 只有 180×180,手机上放大必糊。`--anim-size 256 --sharpen 0.4` 在打包时用 lanczos 放大再轻度锐化,
+  等于把插值放在离线环节,比运行时 GPU 双线性明显实一些;实测动画 WebP 均 42.6 KB、缩略图 3.0 KB,1324 条约 59 MB。
+  开 `--anim-size 0` 则退回源尺寸(均 32.4 KB,约 42 MB)。MP4 均 9.6 KB,约 12 MB,仅作备选。
 
 App 端仓库不在本站内(避免被 Pages 产物打包),素材不进 git,按需本地生成。
 
