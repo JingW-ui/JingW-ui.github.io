@@ -2,7 +2,7 @@
 
 # JingW-ui.github.io
 
-> 纯静态个人站点：76 个在线工具、11 款 Windows 软件、39 个网页小游戏，全部免费、无广告、无构建——**下载源码双击即用，也可原样部署到你自己的站点**。
+> 纯静态个人站点：82 个在线工具、11 款 Windows 软件、42 个网页小游戏，全部免费、无广告、无构建——**下载源码双击即用，也可原样部署到你自己的站点**。
 
 **在线访问**：<https://jingw-ui.github.io>
 
@@ -10,8 +10,8 @@
 
 <table>
   <tr><td align="center"><a href="https://jingw-ui.github.io/"><img src="docs/readme/home.webp" alt="个人主页" width="100%"></a><br><b>个人主页</b> · 全站导航 + 随机推荐</td></tr>
-  <tr><td align="center"><a href="https://jingw-ui.github.io/tools/"><img src="docs/readme/tools.webp" alt="在线工具箱" width="100%"></a><br><b>在线工具箱</b> · 76 个即开即用</td></tr>
-  <tr><td align="center"><a href="https://jingw-ui.github.io/Games/"><img src="docs/readme/games.webp" alt="游戏中心" width="100%"></a><br><b>游戏中心</b> · 39 个网页小游戏</td></tr>
+  <tr><td align="center"><a href="https://jingw-ui.github.io/tools/"><img src="docs/readme/tools.webp" alt="在线工具箱" width="100%"></a><br><b>在线工具箱</b> · 82 个即开即用</td></tr>
+  <tr><td align="center"><a href="https://jingw-ui.github.io/Games/"><img src="docs/readme/games.webp" alt="游戏中心" width="100%"></a><br><b>游戏中心</b> · 42 个网页小游戏</td></tr>
   <tr><td align="center"><a href="https://jingw-ui.github.io/softwares/"><img src="docs/readme/softwares.webp" alt="软件下载" width="100%"></a><br><b>软件下载</b> · 11 款 Windows 软件</td></tr>
 </table>
 
@@ -19,9 +19,9 @@
 
 | 模块 | 规模 | 说明 | 技术栈 |
 |------|------|------|--------|
-| [在线工具箱](https://jingw-ui.github.io/tools/) | 76 个 | 浏览器直接使用的实用小工具：图片处理、格式转换、文本与开发辅助等，免安装、免注册 | 原生 HTML / CSS / JS |
+| [在线工具箱](https://jingw-ui.github.io/tools/) | 82 个 | 浏览器直接使用的实用小工具：图片处理、格式转换、文本与开发辅助等，免安装、免注册 | 原生 HTML / CSS / JS |
 | [软件下载](https://jingw-ui.github.io/softwares/) | 11 款 | Windows 桌面软件发布页：软件介绍、源码仓库与 Release 下载 | Python（PySide6 / PyTorch / YOLOv8） |
-| [游戏中心](https://jingw-ui.github.io/Games/) | 39 个 | 网页小游戏：休闲、益智、动作，打开即玩 | Canvas / 原生 JS |
+| [游戏中心](https://jingw-ui.github.io/Games/) | 42 个 | 网页小游戏：休闲、益智、动作，打开即玩 | Canvas / 原生 JS |
 | [个人主页](https://jingw-ui.github.io/) | — | 全站导航与各模块随机推荐入口 | 原生 HTML / CSS / JS |
 | [简历 / 演示 / 获奖 / 幻灯片](https://jingw-ui.github.io/resume/) | 4 个模块 | resume、videos、carousel、ppt 四组静态页面 | HTML / CSS |
 
@@ -53,9 +53,9 @@
 ```
 JingW-ui.github.io/
 ├── index.html                              # 个人主页：全站导航 + 随机推荐
-├── tools/                                  # 76 个在线工具（每个工具一个子目录）
+├── tools/                                  # 82 个在线工具（每个工具一个子目录）
 ├── softwares/                              # 11 款 Windows 软件的下载索引
-├── Games/                                  # 39 个网页小游戏（每个游戏一个子目录）
+├── Games/                                  # 42 个网页小游戏（每个游戏一个子目录）
 ├── resume/  cv/  videos/  carousel/  ppt/  # 简历 / 求职视频 / 获奖画廊 / 幻灯片
 ├── skills/                                 # AI Agent Skills
 ├── imgs/  resources/                       # 图片与公共资源
