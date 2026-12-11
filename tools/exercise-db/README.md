@@ -46,3 +46,35 @@ python -m http.server 8080   # 或 npx serve
 ```
 
 > 使用了 ES Module 与 CDN 媒体,需通过 HTTP 服务访问。
+
+## 移动端素材管线
+
+`scripts/build_app_assets.py` 把同一份数据转成 App 可直接打包的本地素材(动画 WebP / 循环 MP4 / 缩略图 / JSON + manifest),供 Flutter 版「练点啥呢」离线使用:
+
+```bash
+python scripts/build_app_assets.py --out <App 工程>/assets --formats webp,thumb --jobs 10
+python scripts/build_app_assets.py --out ./app_assets --limit 24   # 抽样试跑
+```
+
+- 源数据只认本目录的 `assets/data/*.js`,不再重复抓上游元数据;
+- 媒体仍从 CDN 取,GIF 缓存在 `scripts/.media_cache/`(已在 .gitignore),重跑不重复下载;
+- 幂等:产物已存在则跳过,中断后重跑可续;`--force` 强制重转。
+- 实测:动画 WebP 均 35.8 KB、缩略图 3.2 KB,1324 条约 51 MB;MP4 均 9.6 KB,约 12 MB。
+
+App 端仓库不在本站内(避免被 Pages 产物打包),素材不进 git,按需本地生成。
+
+## 中文名怎么来的
+
+`scripts/zh_names.py` 是唯一的中文名词表(器械/体位/动作/修饰分类 + 短语优先匹配),`build_data.py` 只负责调用。两点规则:
+
+- **语序重排**:英文是「器材+体位+动作」,中文要「体位+器材+动作」,所以 `cable seated row` → 坐姿绳索划船,而不是 绳索坐姿划船;
+- **括号里的补充语**(用毛巾/凳上/健身球上/背面视角/v. 2)统一收进末尾括号。
+
+词表改完不必重新拉上游数据,原地刷新即可:
+
+```bash
+python scripts/fix_names.py                       # 只改网页端 exercises.js
+python scripts/fix_names.py --app <App 工程>       # 顺带刷新 App 的 json + manifest
+```
+
+当前覆盖:1324 条全部有中文名,仅 25 条保留 `EZ / SZ / JM` 这类健身房里通用的器材缩写。
