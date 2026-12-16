@@ -14,8 +14,6 @@
   --bg:#F1F2F4; --card:#FFFFFF; --accent:#0A84FF;
   --font:-apple-system,BlinkMacSystemFont,"SF Pro SC","PingFang SC","Helvetica Neue","Microsoft YaHei","Segoe UI",sans-serif;
   --mono:"SF Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,"Cascadia Mono",monospace;
-  --serif:"Instrument Serif","Songti SC","Noto Serif CJK SC","Source Han Serif SC",Georgia,"Times New Roman",serif;
-  --r:10px; --hair:#E7E9ED;
 }
 html,body{height:100%}
 body{
@@ -115,35 +113,6 @@ input[type=range]::-webkit-slider-thumb{
 .toggle input:checked + .tog{background:var(--accent)}
 .toggle input:checked + .tog::after{transform:translateX(14px)}
 .panel-foot{margin-top:auto;display:flex;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
-/* 主题色板 */
-.themes{display:flex;gap:7px}
-.sw{
-  width:30px;height:30px;border:none;padding:0;cursor:pointer;border-radius:8px;
-  box-shadow:inset 0 0 0 1px rgba(16,18,22,.10);
-  transition:transform .12s,box-shadow .15s;
-}
-.sw:hover{transform:translateY(-1px)}
-.sw.on{box-shadow:inset 0 0 0 2px var(--ink)}
-/* 画布缩放 */
-.zoom{display:inline-flex;align-items:center;gap:2px;background:#fff;box-shadow:inset 0 0 0 1px var(--faint);border-radius:9px;padding:2px;margin-left:auto}
-.zoom button{
-  font-family:var(--font);font-size:11.5px;color:var(--muted);background:none;border:none;
-  height:24px;min-width:30px;padding:0 7px;border-radius:7px;cursor:pointer;
-  transition:background .15s,color .15s;
-}
-.zoom button:hover{background:#F0F1F3;color:var(--ink)}
-.zoom button.on{background:var(--ink);color:#fff}
-/* 解析提示 */
-.warn{
-  display:none;font-size:11.5px;line-height:1.6;color:#8A5A00;background:#FFF9EC;
-  box-shadow:inset 0 0 0 1px #F2E3C2;border-radius:8px;padding:7px 10px;margin-top:8px;
-}
-.warn.on{display:block}
-kbd{
-  font-family:var(--mono);font-size:10px;line-height:1;color:var(--muted);
-  background:#fff;box-shadow:inset 0 0 0 1px var(--faint);border-radius:4px;padding:2px 4px;
-}
-.kbdline{margin-top:8px;color:#A2A8B0;font-size:11px;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 /* ---------- 画布区 ---------- */
 .stage{
   background:var(--bg); padding:26px; overflow:auto; display:flex; flex-direction:column; gap:12px;
@@ -153,15 +122,15 @@ kbd{
 .stage::-webkit-scrollbar{width:12px;height:12px}
 .stage::-webkit-scrollbar-thumb{background:#D6D8DC;border-radius:10px;border:3px solid var(--bg)}
 .canvas-card{
-  background:#fff; border-radius:var(--r); padding:0; overflow:hidden; min-width:0; max-width:100%;
-  box-shadow:inset 0 0 0 1px var(--hair);
+  background:#fff; border-radius:16px; padding:0; overflow:hidden; min-width:0; max-width:100%;
+  box-shadow:0 1px 2px rgba(16,18,22,.05),0 12px 32px -12px rgba(16,18,22,.14);
+  transition:box-shadow .2s;
 }
 .canvas-card svg{display:block;width:100%;height:auto}
 .stage-foot{display:flex;align-items:center;gap:14px;font-size:11.5px;color:var(--muted);padding:0 4px 4px;flex-wrap:wrap}
-.foot-meta{display:flex;align-items:center;gap:14px;flex-wrap:wrap;min-width:0}
 .dot{width:3px;height:3px;border-radius:50%;background:#C4C7CC}
 .empty{
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
   height:320px;color:var(--muted);font-size:13px;text-align:center;line-height:1.7;
 }
 .empty b{color:var(--ink);font-size:14px;font-weight:600}
@@ -181,27 +150,20 @@ kbd{
   .back .lbl{display:none}
   .brand{flex:1 1 auto}
   .brand span{display:none}
-  .actions{margin-left:0;flex:0 0 100%;overflow-x:auto;gap:6px;padding-bottom:2px;scrollbar-width:none}
-  .actions::-webkit-scrollbar{display:none}
+  .actions{margin-left:0;flex:0 0 100%;overflow-x:auto;gap:6px;padding-bottom:2px}
   .actions .btn{flex:0 0 auto;padding:0 10px;font-size:12px}
+  .actions .btn.ghost{display:none}
   .layout{display:block;width:100%;height:auto}
   .panel,.stage{display:block;width:100%;max-width:100%;min-width:0}
   .panel{border-right:none;border-bottom:1px solid var(--line);overflow:visible}
-  .types{flex-wrap:nowrap;overflow-x:auto;margin:0 -18px;padding:0 18px 4px;scrollbar-width:none}
-  .types::-webkit-scrollbar{display:none}
-  .chip{flex:0 0 auto}
   .row{flex-wrap:wrap;row-gap:9px;width:100%;max-width:100%}
   .row input[type=range]{min-width:110px}
   textarea,input[type=text],select{max-width:100%}
   .hint,.stage-foot{max-width:100%;overflow-wrap:anywhere}
   .stage{padding:14px;overflow:visible}
-  .canvas-card{border-radius:10px;width:100%}
-  .canvas-card svg{min-width:0;width:100%}
-  .stage-foot{font-size:11px;gap:10px}
-  .stage-foot .dot{display:none}
-  .zoom{margin-left:0;order:9;width:100%;justify-content:flex-start;background:none;box-shadow:none;padding:0}
-  .zoom button{background:#fff;box-shadow:inset 0 0 0 1px var(--faint)}
-  .zoom button.on{background:var(--ink);box-shadow:none}
+  .canvas-card{border-radius:12px;overflow-x:auto;overflow-y:hidden;width:100%}
+  .canvas-card svg{min-width:660px;width:660px}
+  .stage-foot{font-size:11px}
 }
 </style>
 </head>
@@ -216,9 +178,6 @@ kbd{
   <div class="actions">
     <button class="btn ghost" id="btnReset" type="button" title="恢复当前类型的示例">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>示例
-    </button>
-    <button class="btn ghost" id="btnShare" type="button" title="复制带类型与主题的直达链接">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.5-1.5"/></svg>链接
     </button>
     <button class="btn" id="btnCopy" type="button">复制 SVG</button>
     <button class="btn" id="btnPng" type="button">PNG</button>
@@ -246,17 +205,16 @@ kbd{
       <div class="label">内容</div>
       <textarea id="src" spellcheck="false"></textarea>
       <div class="hint" id="hint"></div>
-      <div class="warn" id="warn"></div>
     </div>
 
     <div class="row">
       <div class="label">主题</div>
-      <div class="themes" id="themes">
-        <button type="button" class="sw" data-theme="paper" title="纸白" aria-label="纸白主题" style="background:#FFFFFF"></button>
-        <button type="button" class="sw" data-theme="ink" title="墨黑" aria-label="墨黑主题" style="background:#0E1113"></button>
-        <button type="button" class="sw" data-theme="blue" title="蓝图" aria-label="蓝图主题" style="background:#EAF0F9"></button>
-      </div>
-      <div class="label" style="margin-left:auto">字号</div>
+      <select id="theme">
+        <option value="paper">纸白</option>
+        <option value="ink">墨黑</option>
+        <option value="blue">蓝图</option>
+      </select>
+      <div class="label" style="margin-left:6px">字号</div>
       <input type="range" id="scale" min="0.85" max="1.25" step="0.05" value="1">
       <div class="scal" id="scaleVal">1.00</div>
     </div>
@@ -274,14 +232,8 @@ kbd{
 
   <section class="stage">
     <div class="canvas-card" id="card"></div>
-    <div class="stage-foot">
-      <div class="foot-meta" id="foot"><span>实时渲染 · 纯本地 · 零依赖</span></div>
-      <div class="zoom" id="zoom">
-        <button type="button" data-z="fit" class="on" title="按容器宽度铺满">适应</button>
-        <button type="button" data-z="1" title="原始像素 1:1">1×</button>
-        <button type="button" data-z="1.5" title="放大 1.5 倍">1.5×</button>
-        <button type="button" data-z="2" title="放大 2 倍，看清细节">2×</button>
-      </div>
+    <div class="stage-foot" id="foot">
+      <span>实时渲染 · 纯本地 · 零依赖</span>
     </div>
   </section>
 </main>
@@ -299,8 +251,6 @@ kbd{
     blue: {bg:"#F6F8FC", ink:"#121A2A", muted:"#5B6B82", faint:"#D7E0EC", surface:"#EAF0F9", accent:"#1D50D8", on:"#FFFFFF"}
   };
   const FONT = '-apple-system,BlinkMacSystemFont,"SF Pro SC","PingFang SC","Helvetica Neue","Microsoft YaHei","Segoe UI",sans-serif';
-  const SERIF = '"Instrument Serif","Songti SC","Noto Serif CJK SC","Source Han Serif SC",Georgia,"Times New Roman",serif';
-  const MONO = '"SF Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,"Cascadia Mono",monospace';
 
   const TYPES = [
     {id:"timeline", name:"时间轴",  en:"TIMELINE",    hint:'每行 <code>日期 | 标题 | 说明</code>，行首加 <code>*</code> 高亮该节点。说明可省略。'},
@@ -380,7 +330,7 @@ kbd{
 
   /* ========== 状态 ========== */
   const KEY = "diagram.v1";
-  const state = {type:"timeline", title:TITLE_DEFAULT.timeline, theme:"paper", scale:1, num:true, rule:true, zoom:"fit", src:EXAMPLES.timeline, drafts:{}};
+  const state = {type:"timeline", title:TITLE_DEFAULT.timeline, theme:"paper", scale:1, num:true, rule:true, src:EXAMPLES.timeline, drafts:{}};
   try{
     const s = JSON.parse(localStorage.getItem(KEY) || "null");
     if(s && typeof s === "object") Object.assign(state, s);
@@ -411,11 +361,11 @@ kbd{
 
   /* ========== 文字度量 ========== */
   const mctx = document.createElement("canvas").getContext("2d");
-  function tw(str, size, weight, fam){
-    mctx.font = (weight || 400) + " " + size + "px " + (fam || FONT);
+  function tw(str, size, weight){
+    mctx.font = (weight || 400) + " " + size + "px " + FONT;
     return mctx.measureText(str).width;
   }
-  function wrap(str, size, weight, maxW, fam){
+  function wrap(str, size, weight, maxW){
     const s = String(str || "").trim();
     if(!s) return [];
     const toks = s.match(/[A-Za-z0-9@._:/%+\-]+|\s+|[\s\S]/g) || [];
@@ -423,7 +373,7 @@ kbd{
     for(let i=0;i<toks.length;i++){
       const t = toks[i];
       const cand = line + t;
-      if(tw(cand, size, weight, fam) > maxW && line.trim()){
+      if(tw(cand, size, weight) > maxW && line.trim()){
         lines.push(line.replace(/\s+$/,""));
         line = t.replace(/^\s+/,"");
       }else{
@@ -433,10 +383,10 @@ kbd{
     if(line.trim()) lines.push(line.replace(/\s+$/,""));
     return lines;
   }
-  function ellipsis(str, size, weight, maxW, fam){
+  function ellipsis(str, size, weight, maxW){
     let s = String(str);
-    if(tw(s, size, weight, fam) <= maxW) return s;
-    while(s.length > 1 && tw(s + "…", size, weight, fam) > maxW) s = s.slice(0, -1);
+    if(tw(s, size, weight) <= maxW) return s;
+    while(s.length > 1 && tw(s + "…", size, weight) > maxW) s = s.slice(0, -1);
     return s + "…";
   }
 
@@ -488,7 +438,6 @@ kbd{
     let extra = "";
     if(op.ls) extra += ' letter-spacing="' + op.ls + '"';
     if(op.op) extra += ' opacity="' + op.op + '"';
-    if(op.fam) extra += ' font-family="' + op.fam.replace(/"/g, "&#34;") + '"';
     return '<text x="' + r1(x) + '" y="' + r1(y) + '" font-size="' + size + '" font-weight="' + weight + '"'
       + ' fill="' + (op.fill || "#14161A") + '" text-anchor="' + anchor + '"' + extra + '>' + esc(str) + '</text>';
   }
@@ -526,23 +475,23 @@ kbd{
   function header(k, t){
     const sc = state.scale;
     let g = "";
-    let y = 72;
-    g += T_(PAD, y, k.en + "  ·  " + k.name, {size:11, weight:500, fill:t.muted, ls:2, fam:MONO});
+    let y = 74;
+    g += T_(PAD, y, k.en + "  ·  " + k.name, {size:11.5, weight:600, fill:t.muted, ls:1.4});
 
-    const titleSize = r1(36 * sc);
-    const titleLines = wrap(state.title || "", titleSize, 400, CW, SERIF);
-    let ty = y + 48;
+    const titleSize = r1(33 * sc);
+    const titleLines = wrap(state.title || "", titleSize, 700, CW);
+    let ty = y + 44;
     titleLines.forEach(line => {
-      g += T_(PAD, ty, line, {size:titleSize, weight:400, fill:t.ink, ls:0.4, fam:SERIF});
-      ty += titleSize * 1.24;
+      g += T_(PAD, ty, line, {size:titleSize, weight:700, fill:t.ink});
+      ty += titleSize * 1.28;
     });
-    if(!titleLines.length) ty -= 20;
+    if(!titleLines.length) ty -= 16;
     ty += 8;
     if(state.rule){
       g += R_(PAD, ty, 88, 3, {fill:t.accent, rx:1.5});
       g += L_(PAD + 100, ty + 1.5, RIGHT, ty + 1.5, {stroke:t.faint, sw:1});
     }
-    return {svg:g, next:ty + 48};
+    return {svg:g, next:ty + 50};
   }
 
   /* ========== 1. 时间轴 ========== */
@@ -550,7 +499,7 @@ kbd{
     const sc = state.scale;
     const dateR = PAD + 120;          // 日期右对齐基线
     const railX = PAD + 152;
-    const cX = PAD + 184;
+    const cX = PAD + 182;
     const cW = RIGHT - cX;
     const dSize = r1(13 * sc), tSize = r1(17 * sc), sSize = r1(13 * sc);
 
@@ -560,7 +509,7 @@ kbd{
     items.forEach((it, i) => {
       const tl = wrap(it.title, tSize, 600, cW);
       const dl = it.desc ? wrap(it.desc, sSize, 400, cW) : [];
-      const h = 24 + tl.length * (tSize * 1.36) + (dl.length ? 8 + dl.length * (sSize * 1.6) : 0) + 32;
+      const h = 26 + tl.length * (tSize * 1.35) + (dl.length ? 8 + dl.length * (sSize * 1.62) : 0) + 30;
       frames.push({it, y, h, tl, dl});
       y += h;
     });
@@ -568,21 +517,21 @@ kbd{
     const total = y;
     // 竖线：从第一个圆点到最后一个圆点
     const lastFrame = frames[frames.length - 1];
-    g += L_(railX, 16, railX, lastFrame.y + 16, {stroke:t.faint, sw:1});
+    g += L_(railX, 17, railX, lastFrame.y + 17, {stroke:t.faint, sw:1.5});
     frames.forEach(f => {
-      const cy = f.y + 16;
-      g += T_(dateR, cy + 4, f.it.date, {size:r1(12.5 * sc), weight:500, fill:t.muted, anchor:"right", fam:MONO});
+      const cy = f.y + 17;
+      g += T_(dateR, cy + 4, f.it.date, {size:r1(12.6 * sc), weight:500, fill:t.muted, anchor:"right"});
       if(f.it.hot){
         g += C_(railX, cy, 7.5, {fill:t.bg, stroke:t.accent, sw:2});
         g += C_(railX, cy, 3, {fill:t.accent});
       }else{
-        g += C_(railX, cy, 4, {fill:t.ink});
+        g += C_(railX, cy, 4.5, {fill:t.ink});
       }
-      let ty = f.y + 24;
-      f.tl.forEach(line => { g += T_(cX, ty, line, {size:tSize, weight:600, fill:t.ink}); ty += tSize * 1.36; });
+      let ty = f.y + 26;
+      f.tl.forEach(line => { g += T_(cX, ty, line, {size:tSize, weight:600, fill:f.it.hot ? t.ink : t.ink}); ty += tSize * 1.35; });
       if(f.dl.length){
         ty += 6;
-        f.dl.forEach(line => { g += T_(cX, ty, line, {size:sSize, weight:400, fill:t.muted}); ty += sSize * 1.6; });
+        f.dl.forEach(line => { g += T_(cX, ty, line, {size:sSize, weight:400, fill:t.muted}); ty += sSize * 1.62; });
       }
     });
     return {svg:g, h:total};
@@ -593,37 +542,37 @@ kbd{
     const sc = state.scale;
     const nW = Math.min(680, CW - 120);
     const x = (W - nW) / 2;
-    const padX = 24, padY = 24;
+    const padX = 26, padY = 24;
     const tSize = r1(16.5 * sc), sSize = r1(12.8 * sc);
-    const numW = state.num ? 32 : 0;
+    const numW = state.num ? 34 : 0;
     const tW = nW - padX * 2 - numW;
 
     let g = "", y = 0;
     const frames = [];
     items.forEach((it, i) => {
       const dl = it.desc ? wrap(it.desc, sSize, 400, tW) : [];
-      const h = Math.max(80, padY * 2 + 24 + dl.length * (sSize * 1.6));
+      const h = Math.max(84, padY * 2 + 26 + dl.length * (sSize * 1.62));
       frames.push({it, y, h, dl});
-      y += h + 48;
+      y += h + 46;
     });
 
     frames.forEach((f, i) => {
       const isLast = i === frames.length - 1;
-      g += R_(x, f.y, nW, f.h, {rx:10, fill:t.surface, stroke:t.faint, sw:1});
+      g += R_(x, f.y, nW, f.h, {rx:14, fill:t.surface, stroke:t.faint, sw:1.2});
       if(state.num){
-        g += T_(x + padX, f.y + padY + 12, String(i + 1).padStart(2, "0"), {size:r1(11 * sc), weight:500, fill:t.muted, ls:1.4, fam:MONO});
+        g += T_(x + padX, f.y + padY + 12, String(i + 1).padStart(2, "0"), {size:r1(11 * sc), weight:600, fill:t.accent, ls:1});
       }
       let ty = f.y + padY + 16;
       g += T_(x + padX + numW, ty, ellipsis(f.it.title, tSize, 600, tW), {size:tSize, weight:600, fill:t.ink});
       if(f.dl.length){
         ty += 8;
-        f.dl.forEach(line => { ty += sSize * 1.6; g += T_(x + padX + numW, ty, line, {size:sSize, weight:400, fill:t.muted}); });
+        f.dl.forEach(line => { ty += sSize * 1.62; g += T_(x + padX + numW, ty, line, {size:sSize, weight:400, fill:t.muted}); });
       }
       if(!isLast){
-        g += arrowDown(W / 2, f.y + f.h + 8, f.y + f.h + 40, t.ink);
+        g += arrowDown(W / 2, f.y + f.h + 8, f.y + f.h + 40, isLast ? t.faint : t.ink);
       }
     });
-    return {svg:g, h:y - 48};
+    return {svg:g, h:y - 46};
   }
 
   /* ========== 3. 架构分层 ========== */
@@ -631,8 +580,8 @@ kbd{
     const sc = state.scale;
     const labelW = 168;
     const areaX = PAD + labelW;
-    const areaW = RIGHT - 24 - areaX;
-    const gap = 16, gapY = 12, nodeH = 48;
+    const areaW = RIGHT - 26 - areaX;
+    const gap = 14, gapY = 12, nodeH = 46;
     const fs = r1(13 * sc);
     let g = "", y = 0;
 
@@ -644,10 +593,10 @@ kbd{
       const rowsN = twoRow ? 2 : 1;
       const bandH = rowsN * nodeH + (rowsN - 1) * gapY + 40;
 
-      g += R_(PAD, y, CW, bandH, {rx:10, fill:t.surface});
+      g += R_(PAD, y, CW, bandH, {rx:16, fill:t.surface});
       // 层标签
-      g += T_(PAD + 24, y + bandH / 2 + 5, it.label, {size:r1(13.5 * sc), weight:600, fill:t.ink});
-      g += L_(PAD + 24, y + bandH / 2 + 14, PAD + 24 + Math.min(tw(it.label, r1(13.5 * sc), 600), labelW - 56), y + bandH / 2 + 14, {stroke:t.faint, sw:1, cap:"round"});
+      g += T_(PAD + 26, y + bandH / 2 + 5, it.label, {size:r1(13.5 * sc), weight:600, fill:t.ink});
+      g += L_(PAD + 26, y + bandH / 2 + 14, PAD + 26 + Math.min(tw(it.label, r1(13.5 * sc), 600), labelW - 60), y + bandH / 2 + 14, {stroke:t.accent, sw:2, cap:"round"});
 
       // 节点
       it.nodes.forEach((nd, i) => {
@@ -655,7 +604,7 @@ kbd{
         const col = twoRow ? i % cols : i;
         const nx = areaX + col * (nW + gap);
         const ny = y + 20 + row * (nodeH + gapY);
-        g += R_(nx, ny, nW, nodeH, {rx:8, fill:t.bg, stroke:t.faint, sw:1});
+        g += R_(nx, ny, nW, nodeH, {rx:9, fill:t.bg, stroke:t.faint, sw:1.2});
         const label = ellipsis(nd, fs, 500, nW - 24);
         g += T_(nx + nW / 2, ny + nodeH / 2 + 4.5, label, {size:fs, weight:500, fill:t.ink, anchor:"center"});
       });
@@ -672,38 +621,34 @@ kbd{
   /* ========== 4. 四象限 ========== */
   function drawQuad(items, t){
     const sc = state.scale;
-    const gap = 16;
+    const gap = 18;
     const cW = (CW - gap) / 2;
+    const cH = 236;
     const tSize = r1(15.5 * sc), bSize = r1(12.4 * sc);
-    const maxW = cW - 64;
-    // 先算每格需要的高度，再取最大，避免固定高度留下大片空白
-    const laid = items.slice(0, 4).map(it => {
-      const bullets = it.bullets.slice(0, 7).map(b => wrap(b, bSize, 400, maxW));
-      const lines = bullets.reduce((n, l) => n + l.length, 0);
-      return {it, bullets, need: 104 + lines * bSize * 1.6 + 32};
-    });
-    const cH = Math.max(184, ...laid.map(o => o.need));
     let g = "";
-    laid.forEach((o, i) => {
-      const it = o.it;
+    for(let i=0;i<Math.min(4, items.length);i++){
+      const it = items[i];
       const x = PAD + (i % 2) * (cW + gap);
       const y = Math.floor(i / 2) * (cH + gap);
-      g += R_(x, y, cW, cH, {rx:10, fill:t.surface});
-      if(state.num) g += T_(x + 24, y + 32, "0" + (i + 1), {size:r1(11 * sc), weight:500, fill:t.muted, ls:1.4, fam:MONO});
-      g += T_(x + 24, y + 60, ellipsis(it.title, tSize, 600, cW - 48), {size:tSize, weight:600, fill:t.ink});
-      g += L_(x + 24, y + 76, x + 24 + 40, y + 76, {stroke:t.faint, sw:1, cap:"round"});
+      g += R_(x, y, cW, cH, {rx:16, fill:t.surface});
+      if(state.num) g += T_(x + 22, y + 30, "0" + (i + 1), {size:r1(11 * sc), weight:600, fill:t.accent, ls:1});
+      g += T_(x + 22, y + 56, ellipsis(it.title, tSize, 650, cW - 44), {size:tSize, weight:650, fill:t.ink});
+      g += L_(x + 22, y + 72, x + 22 + 36, y + 72, {stroke:t.accent, sw:2, cap:"round"});
 
-      let by = y + 104;
-      o.bullets.forEach(lines => {
+      let by = y + 100;
+      const maxW = cW - 58;
+      it.bullets.slice(0, 7).forEach(b => {
+        const lines = wrap(b, bSize, 400, maxW);
         lines.forEach((ln, k) => {
-          if(k === 0) g += T_(x + 24, by, "—", {size:bSize, weight:400, fill:t.muted});
-          g += T_(x + 40, by, ln, {size:bSize, weight:400, fill:t.muted});
-          by += bSize * 1.6;
+          if(k === 0) g += T_(x + 22, by, "–", {size:bSize, weight:600, fill:t.muted});
+          g += T_(x + 38, by, ln, {size:bSize, weight:400, fill:t.muted});
+          by += bSize * 1.62;
         });
       });
-      g += T_(x + cW - 24, y + cH - 24, it.label, {size:r1(11.5 * sc), weight:500, fill:t.muted, anchor:"right"});
-    });
-    const rows = Math.ceil(laid.length / 2);
+      if(by > y + cH - 16) {} // 超出部分自然裁掉，提示用户精简
+      g += T_(x + cW - 22, y + cH - 18, it.label, {size:r1(11.5 * sc), weight:500, fill:t.muted, anchor:"right"});
+    }
+    const rows = Math.ceil(Math.min(4, items.length) / 2);
     return {svg:g, h:rows * cH + (rows - 1) * gap};
   }
 
@@ -711,7 +656,7 @@ kbd{
   function drawPyramid(items, t){
     const sc = state.scale;
     const n = items.length;
-    const bandH = 80;
+    const bandH = 78;
     const topPct = 0.44;
     const tSize = r1(15.5 * sc), sSize = r1(12.6 * sc);
     let g = "", bands = "", sep = "";
@@ -725,13 +670,13 @@ kbd{
         [cx + wBot / 2, y + bandH], [cx - wBot / 2, y + bandH]
       ].map(p => r1(p[0]) + " " + r1(p[1])).join("L");
       const isTop = i === 0;
-      const bandFill = isTop ? mix(t.bg, t.accent, 0.14) : (i % 2 ? mix(t.surface, t.ink, 0.05) : t.surface);
+      const bandFill = isTop ? t.accent : (i % 2 ? mix(t.surface, t.ink, 0.055) : t.surface);
       bands += '<path d="M' + pts + 'Z" fill="' + bandFill + '"/>';
-      const fg = t.ink;
-      const sub = t.muted;
-      bands += T_(cx, y + bandH / 2 - 3, ellipsis(it.title, tSize, 650, wTop + 60), {size:tSize, weight:650, fill:fg, anchor:"center"});
+      const fg = isTop ? t.on : t.ink;
+      const sub = isTop ? t.on : t.muted;
+      bands += T_(cx, y + bandH / 2 - 2, ellipsis(it.title, tSize, 650, wTop + 60), {size:tSize, weight:650, fill:fg, anchor:"center"});
       if(it.desc){
-        bands += T_(cx, y + bandH / 2 + 19, ellipsis(it.desc, sSize, 400, wBot - 40), {size:sSize, weight:400, fill:sub, anchor:"center"});
+        bands += T_(cx, y + bandH / 2 + 19, ellipsis(it.desc, sSize, 400, wBot - 40), {size:sSize, weight:400, fill:sub, anchor:"center", op:isTop ? 0.82 : 1});
       }
       // 层间分割线：用背景色切开，保证边界清晰
       if(i > 0){
@@ -751,33 +696,33 @@ kbd{
     const cols = Math.max(2, head.length, ...body.map(r => r.length));
     const labelW = CW * (cols === 2 ? 0.36 : 0.24);
     const cellW = (CW - labelW) / (cols - 1);
-    const headH = 52, rowH = 52;
+    const headH = 50, rowH = 52;
     const hS = r1(12.8 * sc), fS = r1(13.2 * sc), lS = r1(13 * sc);
     let g = "";
 
     g += R_(PAD, 0, CW, headH, {rx:10, fill:t.ink});
     const headText = (x, str, w, anchor) =>
-      T_(x, headH / 2 + 5, ellipsis(str, hS, 600, w - 28), {size:hS, weight:600, fill:t.bg, anchor:anchor});
-    g += headText(PAD + 24, head[0] || "", labelW, "start");
+      T_(x, headH / 2 + 5, ellipsis(str, hS, 600, w - 26), {size:hS, weight:600, fill:t.bg, anchor:anchor});
+    g += headText(PAD + 20, head[0] || "", labelW, "start");
     for(let c = 1; c < cols; c++){
       g += headText(PAD + labelW + cellW * (c - 1) + cellW / 2, head[c] || "", cellW, "center");
     }
 
     body.forEach((row, i) => {
-      const y = headH + 12 + i * rowH;
-      if(i > 0) g += L_(PAD, y - 12, RIGHT, y - 12, {stroke:t.faint, sw:1, op:0.8});
-      g += T_(PAD + 24, y + rowH / 2 + 4, ellipsis(row[0] || "", lS, 600, labelW - 48), {size:lS, weight:600, fill:t.ink});
+      const y = headH + 10 + i * rowH;
+      if(i > 0) g += L_(PAD, y - 10, RIGHT, y - 10, {stroke:t.faint, sw:1, op:0.8});
+      g += T_(PAD + 20, y + rowH / 2 + 4, ellipsis(row[0] || "", lS, 600, labelW - 40), {size:lS, weight:600, fill:t.ink});
       for(let c = 1; c < cols; c++){
         let v = row[c] || "";
         const best = v.startsWith("*");
         if(best) v = v.replace(/^\*\s*/, "");
         g += T_(PAD + labelW + cellW * (c - 1) + cellW / 2, y + rowH / 2 + 4,
-          ellipsis(v, fS, best ? 600 : 400, cellW - 28),
-          {size:fS, weight:best ? 600 : 400, fill:best ? t.accent : t.muted, anchor:"center"});
+          ellipsis(v, fS, best ? 650 : 400, cellW - 26),
+          {size:fS, weight:best ? 650 : 400, fill:best ? t.accent : t.muted, anchor:"center"});
       }
     });
 
-    return {svg:g, h:headH + 12 + body.length * rowH, count:body.length};
+    return {svg:g, h:headH + 10 + body.length * rowH, count:body.length};
   }
 
   /* ========== 7. 泳道 ========== */
@@ -785,27 +730,25 @@ kbd{
     const sc = state.scale;
     const labelW = 172;
     const areaX = PAD + labelW;
-    const areaR = RIGHT - 24;
+    const areaR = RIGHT - 22;
     const cols = Math.max(1, ...items.map(i => i.tasks.length));
-    const gapX = 16, gapY = 12, cellH = 48, laneH = cellH + 28;
+    const gapX = 16, gapY = 12, cellH = 46, laneH = cellH + 28;
     const cellW = (areaR - areaX - gapX * (cols - 1)) / cols;
     const lS = r1(13.4 * sc), cS = r1(12.6 * sc);
     let g = "";
 
     items.forEach((it, li) => {
       const y = li * (laneH + gapY);
-      g += R_(PAD, y, CW, laneH, {rx:10, fill:t.surface});
-      g += T_(PAD + 24, y + laneH / 2 + 5, ellipsis(it.label, lS, 600, labelW - 48), {size:lS, weight:600, fill:t.ink});
-      g += L_(PAD + 24, y + laneH / 2 + 15, PAD + 24 + 32, y + laneH / 2 + 15, {stroke:t.faint, sw:1, cap:"round"});
+      g += R_(PAD, y, CW, laneH, {rx:14, fill:t.surface});
+      g += T_(PAD + 22, y + laneH / 2 + 5, ellipsis(it.label, lS, 650, labelW - 46), {size:lS, weight:650, fill:t.ink});
+      g += L_(PAD + 22, y + laneH / 2 + 15, PAD + 22 + 30, y + laneH / 2 + 15, {stroke:t.accent, sw:2, cap:"round"});
       it.tasks.forEach((tk, ci) => {
         const x = areaX + ci * (cellW + gapX);
         const cy = y + (laneH - cellH) / 2;
-        g += R_(x, cy, cellW, cellH, {rx:8, fill:t.bg, stroke:t.faint, sw:1});
+        g += R_(x, cy, cellW, cellH, {rx:9, fill:t.bg, stroke:t.faint, sw:1.2});
         g += T_(x + cellW / 2, cy + cellH / 2 + 4, ellipsis(tk, cS, 500, cellW - 24), {size:cS, weight:500, fill:t.ink, anchor:"center"});
         if(ci < cols - 1){
-          const cxp = x + cellW + gapX / 2, cyp = cy + cellH / 2;
-          g += '<path d="M' + r1(cxp - 2) + ' ' + r1(cyp - 4) + 'L' + r1(cxp + 2) + ' ' + r1(cyp) + 'L' + r1(cxp - 2) + ' ' + r1(cyp + 4) + '"'
-            + ' fill="none" stroke="' + t.muted + '" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"/>';
+          g += T_(x + cellW + gapX / 2, cy + cellH / 2 + 4, "›", {size:13, weight:400, fill:t.muted, anchor:"center"});
         }
       });
     });
@@ -816,12 +759,12 @@ kbd{
   /* ========== 8. 甘特 ========== */
   function drawGantt(items, t){
     const sc = state.scale;
-    const labelW = 192;
+    const labelW = 196;
     const areaX = PAD + labelW;
     const areaR = RIGHT - 24;
     const total = Math.max(4, ...items.map(i => i.start + i.dur));
     const unit = (areaR - areaX) / total;
-    const axisH = 32, rowH = 48, barH = 20;
+    const axisH = 34, rowH = 46, barH = 22;
     const lS = r1(13.4 * sc), aS = r1(11 * sc);
     let g = "";
 
@@ -832,8 +775,8 @@ kbd{
       const x = areaX + k * unit;
       g += L_(x, axisH - 6, x, axisH - 1, {stroke:t.faint, sw:1});
       if(k < total){
-        g += T_(areaX + (k + 0.5) * unit, axisH - 9, String(k + 1), {size:aS, weight:500, fill:t.muted, anchor:"center", fam:MONO});
-        if(k > 0) g += L_(x, axisH, x, axisH + items.length * rowH, {stroke:t.faint, sw:1, op:0.4});
+        g += T_(areaX + (k + 0.5) * unit, axisH - 9, String(k + 1), {size:aS, weight:500, fill:t.muted, anchor:"center"});
+        if(k > 0) g += L_(x, axisH, x, axisH + items.length * rowH, {stroke:t.faint, sw:1, op:0.45});
       }
     }
 
@@ -843,11 +786,11 @@ kbd{
       if(it.dur === 0){
         const cx = areaX + (it.start - 1) * unit + unit / 2;
         const cy = y + rowH / 2;
-        g += '<path d="M' + r1(cx - 6) + " " + r1(cy) + "L" + r1(cx) + " " + r1(cy - 6) + "L" + r1(cx + 6) + " " + r1(cy) + "L" + r1(cx) + " " + r1(cy + 6) + 'Z" fill="' + t.accent + '"/>';
+        g += '<path d="M' + r1(cx - 7) + " " + r1(cy) + "L" + r1(cx) + " " + r1(cy - 7) + "L" + r1(cx + 7) + " " + r1(cy) + "L" + r1(cx) + " " + r1(cy + 7) + 'Z" fill="' + t.accent + '"/>';
       }else{
         const bx = areaX + (it.start - 1) * unit + 3;
         const bw = Math.max(8, it.dur * unit - 6);
-        g += R_(bx, y + (rowH - barH) / 2, bw, barH, {rx:4, fill:t.accent});
+        g += R_(bx, y + (rowH - barH) / 2, bw, barH, {rx:6, fill:t.accent});
       }
     });
 
@@ -881,95 +824,41 @@ kbd{
     const ymd = day.getFullYear() + "-" + String(day.getMonth() + 1).padStart(2, "0") + "-" + String(day.getDate()).padStart(2, "0");
 
     const foot = R_(PAD, footY, CW, 1, {fill:t.faint, op:0.9})
-      + T_(PAD, footY + 26, "jingw-ui / tools", {size:10, weight:500, fill:t.muted, ls:0.4, fam:MONO})
-      + T_(RIGHT, footY + 26, ymd, {size:10, weight:500, fill:t.muted, anchor:"right", ls:0.4, fam:MONO});
+      + T_(PAD, footY + 26, "jingw-ui / tools", {size:10.5, weight:500, fill:t.muted, ls:0.6})
+      + T_(RIGHT, footY + 26, ymd, {size:10.5, weight:500, fill:t.muted, anchor:"right", ls:0.6});
 
-    const a11yName = (state.title || (k.name + "示意图")) + " · " + k.name;
     const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '"'
-      + ' role="img" aria-label="' + esc(a11yName) + '"'
       + ' font-family="' + FONT.replace(/"/g, "&#34;") + '" style="background:' + t.bg + '">'
-      + '<title>' + esc(a11yName) + '</title>'
-      + '<desc>' + esc(k.name + "示意图，由 " + (body.count || items.length) + " 个条目生成") + '</desc>'
       + '<rect width="' + W + '" height="' + H + '" fill="' + t.bg + '"/>'
       + '<g transform="translate(0,' + contentTop + ')">' + body.svg + '</g>'
       + head.svg + foot
       + '</svg>';
 
-    return {svg, H, count:body.count || items.length, name:k.name};
+    return {svg, H, count:body.count || items.length};
   }
 
   /* ========== 渲染 ========== */
   let last = null;
-  function applyZoom(){
-    const svg = $("card").querySelector("svg");
-    const card = $("card");
-    Array.prototype.forEach.call($("zoom").children, b => b.classList.toggle("on", String(b.dataset.z) === String(state.zoom)));
-    if(!svg) return;
-    if(state.zoom === "fit"){
-      svg.style.width = "100%"; svg.style.maxWidth = "100%"; svg.style.height = "auto";
-      card.style.overflow = "hidden";
-    }else{
-      svg.style.width = Math.round(W * Number(state.zoom)) + "px";
-      svg.style.maxWidth = "none"; svg.style.height = "auto";
-      card.style.overflow = "auto";
-    }
-  }
-  function warn(msg){
-    const el = $("warn");
-    if(!el) return;
-    el.textContent = msg || "";
-    el.classList.toggle("on", !!msg);
-  }
-  function validate(){
-    const list = rows(state.src);
-    if(!list.length) return "";
-    const msgs = [];
-    list.forEach((l, i) => {
-      if(state.type === "table" && l.indexOf("|") < 0) msgs.push("第 " + (i + 1) + " 行缺 |");
-      if(state.type === "lane" && l.indexOf("|") < 0) msgs.push("第 " + (i + 1) + " 行缺 |");
-      if(state.type === "gantt" && l.split("|").length < 3) msgs.push("第 " + (i + 1) + " 行缺周数");
-    });
-    if(state.type === "table" && list.length < 3) msgs.push("对比表需要 1 行表头 + 至少 1 行数据");
-    if(state.type === "quad" && list.length !== 4) msgs.push("四象限固定 4 格，当前 " + list.length + " 行");
-    if(!msgs.length) return "";
-    return "⚠ " + msgs.slice(0, 2).join("；") + (msgs.length > 2 ? " 等 " + msgs.length + " 处" : "");
-  }
-  function syncUrl(){
-    try{
-      const u = new URL(location.href);
-      u.searchParams.set("type", state.type);
-      u.searchParams.set("theme", state.theme);
-      history.replaceState(null, "", u.toString());
-    }catch(e){}
-  }
   function render(){
     const card = $("card");
     let out = null;
     try{ out = build(); }catch(err){ console.warn(err); }
     if(!out){
-      card.innerHTML = '<div class="empty"><b>还没有内容</b>'
-        + '<span>在左边输入几行文字，这里会实时画出图来</span>'
-        + '<button class="btn" id="btnEmpty" type="button">载入示例</button></div>';
-      const eb = $("btnEmpty");
-      if(eb) eb.addEventListener("click", loadExample);
+      card.innerHTML = '<div class="empty"><b>还没有内容</b><span>在左边输入几行文字，这里会实时画出图来</span></div>';
       $("foot").innerHTML = '<span>等待输入</span>';
-      warn("");
       last = null;
-      applyZoom();
       return;
     }
     card.innerHTML = out.svg;
     const svgEl = card.querySelector("svg");
     if(svgEl) svgEl.setAttribute("xmlns", "http://www.w3.org/2000/svg");
     last = out;
-    $("foot").innerHTML = '<span>' + out.name + '</span><span class="dot"></span>'
+    const k = TYPES.filter(v => v.id === state.type)[0];
+    $("foot").innerHTML = '<span>' + (k ? k.name : "") + '</span><span class="dot"></span>'
       + '<span>' + W + ' × ' + out.H + ' px</span><span class="dot"></span>'
       + '<span>' + out.count + ' 个条目</span><span class="dot"></span>'
       + '<span>矢量，缩放不糊</span>';
-    warn(validate());
-    applyZoom();
     save();
-    syncUrl();
   }
 
   /* ========== 导出 ========== */
@@ -1068,46 +957,25 @@ kbd{
     }, 400);
   }
 
-  function setTheme(v){
-    if(!THEMES[v]) return;
-    state.theme = v;
-    syncTheme();
-    render();
-  }
-  function syncTheme(){
-    Array.prototype.forEach.call($("themes").children, b => {
-      const on = b.dataset.theme === state.theme;
-      b.classList.toggle("on", on);
-      b.setAttribute("aria-pressed", on ? "true" : "false");
-    });
-  }
-  function loadExample(){
-    state.src = EXAMPLES[state.type];
-    $("src").value = state.src;
-    render(); toast("已载入示例");
-  }
-  function switchType(id){
-    if(!id || id === state.type || !EXAMPLES[id]) return;
-    // 每种类型各自记住自己的草稿，切换时不互相污染
-    state.drafts[state.type] = state.src;
-    const isDefaultTitle = !state.title || Object.keys(TITLE_DEFAULT).some(k => TITLE_DEFAULT[k] === state.title);
-    state.type = id;
-    state.src = state.drafts[id] || EXAMPLES[id];
-    if(isDefaultTitle){ state.title = TITLE_DEFAULT[id]; $("title").value = state.title; }
-    $("src").value = state.src;
-    syncTypes(); syncHint(); render();
-  }
-
   /* ========== UI 装配 ========== */
   function buildTypes(){
     const box = $("types");
     box.innerHTML = TYPES.map((k, i) =>
-      '<button type="button" class="chip" data-type="' + k.id + '" title="快捷键 ' + (i + 1) + '"><i>' + (i + 1) + '</i>' + k.name + '</button>'
+      '<button type="button" class="chip" data-type="' + k.id + '"><i>' + (i + 1) + '</i>' + k.name + '</button>'
     ).join("");
     box.addEventListener("click", function(e){
       const b = e.target.closest(".chip");
       if(!b) return;
-      switchType(b.dataset.type);
+      const id = b.dataset.type;
+      if(id === state.type) return;
+      // 每种类型各自记住自己的草稿，切换时不互相污染
+      state.drafts[state.type] = state.src;
+      const isDefaultTitle = !state.title || Object.keys(TITLE_DEFAULT).some(k => TITLE_DEFAULT[k] === state.title);
+      state.type = id;
+      state.src = state.drafts[id] || EXAMPLES[id];
+      if(isDefaultTitle){ state.title = TITLE_DEFAULT[id]; $("title").value = state.title; }
+      $("src").value = state.src;
+      syncTypes(); syncHint(); render();
     });
     syncTypes();
   }
@@ -1125,12 +993,12 @@ kbd{
   }
   function syncHint(){
     const k = TYPES.filter(v => v.id === state.type)[0];
-    $("hint").innerHTML = (k ? k.hint : "")
-      + '<div class="kbdline"><kbd>1</kbd>–<kbd>8</kbd> 换类型 · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> 立即重绘 · <kbd>Ctrl</kbd>+<kbd>S</kbd> 存草稿</div>';
+    $("hint").innerHTML = k ? k.hint : "";
   }
 
   $("title").value = state.title || "";
   $("src").value = state.src || "";
+  $("theme").value = state.theme || "paper";
   $("scale").value = String(state.scale || 1);
   $("scaleVal").textContent = (Number(state.scale) || 1).toFixed(2);
   $("num").checked = !!state.num;
@@ -1138,7 +1006,6 @@ kbd{
 
   buildTypes();
   syncHint();
-  syncTheme();
 
   let tT = null;
   $("title").addEventListener("input", function(){
@@ -1148,16 +1015,7 @@ kbd{
   $("src").addEventListener("input", function(){
     state.src = this.value; clearTimeout(sT); sT = setTimeout(render, 260);
   });
-  $("themes").addEventListener("click", function(e){
-    const b = e.target.closest(".sw");
-    if(b) setTheme(b.dataset.theme);
-  });
-  $("zoom").addEventListener("click", function(e){
-    const b = e.target.closest("button[data-z]");
-    if(!b) return;
-    state.zoom = b.dataset.z === "fit" ? "fit" : Number(b.dataset.z);
-    applyZoom(); save();
-  });
+  $("theme").addEventListener("change", function(){ state.theme = this.value; render(); });
   $("scale").addEventListener("input", function(){
     state.scale = Number(this.value);
     $("scaleVal").textContent = state.scale.toFixed(2);
@@ -1166,7 +1024,11 @@ kbd{
   $("num").addEventListener("change", function(){ state.num = this.checked; render(); });
   $("rule").addEventListener("change", function(){ state.rule = this.checked; render(); });
 
-  $("btnReset").addEventListener("click", loadExample);
+  $("btnReset").addEventListener("click", function(){
+    state.src = EXAMPLES[state.type];
+    $("src").value = state.src;
+    render(); toast("已载入示例");
+  });
   $("btnClear").addEventListener("click", function(){
     state.src = "";
     $("src").value = "";
@@ -1175,26 +1037,13 @@ kbd{
   $("btnSave").addEventListener("click", function(){
     save(); toast("草稿已存在本机");
   });
-  $("btnShare").addEventListener("click", function(){
-    const url = location.origin + location.pathname.replace(/index\.html$/, "") + "?type=" + state.type + "&theme=" + state.theme;
-    const done = () => toast("直达链接已复制");
-    if(navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(url).then(done).catch(() => toast(url));
-    }else toast(url);
-  });
   $("btnSvg").addEventListener("click", exportSvg);
   $("btnHtml").addEventListener("click", exportHtml);
   $("btnPng").addEventListener("click", exportPng);
   $("btnCopy").addEventListener("click", copySvg);
 
   document.addEventListener("keydown", function(e){
-    const inField = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || "");
-    if((e.metaKey || e.ctrlKey) && e.key === "s"){ e.preventDefault(); save(); toast("草稿已存在本机"); return; }
-    if((e.metaKey || e.ctrlKey) && e.key === "Enter"){ e.preventDefault(); render(); toast("已重新渲染"); return; }
-    if(!inField && !e.metaKey && !e.ctrlKey && !e.altKey && /^[1-8]$/.test(e.key)){
-      const k = TYPES[Number(e.key) - 1];
-      if(k) switchType(k.id);
-    }
+    if((e.metaKey || e.ctrlKey) && e.key === "s"){ e.preventDefault(); save(); toast("草稿已存在本机"); }
   });
 
   render();
