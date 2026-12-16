@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+<title>图表生成器 - 文字转 SVG 示意图 / Diagram</title>
+<meta name="description" content="粘贴几行文字就能生成干净的单文件 SVG 示意图：时间轴、流程、架构、四象限、金字塔。零依赖、纯本地渲染，一键导出 SVG / HTML / PNG。">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%2314161A'/%3E%3Crect x='20' y='20' width='26' height='18' rx='4' fill='none' stroke='%23FFFFFF' stroke-width='4'/%3E%3Crect x='54' y='62' width='26' height='18' rx='4' fill='none' stroke='%23FFFFFF' stroke-width='4'/%3E%3Cpath d='M33 38V52a6 6 0 0 0 6 6h15' fill='none' stroke='%230A84FF' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --ink:#14161A; --muted:#6C727C; --faint:#E7E9ED; --line:#EDEEF1;
+  --bg:#F1F2F4; --card:#FFFFFF; --accent:#0A84FF;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro SC","PingFang SC","Helvetica Neue","Microsoft YaHei","Segoe UI",sans-serif;
+  --mono:"SF Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,"Cascadia Mono",monospace;
+}
+html,body{height:100%}
+body{
+  font-family:var(--font); background:var(--bg); color:var(--ink);
+  -webkit-font-smoothing:antialiased; overflow:hidden;
+}
+/* ---------- 顶栏 ---------- */
+.topbar{
+  height:56px; display:flex; align-items:center; gap:14px; padding:0 18px;
+  background:rgba(255,255,255,.86); backdrop-filter:saturate(180%) blur(18px);
+  border-bottom:1px solid var(--line); position:relative; z-index:20;
+}
+.back{
+  display:flex; align-items:center; gap:6px; text-decoration:none;
+  color:var(--muted); font-size:13px; padding:6px 10px; border-radius:8px;
+  transition:background .15s,color .15s;
+}
+.back:hover{background:#F0F1F3;color:var(--ink)}
+.back svg{width:14px;height:14px}
+.brand{display:flex;align-items:baseline;gap:8px;min-width:0}
+.brand h1{font-size:15px;font-weight:650;letter-spacing:-.01em;white-space:nowrap}
+.brand span{font-size:11px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.actions{margin-left:auto;display:flex;align-items:center;gap:6px}
+.btn{
+  font-family:var(--font); font-size:12.5px; font-weight:550; color:var(--ink);
+  background:#fff; border:none; box-shadow:inset 0 0 0 1px var(--faint);
+  height:31px; padding:0 12px; border-radius:9px; cursor:pointer;
+  display:inline-flex; align-items:center; gap:6px;
+  transition:background .15s,box-shadow .15s,transform .12s;
+}
+.btn:hover{background:#F7F8F9}
+.btn:active{transform:scale(.97)}
+.btn svg{width:13px;height:13px}
+.btn.primary{background:var(--ink);color:#fff;box-shadow:none}
+.btn.primary:hover{background:#000}
+.btn.ghost{background:transparent;box-shadow:none;color:var(--muted)}
+.btn.ghost:hover{background:#F0F1F3;color:var(--ink)}
+/* ---------- 布局 ---------- */
+.layout{display:grid;grid-template-columns:372px 1fr;height:calc(100% - 56px)}
+.panel,.stage{min-width:0}
+/* ---------- 左侧面板 ---------- */
+.panel{
+  background:var(--card); border-right:1px solid var(--line);
+  overflow-y:auto; padding:18px 18px 26px; display:flex; flex-direction:column; gap:16px;
+}
+.panel::-webkit-scrollbar{width:10px}
+.panel::-webkit-scrollbar-thumb{background:#DADCE0;border-radius:8px;border:3px solid #fff}
+.label{font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-bottom:7px}
+.types{display:flex;flex-wrap:wrap;gap:6px}
+.chip{
+  font-family:var(--font); font-size:12.5px; color:var(--ink); cursor:pointer;
+  background:#F5F6F8; border:none; height:30px; padding:0 11px; border-radius:8px;
+  display:inline-flex; align-items:center; gap:5px;
+  transition:background .15s,color .15s;
+}
+.chip:hover{background:#EDEFF2}
+.chip.on{background:var(--ink);color:#fff}
+.chip.on:hover{background:#000}
+.chip i{font-style:normal;font-size:10px;opacity:.5;font-variant-numeric:tabular-nums}
+input[type=text]{
+  width:100%; height:34px; padding:0 11px; font-family:var(--font); font-size:13.5px;
+  color:var(--ink); background:#F5F6F8; border:1px solid transparent; border-radius:9px; outline:none;
+  transition:border-color .15s,background .15s;
+}
+input[type=text]:focus{background:#fff;border-color:#C9CDD4}
+textarea{
+  width:100%; min-height:236px; resize:vertical; padding:11px 12px;
+  font-family:var(--mono); font-size:12.5px; line-height:1.72; color:var(--ink);
+  background:#F5F6F8; border:1px solid transparent; border-radius:10px; outline:none;
+  transition:border-color .15s,background .15s;
+  tab-size:2;
+}
+textarea:focus{background:#fff;border-color:#C9CDD4}
+textarea::-webkit-scrollbar{width:10px}
+textarea::-webkit-scrollbar-thumb{background:#DADCE0;border-radius:8px;border:3px solid #F5F6F8}
+.hint{font-size:11.5px;color:var(--muted);line-height:1.65;margin-top:7px}
+.hint code{
+  font-family:var(--mono);font-size:11px;background:#F1F2F4;color:#3C4149;
+  padding:1px 4px;border-radius:4px;
+}
+.row{display:flex;align-items:center;gap:10px}
+.row .label{margin:0;flex:0 0 auto}
+select{
+  font-family:var(--font);font-size:12.5px;height:30px;padding:0 8px;border-radius:8px;
+  border:1px solid var(--faint);background:#fff;color:var(--ink);outline:none;cursor:pointer;
+}
+input[type=range]{flex:1;height:3px;appearance:none;background:#E3E5E9;border-radius:3px;outline:none}
+input[type=range]::-webkit-slider-thumb{
+  appearance:none;width:15px;height:15px;border-radius:50%;background:#fff;
+  box-shadow:0 1px 3px rgba(0,0,0,.25);cursor:pointer;
+}
+.scal{font-size:11.5px;color:var(--muted);width:34px;text-align:right;font-variant-numeric:tabular-nums}
+.toggle{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ink);cursor:pointer;user-select:none}
+.toggle input{display:none}
+.tog{width:34px;height:20px;border-radius:10px;background:#E3E5E9;position:relative;transition:background .18s}
+.tog::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .18s}
+.toggle input:checked + .tog{background:var(--accent)}
+.toggle input:checked + .tog::after{transform:translateX(14px)}
+.panel-foot{margin-top:auto;display:flex;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+/* ---------- 画布区 ---------- */
+.stage{
+  background:var(--bg); padding:26px; overflow:auto; display:flex; flex-direction:column; gap:12px;
+  background-image:radial-gradient(circle at 1px 1px, #DDDFE3 1px, transparent 0);
+  background-size:22px 22px;
+}
+.stage::-webkit-scrollbar{width:12px;height:12px}
+.stage::-webkit-scrollbar-thumb{background:#D6D8DC;border-radius:10px;border:3px solid var(--bg)}
+.canvas-card{
+  background:#fff; border-radius:16px; padding:0; overflow:hidden; min-width:0; max-width:100%;
+  box-shadow:0 1px 2px rgba(16,18,22,.05),0 12px 32px -12px rgba(16,18,22,.14);
+  transition:box-shadow .2s;
+}
+.canvas-card svg{display:block;width:100%;height:auto}
+.stage-foot{display:flex;align-items:center;gap:14px;font-size:11.5px;color:var(--muted);padding:0 4px 4px;flex-wrap:wrap}
+.dot{width:3px;height:3px;border-radius:50%;background:#C4C7CC}
+.empty{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  height:320px;color:var(--muted);font-size:13px;text-align:center;line-height:1.7;
+}
+.empty b{color:var(--ink);font-size:14px;font-weight:600}
+/* toast */
+.toast{
+  position:fixed;left:50%;bottom:30px;transform:translate(-50%,14px);
+  background:rgba(20,22,26,.94);color:#fff;font-size:12.5px;padding:9px 16px;border-radius:10px;
+  opacity:0;pointer-events:none;transition:.24s cubic-bezier(.2,.8,.3,1);z-index:99;
+}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+/* ---------- 响应式 ---------- */
+@media (max-width:900px){
+  html,body{width:100%;max-width:100%}
+  body{overflow-y:auto;overflow-x:hidden}
+  .topbar{flex-wrap:wrap;height:auto;padding:8px 12px;gap:8px;row-gap:8px}
+  .back{padding:6px 8px}
+  .back .lbl{display:none}
+  .brand{flex:1 1 auto}
+  .brand span{display:none}
+  .actions{margin-left:0;flex:0 0 100%;overflow-x:auto;gap:6px;padding-bottom:2px}
+  .actions .btn{flex:0 0 auto;padding:0 10px;font-size:12px}
+  .actions .btn.ghost{display:none}
+  .layout{display:block;width:100%;height:auto}
+  .panel,.stage{display:block;width:100%;max-width:100%;min-width:0}
+  .panel{border-right:none;border-bottom:1px solid var(--line);overflow:visible}
+  .row{flex-wrap:wrap;row-gap:9px;width:100%;max-width:100%}
+  .row input[type=range]{min-width:110px}
+  textarea,input[type=text],select{max-width:100%}
+  .hint,.stage-foot{max-width:100%;overflow-wrap:anywhere}
+  .stage{padding:14px;overflow:visible}
+  .canvas-card{border-radius:12px;overflow-x:auto;overflow-y:hidden;width:100%}
+  .canvas-card svg{min-width:660px;width:660px}
+  .stage-foot{font-size:11px}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <a class="back" href="/tools/">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    <span class="lbl">工具箱</span>
+  </a>
+  <div class="brand"><h1>图表生成器</h1><span>Diagram</span></div>
+  <div class="actions">
+    <button class="btn ghost" id="btnReset" type="button" title="恢复当前类型的示例">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>示例
+    </button>
+    <button class="btn" id="btnCopy" type="button">复制 SVG</button>
+    <button class="btn" id="btnPng" type="button">PNG</button>
+    <button class="btn" id="btnHtml" type="button">HTML</button>
+    <button class="btn primary" id="btnSvg" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+      导出 SVG
+    </button>
+  </div>
+</div>
+
+<main class="layout">
+  <aside class="panel">
+    <div>
+      <div class="label">图表类型</div>
+      <div class="types" id="types"></div>
+    </div>
+
+    <div>
+      <div class="label">标题</div>
+      <input type="text" id="title" placeholder="留空则不显示标题" spellcheck="false">
+    </div>
+
+    <div>
+      <div class="label">内容</div>
+      <textarea id="src" spellcheck="false"></textarea>
+      <div class="hint" id="hint"></div>
+    </div>
+
+    <div class="row">
+      <div class="label">主题</div>
+      <select id="theme">
+        <option value="paper">纸白</option>
+        <option value="ink">墨黑</option>
+        <option value="blue">蓝图</option>
+      </select>
+      <div class="label" style="margin-left:6px">字号</div>
+      <input type="range" id="scale" min="0.85" max="1.25" step="0.05" value="1">
+      <div class="scal" id="scaleVal">1.00</div>
+    </div>
+
+    <div class="row">
+      <label class="toggle"><input type="checkbox" id="num" checked><span class="tog"></span>显示序号</label>
+      <label class="toggle" style="margin-left:auto"><input type="checkbox" id="rule" checked><span class="tog"></span>标题装饰线</label>
+    </div>
+
+    <div class="panel-foot">
+      <button class="btn" id="btnClear" type="button">清空内容</button>
+      <button class="btn ghost" id="btnSave" type="button">保存草稿</button>
+    </div>
+  </aside>
+
+  <section class="stage">
+    <div class="canvas-card" id="card"></div>
+    <div class="stage-foot" id="foot">
+      <span>实时渲染 · 纯本地 · 零依赖</span>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ========== 主题 ========== */
+  const THEMES = {
+    paper:{bg:"#FFFFFF", ink:"#14161A", muted:"#6C727C", faint:"#E4E6EA", surface:"#F5F6F8", accent:"#0A84FF", on:"#FFFFFF"},
+    ink:  {bg:"#0E1113", ink:"#F1F3F5", muted:"#98A0AA", faint:"#2A2F36", surface:"#171B1F", accent:"#3DDC97", on:"#0E1113"},
+    blue: {bg:"#F6F8FC", ink:"#121A2A", muted:"#5B6B82", faint:"#D7E0EC", surface:"#EAF0F9", accent:"#1D50D8", on:"#FFFFFF"}
+  };
+  const FONT = '-apple-system,BlinkMacSystemFont,"SF Pro SC","PingFang SC","Helvetica Neue","Microsoft YaHei","Segoe UI",sans-serif';
+
+  const TYPES = [
+    {id:"timeline", name:"时间轴",  en:"TIMELINE",    hint:'每行 <code>日期 | 标题 | 说明</code>，行首加 <code>*</code> 高亮该节点。说明可省略。'},
+    {id:"flow",     name:"流程",    en:"PROCESS",     hint:'每行 <code>标题 | 说明</code>，按行顺序自上而下连成流程，自动加箭头与序号。'},
+    {id:"arch",     name:"架构",    en:"ARCHITECTURE",hint:'每行 <code>分层 | 节点1, 节点2, …</code>，一层一条横带，节点自动排布。'},
+    {id:"quad",     name:"四象限",  en:"QUADRANT",    hint:'四行，每行 <code>标题 | 条目1; 条目2; …</code>，按左上 → 右上 → 左下 → 右下排列。'},
+    {id:"pyramid",  name:"金字塔",  en:"PYRAMID",     hint:'每行 <code>名称 | 说明</code>，第一行为顶层，自上而下逐层加宽。'}
+  ];
+
+  const EXAMPLES = {
+    timeline:[
+      "2023 Q3 | 立项 | 从零搭起最简骨架",
+      "2024 Q1 | 第一个版本 | 核心链路跑通，内测 20 人",
+      "* 2025 Q2 | 公开 Beta | 注册用户破万，开始接真实反馈",
+      "2026 Q3 | 正式版 | API 开放，可用性到 99.95%"
+    ].join("\n"),
+    flow:[
+      "发现问题 | 监控告警 1 分钟内触发",
+      "定位根因 | 拉日志、比对最近一次变更",
+      "制定方案 | 给出两个候选，评估回滚成本",
+      "灰度验证 | 5% 流量跑 30 分钟观察",
+      "全量上线 | 盯 24 小时，当天输出复盘"
+    ].join("\n"),
+    arch:[
+      "客户端 | Web, iOS, Android",
+      "接入层 | API Gateway, 鉴权中心",
+      "服务层 | 订单服务, 库存服务, 搜索服务",
+      "数据层 | MySQL, Redis, Elasticsearch"
+    ].join("\n"),
+    quad:[
+      "高价值·低难度 | 现在做 | 缓存命中率优化; 埋点补齐; 搜索联想",
+      "高价值·高难度 | 规划做 | 多租户隔离; 实时推荐; 全链路追踪",
+      "低价值·低难度 | 顺手做 | 文案统一; 空态插画; 快捷键",
+      "低价值·高难度 | 不要做 | 自研存储引擎; 重写前端框架"
+    ].join("\n"),
+    pyramid:[
+      "愿景 | 让每个人都能做出讲得清的图",
+      "策略 | 模板化 + 一键导出",
+      "执行 | 单文件工具集，打开即用",
+      "基础 | 零依赖 SVG 渲染"
+    ].join("\n")
+  };
+
+  const TITLE_DEFAULT = {
+    timeline:"一个项目是怎么长大的",
+    flow:"一次线上故障的处理过程",
+    arch:"一个典型的四层架构",
+    quad:"先做哪个：用价值 × 难度筛一遍",
+    pyramid:"从愿景到落地的四层"
+  };
+
+  /* ========== 状态 ========== */
+  const KEY = "diagram.v1";
+  const state = {type:"timeline", title:TITLE_DEFAULT.timeline, theme:"paper", scale:1, num:true, rule:true, src:EXAMPLES.timeline, drafts:{}};
+  try{
+    const s = JSON.parse(localStorage.getItem(KEY) || "null");
+    if(s && typeof s === "object") Object.assign(state, s);
+    if(!state.drafts || typeof state.drafts !== "object") state.drafts = {};
+  }catch(e){}
+  // 支持 ?type=flow 直达某种类型（方便分享与截图）
+  try{
+    const q = new URLSearchParams(location.search);
+    const qt = q.get("type");
+    if(qt && TYPES.some(k => k.id === qt)){
+      if(state.src) state.drafts[state.type] = state.src;
+      state.type = qt;
+      state.src = state.drafts[qt] || EXAMPLES[qt];
+      if(!state.title || state.title === TITLE_DEFAULT.timeline) state.title = TITLE_DEFAULT[qt];
+    }
+    const qm = q.get("theme");
+    if(qm && THEMES[qm]) state.theme = qm;
+  }catch(e){}
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  const r1 = n => Math.round(n * 10) / 10;
+  function hx(c){ return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]; }
+  function mix(a, b, p){
+    const A = hx(a), B = hx(b);
+    return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * p).toString(16).padStart(2, "0")).join("");
+  }
+
+  /* ========== 文字度量 ========== */
+  const mctx = document.createElement("canvas").getContext("2d");
+  function tw(str, size, weight){
+    mctx.font = (weight || 400) + " " + size + "px " + FONT;
+    return mctx.measureText(str).width;
+  }
+  function wrap(str, size, weight, maxW){
+    const s = String(str || "").trim();
+    if(!s) return [];
+    const toks = s.match(/[A-Za-z0-9@._:/%+\-]+|\s+|[\s\S]/g) || [];
+    const lines = []; let line = "";
+    for(let i=0;i<toks.length;i++){
+      const t = toks[i];
+      const cand = line + t;
+      if(tw(cand, size, weight) > maxW && line.trim()){
+        lines.push(line.replace(/\s+$/,""));
+        line = t.replace(/^\s+/,"");
+      }else{
+        line = cand;
+      }
+    }
+    if(line.trim()) lines.push(line.replace(/\s+$/,""));
+    return lines;
+  }
+  function ellipsis(str, size, weight, maxW){
+    let s = String(str);
+    if(tw(s, size, weight) <= maxW) return s;
+    while(s.length > 1 && tw(s + "…", size, weight) > maxW) s = s.slice(0, -1);
+    return s + "…";
+  }
+
+  /* ========== 解析 ========== */
+  function rows(src){
+    return src.split(/\r?\n/).map(s => s.trim()).filter(s => s && !s.startsWith("#"));
+  }
+  function splitLine(line){
+    const p = line.split("|");
+    return {a:(p[0]||"").trim(), b:(p[1]||"").trim(), c:(p[2]||"").trim()};
+  }
+  function parse(type, src){
+    const out = [];
+    rows(src).forEach(line => {
+      const s = splitLine(line);
+      if(type === "timeline"){
+        let d = s.a, hot = false;
+        if(d.startsWith("*")){ hot = true; d = d.replace(/^\*\s*/,""); }
+        out.push({date:d, title:s.b || d, desc:s.c, hot});
+      }else if(type === "flow"){
+        out.push({title:s.a, desc:s.b});
+      }else if(type === "arch"){
+        const nodes = (s.b || s.a).split(/[,，、;；]/).map(v => v.trim()).filter(Boolean);
+        out.push({label:s.a, nodes:nodes.length ? nodes : [s.a]});
+      }else if(type === "quad"){
+        const bullets = (s.c || s.b).split(/[;；]/).map(v => v.trim()).filter(Boolean);
+        out.push({label:s.b || "—", title:s.a, bullets});
+      }else if(type === "pyramid"){
+        out.push({title:s.a, desc:s.b});
+      }
+    });
+    return out;
+  }
+
+  /* ========== SVG 基元 ========== */
+  function T_(x, y, str, o){
+    const op = o || {};
+    const size = o && o.size || 13, weight = o && o.weight || 400;
+    const anchor = op.anchor === "center" ? "middle" : op.anchor === "right" ? "end" : "start";
+    let extra = "";
+    if(op.ls) extra += ' letter-spacing="' + op.ls + '"';
+    if(op.op) extra += ' opacity="' + op.op + '"';
+    return '<text x="' + r1(x) + '" y="' + r1(y) + '" font-size="' + size + '" font-weight="' + weight + '"'
+      + ' fill="' + (op.fill || "#14161A") + '" text-anchor="' + anchor + '"' + extra + '>' + esc(str) + '</text>';
+  }
+  function R_(x, y, w, h, o){
+    const op = o || {};
+    return '<rect x="' + r1(x) + '" y="' + r1(y) + '" width="' + r1(w) + '" height="' + r1(h) + '" rx="' + (op.rx || 0) + '"'
+      + ' fill="' + (op.fill || "none") + '"'
+      + (op.stroke ? ' stroke="' + op.stroke + '" stroke-width="' + (op.sw || 1.5) + '"' : '')
+      + (op.op ? ' opacity="' + op.op + '"' : '') + '/>';
+  }
+  function L_(x1, y1, x2, y2, o){
+    const op = o || {};
+    return '<line x1="' + r1(x1) + '" y1="' + r1(y1) + '" x2="' + r1(x2) + '" y2="' + r1(y2) + '"'
+      + ' stroke="' + (op.stroke || "#E4E6EA") + '" stroke-width="' + (op.sw || 1.5) + '"'
+      + (op.dash ? ' stroke-dasharray="' + op.dash + '"' : '')
+      + (op.cap ? ' stroke-linecap="' + op.cap + '"' : '') + '/>';
+  }
+  function C_(cx, cy, r, o){
+    const op = o || {};
+    return '<circle cx="' + r1(cx) + '" cy="' + r1(cy) + '" r="' + r + '" fill="' + (op.fill || "none") + '"'
+      + (op.stroke ? ' stroke="' + op.stroke + '" stroke-width="' + (op.sw || 1.5) + '"' : '') + '/>';
+  }
+  function arrowDown(cx, y1, y2, color){
+    return L_(cx, y1, cx, y2 - 7, {stroke:color, sw:1.5})
+      + '<path d="M' + r1(cx - 4.5) + ' ' + r1(y2 - 8) + 'L' + r1(cx) + ' ' + r1(y2) + 'L' + r1(cx + 4.5) + ' ' + r1(y2 - 8) + '"'
+      + ' fill="none" stroke="' + color + '" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>';
+  }
+
+  /* ========== 画布参数 ========== */
+  const W = 1240, PAD = 68;
+  const RIGHT = W - PAD;
+  const CW = RIGHT - PAD;
+
+  /* ========== 顶栏（编辑器风格：kicker / 标题 / 装饰线） ========== */
+  function header(k, t){
+    const sc = state.scale;
+    let g = "";
+    let y = 74;
+    g += T_(PAD, y, k.en + "  ·  " + k.name, {size:11.5, weight:600, fill:t.muted, ls:1.4});
+
+    const titleSize = r1(33 * sc);
+    const titleLines = wrap(state.title || "", titleSize, 700, CW);
+    let ty = y + 44;
+    titleLines.forEach(line => {
+      g += T_(PAD, ty, line, {size:titleSize, weight:700, fill:t.ink});
+      ty += titleSize * 1.28;
+    });
+    if(!titleLines.length) ty -= 16;
+    ty += 8;
+    if(state.rule){
+      g += R_(PAD, ty, 88, 3, {fill:t.accent, rx:1.5});
+      g += L_(PAD + 100, ty + 1.5, RIGHT, ty + 1.5, {stroke:t.faint, sw:1});
+    }
+    return {svg:g, next:ty + 50};
+  }
+
+  /* ========== 1. 时间轴 ========== */
+  function drawTimeline(items, t){
+    const sc = state.scale;
+    const dateR = PAD + 120;          // 日期右对齐基线
+    const railX = PAD + 152;
+    const cX = PAD + 182;
+    const cW = RIGHT - cX;
+    const dSize = r1(13 * sc), tSize = r1(17 * sc), sSize = r1(13 * sc);
+
+    let g = "";
+    let y = 0;
+    const frames = [];
+    items.forEach((it, i) => {
+      const tl = wrap(it.title, tSize, 600, cW);
+      const dl = it.desc ? wrap(it.desc, sSize, 400, cW) : [];
+      const h = 26 + tl.length * (tSize * 1.35) + (dl.length ? 8 + dl.length * (sSize * 1.62) : 0) + 30;
+      frames.push({it, y, h, tl, dl});
+      y += h;
+    });
+
+    const total = y;
+    // 竖线：从第一个圆点到最后一个圆点
+    const lastFrame = frames[frames.length - 1];
+    g += L_(railX, 17, railX, lastFrame.y + 17, {stroke:t.faint, sw:1.5});
+    frames.forEach(f => {
+      const cy = f.y + 17;
+      g += T_(dateR, cy + 4, f.it.date, {size:r1(12.6 * sc), weight:500, fill:t.muted, anchor:"right"});
+      if(f.it.hot){
+        g += C_(railX, cy, 7.5, {fill:t.bg, stroke:t.accent, sw:2});
+        g += C_(railX, cy, 3, {fill:t.accent});
+      }else{
+        g += C_(railX, cy, 4.5, {fill:t.ink});
+      }
+      let ty = f.y + 26;
+      f.tl.forEach(line => { g += T_(cX, ty, line, {size:tSize, weight:600, fill:f.it.hot ? t.ink : t.ink}); ty += tSize * 1.35; });
+      if(f.dl.length){
+        ty += 6;
+        f.dl.forEach(line => { g += T_(cX, ty, line, {size:sSize, weight:400, fill:t.muted}); ty += sSize * 1.62; });
+      }
+    });
+    return {svg:g, h:total};
+  }
+
+  /* ========== 2. 流程 ========== */
+  function drawFlow(items, t){
+    const sc = state.scale;
+    const nW = Math.min(680, CW - 120);
+    const x = (W - nW) / 2;
+    const padX = 26, padY = 24;
+    const tSize = r1(16.5 * sc), sSize = r1(12.8 * sc);
+    const numW = state.num ? 34 : 0;
+    const tW = nW - padX * 2 - numW;
+
+    let g = "", y = 0;
+    const frames = [];
+    items.forEach((it, i) => {
+      const dl = it.desc ? wrap(it.desc, sSize, 400, tW) : [];
+      const h = Math.max(84, padY * 2 + 26 + dl.length * (sSize * 1.62));
+      frames.push({it, y, h, dl});
+      y += h + 46;
+    });
+
+    frames.forEach((f, i) => {
+      const isLast = i === frames.length - 1;
+      g += R_(x, f.y, nW, f.h, {rx:14, fill:t.surface, stroke:t.faint, sw:1.2});
+      if(state.num){
+        g += T_(x + padX, f.y + padY + 12, String(i + 1).padStart(2, "0"), {size:r1(11 * sc), weight:600, fill:t.accent, ls:1});
+      }
+      let ty = f.y + padY + 16;
+      g += T_(x + padX + numW, ty, ellipsis(f.it.title, tSize, 600, tW), {size:tSize, weight:600, fill:t.ink});
+      if(f.dl.length){
+        ty += 8;
+        f.dl.forEach(line => { ty += sSize * 1.62; g += T_(x + padX + numW, ty, line, {size:sSize, weight:400, fill:t.muted}); });
+      }
+      if(!isLast){
+        g += arrowDown(W / 2, f.y + f.h + 8, f.y + f.h + 40, isLast ? t.faint : t.ink);
+      }
+    });
+    return {svg:g, h:y - 46};
+  }
+
+  /* ========== 3. 架构分层 ========== */
+  function drawArch(items, t){
+    const sc = state.scale;
+    const labelW = 168;
+    const areaX = PAD + labelW;
+    const areaW = RIGHT - 26 - areaX;
+    const gap = 14, gapY = 12, nodeH = 46;
+    const fs = r1(13 * sc);
+    let g = "", y = 0;
+
+    items.forEach((it, bi) => {
+      const n = it.nodes.length;
+      const twoRow = n > 4;
+      const cols = twoRow ? Math.ceil(n / 2) : n;
+      const nW = (areaW - gap * (cols - 1)) / cols;
+      const rowsN = twoRow ? 2 : 1;
+      const bandH = rowsN * nodeH + (rowsN - 1) * gapY + 40;
+
+      g += R_(PAD, y, CW, bandH, {rx:16, fill:t.surface});
+      // 层标签
+      g += T_(PAD + 26, y + bandH / 2 + 5, it.label, {size:r1(13.5 * sc), weight:600, fill:t.ink});
+      g += L_(PAD + 26, y + bandH / 2 + 14, PAD + 26 + Math.min(tw(it.label, r1(13.5 * sc), 600), labelW - 60), y + bandH / 2 + 14, {stroke:t.accent, sw:2, cap:"round"});
+
+      // 节点
+      it.nodes.forEach((nd, i) => {
+        const row = twoRow ? Math.floor(i / cols) : 0;
+        const col = twoRow ? i % cols : i;
+        const nx = areaX + col * (nW + gap);
+        const ny = y + 20 + row * (nodeH + gapY);
+        g += R_(nx, ny, nW, nodeH, {rx:9, fill:t.bg, stroke:t.faint, sw:1.2});
+        const label = ellipsis(nd, fs, 500, nW - 24);
+        g += T_(nx + nW / 2, ny + nodeH / 2 + 4.5, label, {size:fs, weight:500, fill:t.ink, anchor:"center"});
+      });
+
+      y += bandH;
+      if(bi < items.length - 1){
+        g += arrowDown(W / 2, y + 6, y + 30, t.muted);
+        y += 32;
+      }
+    });
+    return {svg:g, h:y};
+  }
+
+  /* ========== 4. 四象限 ========== */
+  function drawQuad(items, t){
+    const sc = state.scale;
+    const gap = 18;
+    const cW = (CW - gap) / 2;
+    const cH = 236;
+    const tSize = r1(15.5 * sc), bSize = r1(12.4 * sc);
+    let g = "";
+    for(let i=0;i<Math.min(4, items.length);i++){
+      const it = items[i];
+      const x = PAD + (i % 2) * (cW + gap);
+      const y = Math.floor(i / 2) * (cH + gap);
+      g += R_(x, y, cW, cH, {rx:16, fill:t.surface});
+      if(state.num) g += T_(x + 22, y + 30, "0" + (i + 1), {size:r1(11 * sc), weight:600, fill:t.accent, ls:1});
+      g += T_(x + 22, y + 56, ellipsis(it.title, tSize, 650, cW - 44), {size:tSize, weight:650, fill:t.ink});
+      g += L_(x + 22, y + 72, x + 22 + 36, y + 72, {stroke:t.accent, sw:2, cap:"round"});
+
+      let by = y + 100;
+      const maxW = cW - 58;
+      it.bullets.slice(0, 7).forEach(b => {
+        const lines = wrap(b, bSize, 400, maxW);
+        lines.forEach((ln, k) => {
+          if(k === 0) g += T_(x + 22, by, "–", {size:bSize, weight:600, fill:t.muted});
+          g += T_(x + 38, by, ln, {size:bSize, weight:400, fill:t.muted});
+          by += bSize * 1.62;
+        });
+      });
+      if(by > y + cH - 16) {} // 超出部分自然裁掉，提示用户精简
+      g += T_(x + cW - 22, y + cH - 18, it.label, {size:r1(11.5 * sc), weight:500, fill:t.muted, anchor:"right"});
+    }
+    const rows = Math.ceil(Math.min(4, items.length) / 2);
+    return {svg:g, h:rows * cH + (rows - 1) * gap};
+  }
+
+  /* ========== 5. 金字塔 ========== */
+  function drawPyramid(items, t){
+    const sc = state.scale;
+    const n = items.length;
+    const bandH = 78;
+    const topPct = 0.44;
+    const tSize = r1(15.5 * sc), sSize = r1(12.6 * sc);
+    let g = "", bands = "", sep = "";
+    items.forEach((it, i) => {
+      const y = i * bandH;
+      const wTop = CW * (topPct + (1 - topPct) * (i / n));
+      const wBot = CW * (topPct + (1 - topPct) * ((i + 1) / n));
+      const cx = W / 2;
+      const pts = [
+        [cx - wTop / 2, y], [cx + wTop / 2, y],
+        [cx + wBot / 2, y + bandH], [cx - wBot / 2, y + bandH]
+      ].map(p => r1(p[0]) + " " + r1(p[1])).join("L");
+      const isTop = i === 0;
+      const bandFill = isTop ? t.accent : (i % 2 ? mix(t.surface, t.ink, 0.055) : t.surface);
+      bands += '<path d="M' + pts + 'Z" fill="' + bandFill + '"/>';
+      const fg = isTop ? t.on : t.ink;
+      const sub = isTop ? t.on : t.muted;
+      bands += T_(cx, y + bandH / 2 - 2, ellipsis(it.title, tSize, 650, wTop + 60), {size:tSize, weight:650, fill:fg, anchor:"center"});
+      if(it.desc){
+        bands += T_(cx, y + bandH / 2 + 19, ellipsis(it.desc, sSize, 400, wBot - 40), {size:sSize, weight:400, fill:sub, anchor:"center", op:isTop ? 0.82 : 1});
+      }
+      // 层间分割线：用背景色切开，保证边界清晰
+      if(i > 0){
+        const wy = y;
+        const half = CW * (topPct + (1 - topPct) * (i / n)) / 2;
+        sep += L_(cx - half, wy, cx + half, wy, {stroke:t.bg, sw:2.5});
+      }
+    });
+    return {svg:bands + sep, h:n * bandH};
+  }
+
+  /* ========== 组装 ========== */
+  function build(){
+    const t = THEMES[state.theme] || THEMES.paper;
+    const k = TYPES.filter(v => v.id === state.type)[0] || TYPES[0];
+    const items = parse(state.type, state.src);
+    if(!items.length) return null;
+
+    const head = header(k, t);
+    let body;
+    if(k.id === "timeline") body = drawTimeline(items, t);
+    else if(k.id === "flow") body = drawFlow(items, t);
+    else if(k.id === "arch") body = drawArch(items, t);
+    else if(k.id === "quad") body = drawQuad(items, t);
+    else body = drawPyramid(items, t);
+
+    const contentTop = head.next;
+    const contentEnd = contentTop + body.h;
+    const footY = contentEnd + 46;
+    const H = Math.ceil(footY + 46);
+
+    const day = new Date();
+    const ymd = day.getFullYear() + "-" + String(day.getMonth() + 1).padStart(2, "0") + "-" + String(day.getDate()).padStart(2, "0");
+
+    const foot = R_(PAD, footY, CW, 1, {fill:t.faint, op:0.9})
+      + T_(PAD, footY + 26, "jingw-ui / tools", {size:10.5, weight:500, fill:t.muted, ls:0.6})
+      + T_(RIGHT, footY + 26, ymd, {size:10.5, weight:500, fill:t.muted, anchor:"right", ls:0.6});
+
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '"'
+      + ' font-family="' + FONT.replace(/"/g, "&#34;") + '" style="background:' + t.bg + '">'
+      + '<rect width="' + W + '" height="' + H + '" fill="' + t.bg + '"/>'
+      + '<g transform="translate(0,' + contentTop + ')">' + body.svg + '</g>'
+      + head.svg + foot
+      + '</svg>';
+
+    return {svg, H, count:items.length};
+  }
+
+  /* ========== 渲染 ========== */
+  let last = null;
+  function render(){
+    const card = $("card");
+    let out = null;
+    try{ out = build(); }catch(err){ console.warn(err); }
+    if(!out){
+      card.innerHTML = '<div class="empty"><b>还没有内容</b><span>在左边输入几行文字，这里会实时画出图来</span></div>';
+      $("foot").innerHTML = '<span>等待输入</span>';
+      last = null;
+      return;
+    }
+    card.innerHTML = out.svg;
+    const svgEl = card.querySelector("svg");
+    if(svgEl) svgEl.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    last = out;
+    const k = TYPES.filter(v => v.id === state.type)[0];
+    $("foot").innerHTML = '<span>' + (k ? k.name : "") + '</span><span class="dot"></span>'
+      + '<span>' + W + ' × ' + out.H + ' px</span><span class="dot"></span>'
+      + '<span>' + out.count + ' 个条目</span><span class="dot"></span>'
+      + '<span>矢量，缩放不糊</span>';
+    save();
+  }
+
+  /* ========== 导出 ========== */
+  function svgText(){
+    if(!last) return null;
+    const el = $("card").querySelector("svg");
+    if(!el) return null;
+    return '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(el);
+  }
+  function slug(){
+    return (state.title || "diagram").replace(/[\\/:*?"<>|\s]+/g, "-").slice(0, 40) || "diagram";
+  }
+  function download(name, type, data){
+    const url = URL.createObjectURL(new Blob([data], {type:type}));
+    const a = document.createElement("a");
+    a.href = url; a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+  function toast(msg){
+    const el = $("toast");
+    el.textContent = msg;
+    el.classList.add("on");
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove("on"), 1600);
+  }
+
+  function exportSvg(){
+    const s = svgText();
+    if(!s) return toast("先输入内容");
+    download(slug() + ".svg", "image/svg+xml;charset=utf-8", s);
+    toast("已下载 SVG");
+  }
+  function exportHtml(){
+    const s = svgText();
+    if(!s) return toast("先输入内容");
+    const t = THEMES[state.theme] || THEMES.paper;
+    const inner = s.replace(/^<\?xml[^>]*\?>\s*/, "");
+    const page = '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="UTF-8">\n'
+      + '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
+      + '<title>' + esc(state.title || "图表") + '</title>\n<style>\n'
+      + 'html,body{margin:0;background:' + t.bg + ';font-family:' + FONT + '}\n'
+      + 'body{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px 20px}\n'
+      + 'svg{width:min(1240px,100%);height:auto}\n'
+      + '@media print{body{padding:0}svg{width:100%}}\n'
+      + '</style>\n</head>\n<body>\n' + inner + '\n</body>\n</html>\n';
+    download(slug() + ".html", "text/html;charset=utf-8", page);
+    toast("已下载单文件 HTML");
+  }
+  function exportPng(){
+    const s = svgText();
+    if(!last) return toast("先输入内容");
+    const clean = s.replace(/^<\?xml[^>]*\?>\s*/, "");
+    const img = new Image();
+    img.onload = function(){
+      const scale = 2;
+      const cv = document.createElement("canvas");
+      cv.width = W * scale; cv.height = last.H * scale;
+      const ctx = cv.getContext("2d");
+      ctx.fillStyle = (THEMES[state.theme] || THEMES.paper).bg;
+      ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.drawImage(img, 0, 0, cv.width, cv.height);
+      cv.toBlob(function(b){
+        if(!b) return toast("PNG 导出失败，请用 SVG");
+        const url = URL.createObjectURL(b);
+        const a = document.createElement("a");
+        a.href = url; a.download = slug() + ".png"; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+        toast("已下载 PNG · 2 倍图");
+      }, "image/png");
+    };
+    img.onerror = function(){ toast("PNG 导出失败，请用 SVG"); };
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(clean);
+  }
+  function copySvg(){
+    const s = svgText();
+    if(!s) return toast("先输入内容");
+    const done = () => toast("SVG 代码已复制");
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(s).then(done).catch(fallback);
+    }else fallback();
+    function fallback(){
+      const ta = document.createElement("textarea");
+      ta.value = s; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try{ document.execCommand("copy"); done(); }catch(e){ toast("复制失败，请手动下载"); }
+      document.body.removeChild(ta);
+    }
+  }
+
+  /* ========== 状态存取 ========== */
+  let saveT = null;
+  function save(){
+    clearTimeout(saveT);
+    saveT = setTimeout(() => {
+      try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+    }, 400);
+  }
+
+  /* ========== UI 装配 ========== */
+  function buildTypes(){
+    const box = $("types");
+    box.innerHTML = TYPES.map((k, i) =>
+      '<button type="button" class="chip" data-type="' + k.id + '"><i>' + (i + 1) + '</i>' + k.name + '</button>'
+    ).join("");
+    box.addEventListener("click", function(e){
+      const b = e.target.closest(".chip");
+      if(!b) return;
+      const id = b.dataset.type;
+      if(id === state.type) return;
+      // 每种类型各自记住自己的草稿，切换时不互相污染
+      state.drafts[state.type] = state.src;
+      const isDefaultTitle = !state.title || Object.keys(TITLE_DEFAULT).some(k => TITLE_DEFAULT[k] === state.title);
+      state.type = id;
+      state.src = state.drafts[id] || EXAMPLES[id];
+      if(isDefaultTitle){ state.title = TITLE_DEFAULT[id]; $("title").value = state.title; }
+      $("src").value = state.src;
+      syncTypes(); syncHint(); render();
+    });
+    syncTypes();
+  }
+  function fitsType(id, src){
+    const r = rows(src);
+    if(!r.length) return false;
+    if(id === "quad") return r.length === 4;
+    if(id === "arch") return r.every(l => l.indexOf("|") > -1);
+    return r.every(l => l.indexOf("|") > -1);
+  }
+  function syncTypes(){
+    Array.prototype.forEach.call($("types").children, c => {
+      c.classList.toggle("on", c.dataset.type === state.type);
+    });
+  }
+  function syncHint(){
+    const k = TYPES.filter(v => v.id === state.type)[0];
+    $("hint").innerHTML = k ? k.hint : "";
+  }
+
+  $("title").value = state.title || "";
+  $("src").value = state.src || "";
+  $("theme").value = state.theme || "paper";
+  $("scale").value = String(state.scale || 1);
+  $("scaleVal").textContent = (Number(state.scale) || 1).toFixed(2);
+  $("num").checked = !!state.num;
+  $("rule").checked = !!state.rule;
+
+  buildTypes();
+  syncHint();
+
+  let tT = null;
+  $("title").addEventListener("input", function(){
+    state.title = this.value; clearTimeout(tT); tT = setTimeout(render, 220);
+  });
+  let sT = null;
+  $("src").addEventListener("input", function(){
+    state.src = this.value; clearTimeout(sT); sT = setTimeout(render, 260);
+  });
+  $("theme").addEventListener("change", function(){ state.theme = this.value; render(); });
+  $("scale").addEventListener("input", function(){
+    state.scale = Number(this.value);
+    $("scaleVal").textContent = state.scale.toFixed(2);
+    clearTimeout(tT); tT = setTimeout(render, 120);
+  });
+  $("num").addEventListener("change", function(){ state.num = this.checked; render(); });
+  $("rule").addEventListener("change", function(){ state.rule = this.checked; render(); });
+
+  $("btnReset").addEventListener("click", function(){
+    state.src = EXAMPLES[state.type];
+    $("src").value = state.src;
+    render(); toast("已载入示例");
+  });
+  $("btnClear").addEventListener("click", function(){
+    state.src = "";
+    $("src").value = "";
+    render();
+  });
+  $("btnSave").addEventListener("click", function(){
+    save(); toast("草稿已存在本机");
+  });
+  $("btnSvg").addEventListener("click", exportSvg);
+  $("btnHtml").addEventListener("click", exportHtml);
+  $("btnPng").addEventListener("click", exportPng);
+  $("btnCopy").addEventListener("click", copySvg);
+
+  document.addEventListener("keydown", function(e){
+    if((e.metaKey || e.ctrlKey) && e.key === "s"){ e.preventDefault(); save(); toast("草稿已存在本机"); }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
+
