@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
 <title>图表生成器 - 文字转 SVG 示意图 / Diagram</title>
-<meta name="description" content="粘贴几行文字就能生成干净的单文件 SVG 示意图：时间轴、流程、架构、四象限、金字塔。零依赖、纯本地渲染，一键导出 SVG / HTML / PNG。">
+<meta name="description" content="粘贴几行文字就能生成干净的单文件 SVG 示意图：时间轴、流程、架构、四象限、金字塔、对比表、泳道、甘特。零依赖、纯本地渲染，一键导出 SVG / HTML / PNG。">
 <meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%2314161A'/%3E%3Crect x='20' y='20' width='26' height='18' rx='4' fill='none' stroke='%23FFFFFF' stroke-width='4'/%3E%3Crect x='54' y='62' width='26' height='18' rx='4' fill='none' stroke='%23FFFFFF' stroke-width='4'/%3E%3Cpath d='M33 38V52a6 6 0 0 0 6 6h15' fill='none' stroke='%230A84FF' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
@@ -257,7 +257,10 @@ input[type=range]::-webkit-slider-thumb{
     {id:"flow",     name:"流程",    en:"PROCESS",     hint:'每行 <code>标题 | 说明</code>，按行顺序自上而下连成流程，自动加箭头与序号。'},
     {id:"arch",     name:"架构",    en:"ARCHITECTURE",hint:'每行 <code>分层 | 节点1, 节点2, …</code>，一层一条横带，节点自动排布。'},
     {id:"quad",     name:"四象限",  en:"QUADRANT",    hint:'四行，每行 <code>标题 | 条目1; 条目2; …</code>，按左上 → 右上 → 左下 → 右下排列。'},
-    {id:"pyramid",  name:"金字塔",  en:"PYRAMID",     hint:'每行 <code>名称 | 说明</code>，第一行为顶层，自上而下逐层加宽。'}
+    {id:"pyramid",  name:"金字塔",  en:"PYRAMID",     hint:'每行 <code>名称 | 说明</code>，第一行为顶层，自上而下逐层加宽。'},
+    {id:"table",    name:"对比表",  en:"COMPARISON",  hint:'第一行是表头：<code>维度 | 方案A | 方案B</code>；下面每行 <code>维度名 | 值A | 值B</code>。某个值前加 <code>*</code> 会高亮为优势项。'},
+    {id:"lane",     name:"泳道",    en:"SWIMLANE",    hint:'每行一条泳道：<code>角色 | 任务1; 任务2; 任务3</code>。列宽按任务最多的泳道自动均分，从左到右表示顺序。'},
+    {id:"gantt",    name:"甘特",    en:"GANTT",       hint:'每行一条：<code>任务 | 起始周 | 周数</code>（数字，从 1 开始）。周数写 <code>0</code> 会画成里程碑菱形。'}
   ];
 
   const EXAMPLES = {
@@ -291,6 +294,26 @@ input[type=range]::-webkit-slider-thumb{
       "策略 | 模板化 + 一键导出",
       "执行 | 单文件工具集，打开即用",
       "基础 | 零依赖 SVG 渲染"
+    ].join("\n"),
+    table:[
+      "维度 | 方案 A · 现成库 | 方案 B · 自研",
+      "上手成本 | 装依赖，一小时 | *零依赖，打开就用",
+      "体积 | 48 KB 起 | *10 KB 级",
+      "可定制 | 受库的 API 限制 | *布局完全自己说了算",
+      "维护 | 跟着上游升级 | *自己发布，不怕断更"
+    ].join("\n"),
+    lane:[
+      "用户 | 提交申请; 等待结果; 查看结果",
+      "运营 | 接单分派; 人工复核; 结果投递",
+      "系统 | 落库存档; 风控扫描; 通知推送"
+    ].join("\n"),
+    gantt:[
+      "需求对齐 | 1 | 2",
+      "设计打样 | 3 | 2",
+      "开发实现 | 4 | 4",
+      "联调测试 | 8 | 2",
+      "灰度上线 | 10 | 1",
+      "公开版本 | 11 | 0"
     ].join("\n")
   };
 
@@ -299,7 +322,10 @@ input[type=range]::-webkit-slider-thumb{
     flow:"一次线上故障的处理过程",
     arch:"一个典型的四层架构",
     quad:"先做哪个：用价值 × 难度筛一遍",
-    pyramid:"从愿景到落地的四层"
+    pyramid:"从愿景到落地的四层",
+    table:"选现成库还是自己写",
+    lane:"一次申请要经过几个角色",
+    gantt:"六周把想法推到线上"
   };
 
   /* ========== 状态 ========== */
@@ -390,6 +416,15 @@ input[type=range]::-webkit-slider-thumb{
         out.push({label:s.b || "—", title:s.a, bullets});
       }else if(type === "pyramid"){
         out.push({title:s.a, desc:s.b});
+      }else if(type === "table"){
+        out.push(line.split("|").map(v => v.trim()));
+      }else if(type === "lane"){
+        const tasks = (s.b || "").split(/[;；]/).map(v => v.trim()).filter(Boolean);
+        out.push({label:s.a, tasks});
+      }else if(type === "gantt"){
+        const start = Math.max(1, Number(s.b) || 1);
+        const dur = Math.max(0, Number(s.c) || 0);
+        out.push({title:s.a, start, dur});
       }
     });
     return out;
@@ -653,6 +688,115 @@ input[type=range]::-webkit-slider-thumb{
     return {svg:bands + sep, h:n * bandH};
   }
 
+  /* ========== 6. 对比表 ========== */
+  function drawTable(items, t){
+    const sc = state.scale;
+    const head = items[0] || [];
+    const body = items.slice(1);
+    const cols = Math.max(2, head.length, ...body.map(r => r.length));
+    const labelW = CW * (cols === 2 ? 0.36 : 0.24);
+    const cellW = (CW - labelW) / (cols - 1);
+    const headH = 50, rowH = 52;
+    const hS = r1(12.8 * sc), fS = r1(13.2 * sc), lS = r1(13 * sc);
+    let g = "";
+
+    g += R_(PAD, 0, CW, headH, {rx:10, fill:t.ink});
+    const headText = (x, str, w, anchor) =>
+      T_(x, headH / 2 + 5, ellipsis(str, hS, 600, w - 26), {size:hS, weight:600, fill:t.bg, anchor:anchor});
+    g += headText(PAD + 20, head[0] || "", labelW, "start");
+    for(let c = 1; c < cols; c++){
+      g += headText(PAD + labelW + cellW * (c - 1) + cellW / 2, head[c] || "", cellW, "center");
+    }
+
+    body.forEach((row, i) => {
+      const y = headH + 10 + i * rowH;
+      if(i > 0) g += L_(PAD, y - 10, RIGHT, y - 10, {stroke:t.faint, sw:1, op:0.8});
+      g += T_(PAD + 20, y + rowH / 2 + 4, ellipsis(row[0] || "", lS, 600, labelW - 40), {size:lS, weight:600, fill:t.ink});
+      for(let c = 1; c < cols; c++){
+        let v = row[c] || "";
+        const best = v.startsWith("*");
+        if(best) v = v.replace(/^\*\s*/, "");
+        g += T_(PAD + labelW + cellW * (c - 1) + cellW / 2, y + rowH / 2 + 4,
+          ellipsis(v, fS, best ? 650 : 400, cellW - 26),
+          {size:fS, weight:best ? 650 : 400, fill:best ? t.accent : t.muted, anchor:"center"});
+      }
+    });
+
+    return {svg:g, h:headH + 10 + body.length * rowH, count:body.length};
+  }
+
+  /* ========== 7. 泳道 ========== */
+  function drawLane(items, t){
+    const sc = state.scale;
+    const labelW = 172;
+    const areaX = PAD + labelW;
+    const areaR = RIGHT - 22;
+    const cols = Math.max(1, ...items.map(i => i.tasks.length));
+    const gapX = 16, gapY = 12, cellH = 46, laneH = cellH + 28;
+    const cellW = (areaR - areaX - gapX * (cols - 1)) / cols;
+    const lS = r1(13.4 * sc), cS = r1(12.6 * sc);
+    let g = "";
+
+    items.forEach((it, li) => {
+      const y = li * (laneH + gapY);
+      g += R_(PAD, y, CW, laneH, {rx:14, fill:t.surface});
+      g += T_(PAD + 22, y + laneH / 2 + 5, ellipsis(it.label, lS, 650, labelW - 46), {size:lS, weight:650, fill:t.ink});
+      g += L_(PAD + 22, y + laneH / 2 + 15, PAD + 22 + 30, y + laneH / 2 + 15, {stroke:t.accent, sw:2, cap:"round"});
+      it.tasks.forEach((tk, ci) => {
+        const x = areaX + ci * (cellW + gapX);
+        const cy = y + (laneH - cellH) / 2;
+        g += R_(x, cy, cellW, cellH, {rx:9, fill:t.bg, stroke:t.faint, sw:1.2});
+        g += T_(x + cellW / 2, cy + cellH / 2 + 4, ellipsis(tk, cS, 500, cellW - 24), {size:cS, weight:500, fill:t.ink, anchor:"center"});
+        if(ci < cols - 1){
+          g += T_(x + cellW + gapX / 2, cy + cellH / 2 + 4, "›", {size:13, weight:400, fill:t.muted, anchor:"center"});
+        }
+      });
+    });
+
+    return {svg:g, h:items.length * laneH + (items.length - 1) * gapY};
+  }
+
+  /* ========== 8. 甘特 ========== */
+  function drawGantt(items, t){
+    const sc = state.scale;
+    const labelW = 196;
+    const areaX = PAD + labelW;
+    const areaR = RIGHT - 24;
+    const total = Math.max(4, ...items.map(i => i.start + i.dur));
+    const unit = (areaR - areaX) / total;
+    const axisH = 34, rowH = 46, barH = 22;
+    const lS = r1(13.4 * sc), aS = r1(11 * sc);
+    let g = "";
+
+    // 轴
+    g += T_(PAD, axisH - 12, "单位：周", {size:r1(10.5 * sc), weight:500, fill:t.muted, ls:0.6});
+    g += L_(areaX, axisH - 1, areaR, axisH - 1, {stroke:t.faint, sw:1});
+    for(let k = 0; k <= total; k++){
+      const x = areaX + k * unit;
+      g += L_(x, axisH - 6, x, axisH - 1, {stroke:t.faint, sw:1});
+      if(k < total){
+        g += T_(areaX + (k + 0.5) * unit, axisH - 9, String(k + 1), {size:aS, weight:500, fill:t.muted, anchor:"center"});
+        if(k > 0) g += L_(x, axisH, x, axisH + items.length * rowH, {stroke:t.faint, sw:1, op:0.45});
+      }
+    }
+
+    items.forEach((it, i) => {
+      const y = axisH + i * rowH;
+      g += T_(PAD, y + rowH / 2 + 4, ellipsis(it.title, lS, 550, labelW - 24), {size:lS, weight:550, fill:t.ink});
+      if(it.dur === 0){
+        const cx = areaX + (it.start - 1) * unit + unit / 2;
+        const cy = y + rowH / 2;
+        g += '<path d="M' + r1(cx - 7) + " " + r1(cy) + "L" + r1(cx) + " " + r1(cy - 7) + "L" + r1(cx + 7) + " " + r1(cy) + "L" + r1(cx) + " " + r1(cy + 7) + 'Z" fill="' + t.accent + '"/>';
+      }else{
+        const bx = areaX + (it.start - 1) * unit + 3;
+        const bw = Math.max(8, it.dur * unit - 6);
+        g += R_(bx, y + (rowH - barH) / 2, bw, barH, {rx:6, fill:t.accent});
+      }
+    });
+
+    return {svg:g, h:axisH + items.length * rowH};
+  }
+
   /* ========== 组装 ========== */
   function build(){
     const t = THEMES[state.theme] || THEMES.paper;
@@ -666,7 +810,10 @@ input[type=range]::-webkit-slider-thumb{
     else if(k.id === "flow") body = drawFlow(items, t);
     else if(k.id === "arch") body = drawArch(items, t);
     else if(k.id === "quad") body = drawQuad(items, t);
-    else body = drawPyramid(items, t);
+    else if(k.id === "pyramid") body = drawPyramid(items, t);
+    else if(k.id === "table") body = drawTable(items, t);
+    else if(k.id === "lane") body = drawLane(items, t);
+    else body = drawGantt(items, t);
 
     const contentTop = head.next;
     const contentEnd = contentTop + body.h;
@@ -687,7 +834,7 @@ input[type=range]::-webkit-slider-thumb{
       + head.svg + foot
       + '</svg>';
 
-    return {svg, H, count:items.length};
+    return {svg, H, count:body.count || items.length};
   }
 
   /* ========== 渲染 ========== */
