@@ -26,23 +26,14 @@ import json
 import os
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
 GRAPHQL_URL = "https://api.cloudflare.com/client/v4/graphql"
+ZONES_URL = "https://api.cloudflare.com/client/v4/zones"
 TARGET_DOMAIN = "jingweb.me"
 CST = timezone(timedelta(hours=8))
-
-DISCOVER_QUERY = """
-query {
-  viewer {
-    zones {
-      id
-      name
-    }
-  }
-}
-"""
 
 QUERY = """
 query SiteStats($zoneTag: String!, $start: Time!, $end: Time!) {
@@ -91,25 +82,29 @@ def gql_post(token: str, query: str, variables: dict) -> dict:
     return body
 
 
-def discover_zone(token: str, configured: str) -> tuple[str, str, list[tuple[str, str]]]:
-    """返回 (zone_id, zone_name, 可见 zones 列表)。优先用人工配置值，否则按域名匹配。"""
-    body = gql_post(token, DISCOVER_QUERY, {})
-    zones = (body.get("data", {}).get("viewer", {}).get("zones") or [])
-    visible = [(z.get("id", ""), z.get("name", "")) for z in zones]
-
-    if configured:
-        for zid, name in visible:
-            if zid == configured:
-                return zid, name, visible
-
-    for zid, name in visible:
-        if name == TARGET_DOMAIN or name.endswith("." + TARGET_DOMAIN):
-            return zid, name, visible
-
-    raise RuntimeError(
-        f"未在 Token 可见范围找到 {TARGET_DOMAIN}，可见 zones: {visible}；"
-        "请检查 Token 的 Zone 绑定是否包含该站点"
+def discover_zone_rest(token: str, name: str) -> tuple[str, str]:
+    """REST 兜底：按域名查 Zone ID。需 Token 具备 Zone:Read，否则报错提示手动填写。"""
+    url = f"{ZONES_URL}?name={urllib.parse.quote(name)}"
+    req = urllib.request.Request(
+        url, headers={"Authorization": f"Bearer {token}"}, method="GET"
     )
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            body = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        detail = e.read().decode("utf-8", errors="replace")
+        raise RuntimeError(f"REST /zones HTTP {e.code}: {detail}") from e
+    except urllib.error.URLError as e:
+        raise RuntimeError(f"网络请求失败: {e}") from e
+    if not body.get("success"):
+        raise RuntimeError(f"REST /zones 失败: {json.dumps(body.get('errors'), ensure_ascii=False)}")
+    result = body.get("result") or []
+    if not result:
+        raise RuntimeError(
+            f"REST 未返回 {name}；请在 CF 概览页右侧 API 区复制 Zone ID，填入环境变量 CF_ZONE_ID"
+        )
+    zone = result[0]
+    return zone["id"], zone["name"]
 
 
 def query_traffic(token: str, zone_id: str, start: str, end: str) -> tuple[int, int]:
@@ -155,8 +150,12 @@ def main() -> int:
         print("[!] 缺少环境变量 CF_API_TOKEN", file=sys.stderr)
         return 1
 
-    zone_id, zone_name, visible = discover_zone(token, configured_zone)
-    print(f"[zone] 站点={zone_name} id={zone_id}，可见 zones={visible}")
+    zone_id = configured_zone
+    if zone_id:
+        zone_name = TARGET_DOMAIN
+    else:
+        zone_id, zone_name = discover_zone_rest(token, TARGET_DOMAIN)
+    print(f"[zone] 站点={zone_name} id={zone_id}")
 
     now_cst = datetime.now(CST)
     end = now_cst.astimezone(timezone.utc).replace(microsecond=0)
