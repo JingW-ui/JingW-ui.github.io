@@ -11,11 +11,12 @@
   - last_month / last_month_pv / last_month_uv：上一完整自然月的月份标识与 PV/UV，留作对比展示
   - merged_months：内部去重记录，已并入 total_pv 的月份，防止重跑重复累加
 
+Zone ID 自动发现：先查 Token 可见的 zones，按域名匹配 jingweb.me，避免手抄账号 ID / Zone ID 出错。
 月份按 UTC+8 划分。CF 自适应数据集仅保留约 31 天，超出保留期的历史无法回填。
 
 环境变量：
   CF_API_TOKEN   CF API Token（权限 Zone - Analytics - Read，限定 jingweb.me），必填
-  CF_ZONE_ID     jingweb.me 的 zone id，必填
+  CF_ZONE_ID     可选，人工指定 Zone ID；留空则按域名自动发现
   STATS_PATH     输出 JSON 路径，默认仓库根 stats.json
 
 失败策略：API 报错或字段缺失时以非零退出，不覆盖已有 stats.json（保留上次基线）。
@@ -29,8 +30,19 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 
 GRAPHQL_URL = "https://api.cloudflare.com/client/v4/graphql"
-DEFAULT_ZONE_ID = "e76728b1d03354696f6561ac0630c3a0"
+TARGET_DOMAIN = "jingweb.me"
 CST = timezone(timedelta(hours=8))
+
+DISCOVER_QUERY = """
+query {
+  viewer {
+    zones {
+      id
+      name
+    }
+  }
+}
+"""
 
 QUERY = """
 query SiteStats($zoneTag: String!, $start: Time!, $end: Time!) {
@@ -55,11 +67,8 @@ query SiteStats($zoneTag: String!, $start: Time!, $end: Time!) {
 """
 
 
-def query_cf(token: str, zone_id: str, start: str, end: str) -> dict:
-    payload = {
-        "query": QUERY,
-        "variables": {"zoneTag": zone_id, "start": start, "end": end},
-    }
+def gql_post(token: str, query: str, variables: dict) -> dict:
+    payload = {"query": query, "variables": variables}
     req = urllib.request.Request(
         GRAPHQL_URL,
         data=json.dumps(payload).encode("utf-8"),
@@ -82,10 +91,32 @@ def query_cf(token: str, zone_id: str, start: str, end: str) -> dict:
     return body
 
 
-def extract(body: dict) -> tuple[int, int]:
+def discover_zone(token: str, configured: str) -> tuple[str, str, list[tuple[str, str]]]:
+    """返回 (zone_id, zone_name, 可见 zones 列表)。优先用人工配置值，否则按域名匹配。"""
+    body = gql_post(token, DISCOVER_QUERY, {})
+    zones = (body.get("data", {}).get("viewer", {}).get("zones") or [])
+    visible = [(z.get("id", ""), z.get("name", "")) for z in zones]
+
+    if configured:
+        for zid, name in visible:
+            if zid == configured:
+                return zid, name, visible
+
+    for zid, name in visible:
+        if name == TARGET_DOMAIN or name.endswith("." + TARGET_DOMAIN):
+            return zid, name, visible
+
+    raise RuntimeError(
+        f"未在 Token 可见范围找到 {TARGET_DOMAIN}，可见 zones: {visible}；"
+        "请检查 Token 的 Zone 绑定是否包含该站点"
+    )
+
+
+def query_traffic(token: str, zone_id: str, start: str, end: str) -> tuple[int, int]:
+    body = gql_post(token, QUERY, {"zoneTag": zone_id, "start": start, "end": end})
     zones = body["data"]["viewer"]["zones"]
     if not zones:
-        raise RuntimeError("未查询到对应 zone（检查 CF_ZONE_ID / Token 权限）")
+        raise RuntimeError("未查询到对应 zone（Zone ID 或 Token 权限异常）")
     groups = zones[0].get("httpRequestsAdaptiveGroups") or []
     if not groups:
         return 0, 0
@@ -118,23 +149,26 @@ def load_stats(path: str) -> dict:
 
 def main() -> int:
     token = os.environ.get("CF_API_TOKEN", "").strip()
-    zone_id = os.environ.get("CF_ZONE_ID", DEFAULT_ZONE_ID).strip()
+    configured_zone = os.environ.get("CF_ZONE_ID", "").strip()
     stats_path = os.environ.get("STATS_PATH", "stats.json")
     if not token:
         print("[!] 缺少环境变量 CF_API_TOKEN", file=sys.stderr)
         return 1
+
+    zone_id, zone_name, visible = discover_zone(token, configured_zone)
+    print(f"[zone] 站点={zone_name} id={zone_id}，可见 zones={visible}")
 
     now_cst = datetime.now(CST)
     end = now_cst.astimezone(timezone.utc).replace(microsecond=0)
     window_start = end - timedelta(days=30)
 
     # 近 30 天窗口
-    w_pv, w_uv = extract(query_cf(token, zone_id, iso_z(window_start), iso_z(end)))
+    w_pv, w_uv = query_traffic(token, zone_id, iso_z(window_start), iso_z(end))
 
     # 上一完整自然月
     prev_first, prev_last_exclusive, prev_key = last_month_range(now_cst)
-    m_pv, m_uv = extract(
-        query_cf(token, zone_id, iso_z(prev_first), iso_z(prev_last_exclusive))
+    m_pv, m_uv = query_traffic(
+        token, zone_id, iso_z(prev_first), iso_z(prev_last_exclusive)
     )
 
     prev = load_stats(stats_path)

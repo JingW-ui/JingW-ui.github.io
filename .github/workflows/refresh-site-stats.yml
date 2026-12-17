@@ -4,7 +4,7 @@
 #
 # 前置：仓库 Settings → Secrets and variables → Actions 配置 Secret：
 #   CF_API_TOKEN  —— CF API Token（权限 Zone:Analytics:Read，限定 jingweb.me）
-# zone id 为非敏感值，直接写在下方 env。
+# Zone ID 由脚本按域名自动发现，无需在 env 手写。
 #
 # 链路：本工作流每小时聚合一次 → 有改动才提交 stats.json → push 触发 deploy-pages 部署。
 # 纯静态 JSON，主页 fetch 读取，无运行时后端依赖。
@@ -22,7 +22,6 @@ jobs:
   refresh:
     runs-on: ubuntu-latest
     env:
-      CF_ZONE_ID: "e76728b1d03354696f6561ac0630c3a0"
       STATS_PATH: "stats.json"
     steps:
       - name: Checkout
