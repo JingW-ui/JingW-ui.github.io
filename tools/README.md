@@ -1,8 +1,8 @@
 # tools/ 在线工具箱
 
-> 80 browser-based utilities — image, text, time, calc and live data dashboards. Free, no ads, no build step, self-hostable.
+> 83 browser-based utilities — image, text, time, calc and live data dashboards. Free, no ads, no build step, self-hostable.
 
-80 个浏览器即开即用的在线工具：免安装、免注册、无广告，纯原生 HTML/CSS/JS 前端实现，无后端、无构建步骤——**源码全开放，下载即可自部署**。
+83 个浏览器即开即用的在线工具：免安装、免注册、无广告，纯原生 HTML/CSS/JS 前端实现，无后端、无构建步骤——**源码全开放，下载即可自部署**。
 
 **在线使用**：<https://jingw-ui.github.io/tools/>（完整列表、搜索与分类筛选见该页）
 
@@ -12,7 +12,7 @@
 |------|-----:|----------|
 | 图片工具 | 15 | 图片压缩、背景移除、二维码、画板、GPT Image 提示词画廊 |
 | 字符处理 | 17 | JSON 格式化、Markdown 编辑器、正则测试与可视化、加密解密 |
-| 时间与日期 | 5 | 时间戳转换、农历日历、世界时钟墙 |
+| 时间与日期 | 6 | 时间戳转换、农历日历、世界时钟墙、Cron 表达式解析 |
 | 计算与换算 | 6 | 科学计算器、单位/进制换算、贷款计算器、毫秒薪计时器 |
 | 信息聚合 | 20 | 每天60秒、60s 信息流、GitHub 热门榜、网站服务器查询、世界实时监控 |
 | 实用杂项 | 17 | 密码生成器、文件哈希校验、PDF 工具、待办清单、深呼吸放松、韩语40音、日语五十音 |
@@ -22,7 +22,7 @@
 所有页面均为纯静态文件，源码即站点本身：
 
 - **整站部署**：`git clone` 本仓库（或 GitHub Code → Download ZIP），将 `tools/` 放到任意静态托管——GitHub Pages、Vercel、Netlify、Nginx 等均可，无需构建；
-- **单独取用某个工具**：40 个编号工具引用共享层 `tools/common.css` 与 `tools/common.js`，拷贝时请连同这两个文件一起带走（保持相对路径结构）；其余工具目录自包含，直接拷走即用；
+- **单独取用某个工具**：41 个编号工具引用共享层 `tools/common.css` 与 `tools/common.js`，拷贝时请连同这两个文件一起带走（保持相对路径结构）；其余工具目录自包含，直接拷走即用；
 - 少数工具调用外部数据接口（热榜、名言等），部署后联网即可正常使用。
 
 ## 工程约定
