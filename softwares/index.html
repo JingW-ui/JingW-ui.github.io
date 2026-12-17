@@ -1167,9 +1167,9 @@
         </span>
         <span class="visit-sep" id="statSep" aria-hidden="true" hidden></span>
         <span class="stat-group" id="vcGroup">
-            <span>本站访问:</span>
+            <span>累计访问:</span>
             <span class="visit-count" id="site_pv">—</span>
-            <span>本站访客:</span>
+            <span>30天访客:</span>
             <span class="visit-count" id="site_uv">—</span>
         </span>
     </div>
@@ -1246,8 +1246,9 @@
             refreshStatChip();
         })();
 
-        // 全站访问统计（数据源：Actions 定时聚合的 /stats.json，CF Analytics 口径）：
-        // 读取成功即亮显 vc 组；失败维持隐藏。已废弃 VerCount（覆盖窄、脚本易漏加载、口径偏差）。
+        // 全站流量（数据源：Actions 定时聚合的 /stats.json，CF Analytics 口径）：
+        // 左=累计 PV（total_pv），右=近 30 天访客（window_uv）；读取成功即亮显 vc 组，失败维持隐藏。
+        // 已废弃 VerCount（覆盖窄、脚本易漏加载、口径偏差）。
         (() => {
             const pv = document.getElementById('site_pv');
             const uv = document.getElementById('site_uv');
@@ -1255,8 +1256,8 @@
             fetch('/stats.json')
                 .then(r => r.ok ? r.json() : Promise.reject(r))
                 .then(s => {
-                    pv.textContent = Number(s.pv ?? 0).toLocaleString();
-                    uv.textContent = Number(s.uv ?? 0).toLocaleString();
+                    pv.textContent = Number(s.total_pv ?? 0).toLocaleString();
+                    uv.textContent = Number(s.window_uv ?? 0).toLocaleString();
                     statState.vc = true;
                     refreshStatChip();
                 })

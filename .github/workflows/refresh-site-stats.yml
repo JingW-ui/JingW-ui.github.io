@@ -1,4 +1,6 @@
-# 定时从 Cloudflare GraphQL Analytics 拉取近 24h PV/UV，回写根目录 stats.json
+# 定时从 Cloudflare GraphQL Analytics 聚合流量，回写根目录 stats.json
+#
+# 口径：近 30 天窗口 PV/UV + 上一完整自然月快照；累计 PV 按月幂等并入（UV 不累加）。
 #
 # 前置：仓库 Settings → Secrets and variables → Actions 配置 Secret：
 #   CF_API_TOKEN  —— CF API Token（权限 Zone:Analytics:Read，限定 jingweb.me）
@@ -26,7 +28,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Fetch PV/UV from Cloudflare Analytics
+      - name: Aggregate traffic from Cloudflare Analytics
         env:
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
         run: python3 .github/scripts/refresh-site-stats.py

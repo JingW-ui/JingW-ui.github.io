@@ -1,19 +1,22 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-.refresh-site-stats.py — 从 Cloudflare GraphQL Analytics 拉取近 24h 站点 PV/UV，
-生成静态根目录 stats.json，供主页等入口页直接 fetch 展示（方案 B：定时聚合，无运行时后端）。
+.refresh-site-stats.py — 从 Cloudflare GraphQL Analytics 拉取站点流量，生成静态 stats.json。
 
-口径（与 CF 域名分析 Visitors 面板对齐）：
-  - PV：近 24h、真实客户端（eyeball）、GET、HTML 文档、状态 200/304 的请求数
-  - UV：同窗口下 CF 估算的会话访客数（sum.visits）
+口径与累加规则：
+  - window_pv / window_uv：近 30 天窗口的 HTML 请求数 / 会话访客数（直接展示，不累加）
+  - total_pv：历史完整自然月 PV 累计基线，只增不减；UV 不做累计
+  - last_month / last_month_pv / last_month_uv：上一完整自然月的月份标识与 PV/UV，留作对比展示
+  - merged_months：内部去重记录，已并入 total_pv 的月份，防止重跑重复累加
+
+月份按 UTC+8 划分。CF 自适应数据集仅保留约 31 天，超出保留期的历史无法回填。
 
 环境变量：
   CF_API_TOKEN   CF API Token（权限 Zone - Analytics - Read，限定 jingweb.me），必填
   CF_ZONE_ID     jingweb.me 的 zone id，必填
   STATS_PATH     输出 JSON 路径，默认仓库根 stats.json
 
-失败策略：API 报错或字段缺失时以非零退出，不覆盖已有 stats.json（保留上次数据）。
+失败策略：API 报错或字段缺失时以非零退出，不覆盖已有 stats.json（保留上次基线）。
 """
 
 import json
@@ -24,6 +27,7 @@ from datetime import datetime, timedelta, timezone
 
 GRAPHQL_URL = "https://api.cloudflare.com/client/v4/graphql"
 DEFAULT_ZONE_ID = "e76728b1d03354696f6561ac0630c3a0"
+CST = timezone(timedelta(hours=8))
 
 QUERY = """
 query SiteStats($zoneTag: String!, $start: Time!, $end: Time!) {
@@ -85,6 +89,27 @@ def extract(body: dict) -> tuple[int, int]:
     return pv, uv
 
 
+def iso_z(dt: datetime) -> str:
+    return dt.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def last_month_range(now_cst: datetime) -> tuple[datetime, datetime, str]:
+    """返回上一完整自然月的 [起, 止)（UTC+8）与月份标识 YYYY-MM。"""
+    this_first = now_cst.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    prev_first = (this_first - timedelta(days=1)).replace(day=1)
+    return prev_first, this_first, prev_first.strftime("%Y-%m")
+
+
+def load_stats(path: str) -> dict:
+    if not os.path.exists(path):
+        return {}
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (json.JSONDecodeError, OSError):
+        return {}
+
+
 def main() -> int:
     token = os.environ.get("CF_API_TOKEN", "").strip()
     zone_id = os.environ.get("CF_ZONE_ID", DEFAULT_ZONE_ID).strip()
@@ -93,24 +118,48 @@ def main() -> int:
         print("[!] 缺少环境变量 CF_API_TOKEN", file=sys.stderr)
         return 1
 
-    end = datetime.now(timezone.utc).replace(microsecond=0)
-    start = end - timedelta(hours=24)
-    start_s, end_s = start.isoformat().replace("+00:00", "Z"), end.isoformat().replace("+00:00", "Z")
+    now_cst = datetime.now(CST)
+    end = now_cst.astimezone(timezone.utc).replace(microsecond=0)
+    window_start = end - timedelta(days=30)
 
-    body = query_cf(token, zone_id, start_s, end_s)
-    pv, uv = extract(body)
+    # 近 30 天窗口
+    w_pv, w_uv = extract(query_cf(token, zone_id, iso_z(window_start), iso_z(end)))
+
+    # 上一完整自然月
+    prev_first, prev_last_exclusive, prev_key = last_month_range(now_cst)
+    m_pv, m_uv = extract(
+        query_cf(token, zone_id, iso_z(prev_first), iso_z(prev_last_exclusive))
+    )
+
+    prev = load_stats(stats_path)
+    total_pv = int(prev.get("total_pv") or 0)
+    merged = list(prev.get("merged_months") or [])
+
+    # 上月未并入过才累加 PV（UV 不累计）；幂等防重复
+    if prev_key not in merged:
+        total_pv += m_pv
+        merged.append(prev_key)
+        # 只保留近 3 个月去重记录，避免列表膨胀
+        merged = sorted(merged)[-3:]
 
     stats = {
-        "pv": pv,
-        "uv": uv,
-        "range": "24h",
-        "generated_at": end_s,
+        "window_pv": w_pv,
+        "window_uv": w_uv,
+        "total_pv": total_pv,
+        "last_month": prev_key,
+        "last_month_pv": m_pv,
+        "last_month_uv": m_uv,
+        "merged_months": merged,
+        "last_sync": iso_z(end),
         "source": "cloudflare-graphql",
     }
     with open(stats_path, "w", encoding="utf-8") as f:
         json.dump(stats, f, ensure_ascii=False, indent=2)
         f.write("\n")
-    print(f"[ok] 已写入 {stats_path}：PV={pv} UV={uv} 窗口 {start_s} ~ {end_s}")
+    print(
+        f"[ok] 已写入 {stats_path}：窗口 PV={w_pv} UV={w_uv}；"
+        f"上月 {prev_key} PV={m_pv} UV={m_uv}；累计 PV={total_pv}"
+    )
     return 0
 
 
