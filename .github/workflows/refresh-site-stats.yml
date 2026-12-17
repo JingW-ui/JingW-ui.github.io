@@ -1,0 +1,44 @@
+# 定时从 Cloudflare GraphQL Analytics 拉取近 24h PV/UV，回写根目录 stats.json
+#
+# 前置：仓库 Settings → Secrets and variables → Actions 配置 Secret：
+#   CF_API_TOKEN  —— CF API Token（权限 Zone:Analytics:Read，限定 jingweb.me）
+# zone id 为非敏感值，直接写在下方 env。
+#
+# 链路：本工作流每小时聚合一次 → 有改动才提交 stats.json → push 触发 deploy-pages 部署。
+# 纯静态 JSON，主页 fetch 读取，无运行时后端依赖。
+name: Refresh Site Stats
+
+on:
+  schedule:
+    - cron: "0 * * * *"   # 每小时整点（UTC）
+  workflow_dispatch:       # 支持手动触发
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    env:
+      CF_ZONE_ID: "e76728b1d03354696f6561ac0630c3a0"
+      STATS_PATH: "stats.json"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Fetch PV/UV from Cloudflare Analytics
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+        run: python3 .github/scripts/refresh-site-stats.py
+
+      - name: Commit stats.json (if changed)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add stats.json
+          if git diff --cached --quiet; then
+            echo "stats.json 无变化，跳过提交"
+          else
+            git commit -m "chore(stats): 刷新站点 PV/UV（自动聚合）"
+            git push
+          fi

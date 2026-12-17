@@ -116,8 +116,8 @@
         .welcome-stat .stat-value { font-family: 'Courier New', monospace; font-size: 17px; font-weight: 800; background: linear-gradient(135deg, #3b82f6, #2dd4bf); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; line-height: 1.2; }
         .welcome-stat .stat-label { font-size: 9.5px; color: var(--text-muted); margin-top: 1px; }
 
-        /* 全站访问量 + 访客数（VerCount）：锚定 welcome-card 本体——贴上边缘内侧顶格、头像右侧一点的位置
-           两枚并排小胶囊（访问量 PV / 访客数 UV，只摆数字），回填成功才浮现（visibility 双保险），
+        /* 全站 PV/UV 徽章：锚定 welcome-card 本体——贴上边缘内侧顶格、头像右侧一点的位置
+           两枚并排小胶囊（访问量 PV / 访客数 UV，只摆数字），数据来自 /stats.json，成功才浮现，
            hover 弹出玻璃气泡彩蛋（「您是第 N 位」N 取访客数 UV） */
         .visit-n-wrap {
             position: absolute;
@@ -388,10 +388,11 @@
                     <a href="/tracker/" aria-label="投递看板" style="line-height:0;flex-shrink:0;">
                         <img src="imgs/life_and_others/myavtar.png" alt="王京" class="welcome-avatar" style="cursor:pointer;">
                     </a>
-                    <!-- 全站访问量 + 访客数徽章：两枚并排小胶囊锚定卡片本体左上角区域（贴顶、头像右侧），点击不再误入投递看板 -->
+                    <!-- 全站 PV/UV 徽章：读取 Actions 定时聚合的 /stats.json（CF Analytics 口径）。
+                         已废弃 VerCount：仅覆盖入口页、第三方脚本易漏加载、统计口径与 CF 边缘数据存在偏差。 -->
                     <div class="visit-n-wrap" id="visitBadges" data-n="" aria-label="全站访问量与访客数">
-                        <span class="visit-n" id="vercount_value_site_pv" aria-label="全站访问量">—</span>
-                        <span class="visit-n" id="vercount_value_site_uv" aria-label="全站访客数">—</span>
+                        <span class="visit-n" id="site_pv" aria-label="全站访问量">—</span>
+                        <span class="visit-n" id="site_uv" aria-label="全站访客数">—</span>
                     </div>
                     <div class="welcome-text">
                         <div class="welcome-title-row">
@@ -1064,30 +1065,23 @@
             if (b2) b2.addEventListener('click', () => spin(b2));
         })();
 
-        /* ── 全站访问量 + 访客数徽章：VerCount 回填后浮现，data-n 写入访客数 UV 供 hover 气泡展示（UV 未回填回落 PV）；10s 未回填静默放弃 ── */
+        /* ── 全站 PV/UV：读取 Actions 定时聚合的 /stats.json（CF Analytics 口径），成功后浮现徽章；
+           失败静默维持 "—"。data-n 取访客数 UV 供 hover 气泡展示（UV 缺失回落 PV）。 ── */
         (function() {
             const wrap = document.getElementById('visitBadges');
-            const pv = document.getElementById('vercount_value_site_pv');
-            const uv = document.getElementById('vercount_value_site_uv');
+            const pv = document.getElementById('site_pv');
+            const uv = document.getElementById('site_uv');
             if (!wrap || !pv || !uv) return;
-            const ok = t => t && t !== '—';
-            const fill = () => {
-                const p = (pv.textContent || '').trim();
-                const u = (uv.textContent || '').trim();
-                if (ok(p) || ok(u)) wrap.classList.add('on');
-                if (ok(u)) wrap.dataset.n = u;
-                else if (ok(p)) wrap.dataset.n = p;
-                return ok(p) && ok(u);
-            };
-            if (fill()) return;
-            const mo = new MutationObserver(() => { if (fill()) mo.disconnect(); });
-            mo.observe(pv, { childList: true, characterData: true, subtree: true });
-            mo.observe(uv, { childList: true, characterData: true, subtree: true });
-            setTimeout(() => mo.disconnect(), 10000);
+            fetch('/stats.json')
+                .then(r => r.ok ? r.json() : Promise.reject(r))
+                .then(s => {
+                    pv.textContent = Number(s.pv ?? 0).toLocaleString();
+                    uv.textContent = Number(s.uv ?? 0).toLocaleString();
+                    wrap.classList.add('on');
+                    wrap.dataset.n = uv.textContent || pv.textContent;
+                })
+                .catch(() => {});
         })();
     </script>
-
-    <!-- VerCount 计数脚本（CN 镜像）：数字回填至 welcome-card 头像上方两枚小胶囊（访问量/访客数） -->
-    <script defer src="https://cn.vercount.one/js"></script>
 </body>
 </html>

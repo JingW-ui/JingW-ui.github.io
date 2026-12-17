@@ -712,17 +712,32 @@
     animateCards();
 </script>
 
-<!-- 本站访问统计（VerCount CN 镜像）：与 tools/softwares/主页同款左下角标 -->
+<!-- 本站访问统计（数据源：Actions 定时聚合的 /stats.json，CF Analytics 口径）。
+     已废弃 VerCount：仅覆盖入口页、第三方脚本易漏加载、统计口径与 CF 边缘数据存在偏差。 -->
 <div class="visit-stats" id="visitStats">
     <div class="visit-stats-item">
         <span>本站访问:</span>
-        <span class="visit-count" id="vercount_value_site_pv">—</span>
+        <span class="visit-count" id="site_pv">—</span>
     </div>
     <div class="visit-stats-item">
         <span>本站访客:</span>
-        <span class="visit-count" id="vercount_value_site_uv">—</span>
+        <span class="visit-count" id="site_uv">—</span>
     </div>
 </div>
-<script defer src="https://cn.vercount.one/js"></script>
+<script>
+    /* 全站 PV/UV：读取 /stats.json，失败静默维持 "—" */
+    (function () {
+        const pv = document.getElementById('site_pv');
+        const uv = document.getElementById('site_uv');
+        if (!pv || !uv) return;
+        fetch('/stats.json')
+            .then(r => r.ok ? r.json() : Promise.reject(r))
+            .then(s => {
+                pv.textContent = Number(s.pv ?? 0).toLocaleString();
+                uv.textContent = Number(s.uv ?? 0).toLocaleString();
+            })
+            .catch(() => {});
+    })();
+</script>
 </body>
 </html>

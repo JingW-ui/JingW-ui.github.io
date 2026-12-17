@@ -1168,9 +1168,9 @@
         <span class="visit-sep" id="statSep" aria-hidden="true" hidden></span>
         <span class="stat-group" id="vcGroup">
             <span>本站访问:</span>
-            <span class="visit-count" id="vercount_value_site_pv">—</span>
+            <span class="visit-count" id="site_pv">—</span>
             <span>本站访客:</span>
-            <span class="visit-count" id="vercount_value_site_uv">—</span>
+            <span class="visit-count" id="site_uv">—</span>
         </span>
     </div>
 
@@ -1246,17 +1246,21 @@
             refreshStatChip();
         })();
 
-        // 全站访问统计（VerCount）：计数回填即亮；10s 未回填视为失败，维持隐藏
+        // 全站访问统计（数据源：Actions 定时聚合的 /stats.json，CF Analytics 口径）：
+        // 读取成功即亮显 vc 组；失败维持隐藏。已废弃 VerCount（覆盖窄、脚本易漏加载、口径偏差）。
         (() => {
-            const pv = document.getElementById('vercount_value_site_pv');
-            if (!pv) return;
-            const filled = () => pv.textContent && pv.textContent.trim() !== '—';
-            if (filled()) { statState.vc = true; refreshStatChip(); return; }
-            const mo = new MutationObserver(() => {
-                if (filled()) { statState.vc = true; refreshStatChip(); mo.disconnect(); }
-            });
-            mo.observe(pv, { childList: true, characterData: true, subtree: true });
-            setTimeout(() => { mo.disconnect(); refreshStatChip(); }, 10000);
+            const pv = document.getElementById('site_pv');
+            const uv = document.getElementById('site_uv');
+            if (!pv || !uv) return;
+            fetch('/stats.json')
+                .then(r => r.ok ? r.json() : Promise.reject(r))
+                .then(s => {
+                    pv.textContent = Number(s.pv ?? 0).toLocaleString();
+                    uv.textContent = Number(s.uv ?? 0).toLocaleString();
+                    statState.vc = true;
+                    refreshStatChip();
+                })
+                .catch(() => {});
         })();
 
         // 搜索过滤功能
@@ -1319,8 +1323,5 @@
             }
         }
     </script>
-
-    <!-- VerCount 计数脚本（不蒜子继任者，CN 镜像）：与 tools/主页/Games 同款全站计数 -->
-    <script defer src="https://cn.vercount.one/js"></script>
 </body>
 </html>
