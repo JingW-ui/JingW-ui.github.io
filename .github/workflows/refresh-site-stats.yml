@@ -1,12 +1,13 @@
 # 定时从 Cloudflare GraphQL Analytics 聚合流量，回写根目录 stats.json
 #
-# 口径：近 30 天窗口 PV/UV + 上一完整自然月快照；累计 PV 按月幂等并入（UV 不累加）。
+# 口径：近 30 天窗口 PV/UV；累计 PV 按完整自然天增量并入（UV 不累计）。
 #
 # 前置：仓库 Settings → Secrets and variables → Actions 配置 Secret：
 #   CF_API_TOKEN  —— CF API Token（权限 Zone:Analytics:Read，限定 jingweb.me）
 # Zone ID 非敏感，写在下方 env（CF 概览页右侧 API 区可复制）。
 #
-# 链路：本工作流每小时聚合一次 → 有改动才提交 stats.json → push 触发 deploy-pages 部署。
+# 链路：每小时聚合一次 → 有改动才提交 stats.json → 主动 dispatch deploy-pages 部署
+#（GITHUB_TOKEN 推送不触发 push 事件，故需手动 dispatch）。
 # 纯静态 JSON，主页 fetch 读取，无运行时后端依赖。
 name: Refresh Site Stats
 
@@ -17,6 +18,7 @@ on:
 
 permissions:
   contents: write
+  workflows: write
 
 jobs:
   refresh:
@@ -33,14 +35,23 @@ jobs:
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
         run: python3 .github/scripts/refresh-site-stats.py
 
-      - name: Commit stats.json (if changed)
+      - name: Commit stats.json and trigger Pages deploy
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add stats.json
           if git diff --cached --quiet; then
-            echo "stats.json 无变化，跳过提交"
+            echo "stats.json 无变化，跳过提交与部署"
           else
             git commit -m "chore(stats): 刷新站点 PV/UV（自动聚合）"
             git push
+            # GITHUB_TOKEN 推送不会触发 push 事件，需主动 dispatch 部署工作流
+            curl -s -X POST \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              https://api.github.com/repos/JingW-ui/JingW-ui.github.io/actions/workflows/deploy-pages.yml/dispatches \
+              -d '{"ref":"main"}'
+            echo "已触发 Pages 部署"
           fi
