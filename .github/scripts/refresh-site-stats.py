@@ -4,7 +4,9 @@
 .refresh-site-stats.py — 从 Cloudflare GraphQL Analytics 拉取站点流量，生成静态 stats.json。
 
 口径与累加规则：
-  - window_pv / window_uv：近 30 天窗口的 HTML 请求数 / 会话访客数（直接展示，不累加）
+  - window_pv / window_uv：近 30 天窗口真实客户端请求数 / 会话访客数（直接展示，不累加）
+    过滤仅用 datetime + requestSource=eyeball（官方示例确认合法的最小集）；
+    count 为请求总数，口径略宽于纯 HTML 页面 PV，个人站点可接受。
   - total_pv：历史完整自然月 PV 累计基线，只增不减；UV 不做累计
   - last_month / last_month_pv / last_month_uv：上一完整自然月的月份标识与 PV/UV，留作对比展示
   - merged_months：内部去重记录，已并入 total_pv 的月份，防止重跑重复累加
@@ -22,6 +24,7 @@
 import json
 import os
 import sys
+import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
@@ -38,9 +41,6 @@ query SiteStats($zoneTag: String!, $start: Time!, $end: Time!) {
           datetime_geq: $start
           datetime_lt: $end
           requestSource: "eyeball"
-          clientRequestHTTPMethodName: "GET"
-          edgeResponseContentTypeName: "html"
-          edgeResponseStatus_in: [200, 304]
         }
         limit: 1
       ) {
@@ -69,10 +69,16 @@ def query_cf(token: str, zone_id: str, start: str, end: str) -> dict:
         },
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        body = json.loads(resp.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            body = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        detail = e.read().decode("utf-8", errors="replace")
+        raise RuntimeError(f"CF HTTP {e.code}: {detail}") from e
+    except urllib.error.URLError as e:
+        raise RuntimeError(f"网络请求失败: {e}") from e
     if body.get("errors"):
-        raise RuntimeError(f"GraphQL errors: {body['errors']}")
+        raise RuntimeError(f"GraphQL errors: {json.dumps(body['errors'], ensure_ascii=False)}")
     return body
 
 
