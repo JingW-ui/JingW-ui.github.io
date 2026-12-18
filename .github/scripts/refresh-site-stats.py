@@ -143,7 +143,7 @@ def main() -> int:
 
     now_utc = datetime.now(timezone.utc)
     today = now_utc.date()
-    start_365 = (today - timedelta(days=365)).strftime("%Y-%m-%d")
+    start_365 = (today - timedelta(days=364)).strftime("%Y-%m-%d")
     end = (today + timedelta(days=1)).strftime("%Y-%m-%d")
     window_start = (today - timedelta(days=29)).strftime("%Y-%m-%d")
     daily_start = (today - timedelta(days=34)).strftime("%Y-%m-%d")
@@ -170,7 +170,7 @@ def main() -> int:
         "meta": {
             "pv": "pageViews（HTML 成功响应精确计数，非抽样）",
             "uv": "近30天每日独立访客之和（人次，跨天不去重）",
-            "total_scope": "近 366 个自然日累计（CF 保留上限）",
+            "total_scope": "近 365 个自然日累计（CF 保留上限）",
             "window_days": len(window_days),
             "today_partial_pv": today_pv,
         },
