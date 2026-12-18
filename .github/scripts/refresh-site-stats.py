@@ -3,7 +3,7 @@
 """
 refresh-site-stats.py — 从 Cloudflare GraphQL Analytics 拉取站点流量，生成静态 stats.json。
 
-数据源：httpRequests1dGroups（未采样的日汇总数据集，CF 保留约 365 天）。
+数据源：httpRequests1dGroups（未采样的日汇总数据集，实际保留窗口以接口返回为准，目前约 63 天）。
   不使用 httpRequestsAdaptiveGroups：它基于自适应抽样，免费版 sampleInterval≈10，
   返回的 count 是估算值（几乎都是 10 的倍数，低流量日误差可达数倍），不适合当展示计数。
 
@@ -11,7 +11,7 @@ refresh-site-stats.py — 从 Cloudflare GraphQL Analytics 拉取站点流量，
   - daily_pv：每日 pageViews（CF 定义：content-type 为 HTML 的成功响应数），取近 35 天备查。
   - window_pv：近 30 个自然日（含今天，今天为滚动中的不完整日）pageViews 之和。
   - window_uv：近 30 个自然日每日独立访客 uniq.uniques 之和（跨天不去重，即访客人次）。
-  - total_pv：CF 保留窗口内（近 366 个自然日）全部 pageViews 之和，每次重算、天然幂等。
+  - total_pv：CF 日汇总实际返回窗口内全部 pageViews 之和，每次重算、天然幂等（不依赖历史累计）。
 
 环境变量：
   CF_API_TOKEN   CF API Token（权限 Zone - Analytics - Read，限定 jingweb.me），必填
@@ -170,7 +170,10 @@ def main() -> int:
         "meta": {
             "pv": "pageViews（HTML 成功响应精确计数，非抽样）",
             "uv": "近30天每日独立访客之和（人次，跨天不去重）",
-            "total_scope": "近 365 个自然日累计（CF 保留上限）",
+            "total_scope": "CF 日汇总实际返回窗口内全部 pageViews 之和",
+            "total_days": len(days),
+            "first_day": days[0],
+            "last_day": days[-1],
             "window_days": len(window_days),
             "today_partial_pv": today_pv,
         },
