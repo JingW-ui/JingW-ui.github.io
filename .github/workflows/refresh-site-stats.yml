@@ -7,12 +7,15 @@ permissions:
   contents: read
 
 jobs:
-  probe:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Probe analytics datasets
+      - name: Run new stats script (dry write, no commit)
         env:
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           CF_ZONE_ID: "5a668e7f951b9936def14c4681fb7e1d"
-        run: python3 .github/scripts/probe_stats_tmp.py
+        run: |
+          python3 .github/scripts/refresh-site-stats.py
+          echo "=== stats.json ==="
+          cat stats.json
