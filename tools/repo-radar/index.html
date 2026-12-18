@@ -307,12 +307,6 @@ footer a:hover { color: var(--green); }
         <button class="btn ghost" id="pasteBtn" type="button">粘贴</button>
         <button class="btn ghost" id="clearBtn" type="button">清空</button>
         <div class="spacer"></div>
-        <select class="max-sel" id="maxSel" title="最大分析数量">
-          <option value="10">10 个</option>
-          <option value="20" selected>20 个</option>
-          <option value="30">30 个</option>
-          <option value="50">50 个</option>
-        </select>
       </div>
       <div class="row" style="margin-top:6px;gap:8px;">
         <input class="token-inp" id="tokenInput" type="password" placeholder="GitHub Token (可选，提升额度至 5000/h)" autocomplete="off">
@@ -922,15 +916,11 @@ footer a:hover { color: var(--green); }
       return;
     }
 
-    var maxSel = $("maxSel");
-    var MAX = maxSel ? parseInt(maxSel.value, 10) : 20;
     var token = ($("tokenInput") && $("tokenInput").value.trim()) || null;
-    var truncated = repos.length > MAX;
-    var list = repos.slice(0, MAX);
+    var list = repos;
 
     var tokenNote = token ? " (已认证)" : "";
     statusEl.innerHTML = "<span>嗅探到 <b style=\"color:var(--text)\">" + repos.length + "</b> 个候选仓库"
-      + (truncated ? "（仅分析前 " + MAX + " 个）" : "")
       + tokenNote + "，正在获取...</span>";
 
     results.innerHTML = list.map(function () {
@@ -1367,18 +1357,6 @@ footer a:hover { color: var(--green); }
         if (v) localStorage.setItem("rr_token", v);
         else localStorage.removeItem("rr_token");
       } catch (e) { /* ignore */ }
-    });
-  }
-
-  // MAX select: warn for high values when unauthenticated
-  var maxSelEl = $("maxSel");
-  if (maxSelEl) {
-    maxSelEl.addEventListener("change", function () {
-      var v = parseInt(maxSelEl.value, 10);
-      var hasToken = tokenInputEl && tokenInputEl.value.trim();
-      if (v > 20 && !hasToken) {
-        statusEl.innerHTML = '<span style="color:var(--yellow)">⚠ 未认证模式下建议 ≤20 个，避免配额不足。可添加 GitHub Token 提升额度。</span>';
-      }
     });
   }
 
