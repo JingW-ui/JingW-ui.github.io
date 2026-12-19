@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-  <meta name="theme-color" content="#0a0a0f">
+  <meta name="theme-color" content="#000000">
   <title>狼人杀 · 身份牌</title>
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/play.css">
@@ -18,51 +18,45 @@
     <span id="pNetBadge" class="badge ok">已连接</span>
   </header>
 
-  <!-- ① 入座表单 -->
+  <!-- ① 入座 -->
   <section id="joinScreen" class="play-screen hidden">
     <div class="join-card panel">
-      <p class="eyebrow">WEREWOLF · 面杀版</p>
-      <h1>领取你的身份牌</h1>
+      <h1>入座</h1>
       <label class="field">
         <span>房间号</span>
-        <input id="joinRoomInput" class="input room-input" maxlength="4" placeholder="如 AB3D" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <input id="joinRoomInput" class="input room-input" maxlength="4" placeholder="AB3D" autocomplete="off" autocapitalize="characters" spellcheck="false">
       </label>
       <label class="field">
-        <span>你的昵称（座位按加入顺序排）</span>
-        <input id="joinNameInput" class="input" maxlength="12" placeholder="怎么称呼你？" autocomplete="off">
+        <span>昵称</span>
+        <input id="joinNameInput" class="input" maxlength="12" placeholder="昵称" autocomplete="off">
       </label>
-      <button id="btnJoin" class="btn big block">入座 · 领取身份牌</button>
+      <button id="btnJoin" class="btn big block">入座</button>
       <p id="joinError" class="form-error hidden"></p>
-      <p class="hint">入座后请等上帝统一发牌；身份牌只显示在你自己手机上。</p>
     </div>
   </section>
 
   <!-- ② 等待发牌 -->
   <section id="waitScreen" class="play-screen hidden">
     <div class="wait-card panel">
-      <div class="wait-icon">🂠</div>
-      <h2>已入座，等上帝发牌</h2>
-      <p class="wait-line">你的座位：<strong id="waitSeat">—</strong></p>
-      <p class="wait-sub" id="waitCount">当前 0 人已入座</p>
-      <p class="wait-tip">可以先看看其他人都到了没；上帝点「开始游戏」后，身份牌会自动翻开 3 秒。</p>
+      <h2>等待发牌</h2>
+      <p class="wait-line">座位 <strong id="waitSeat">—</strong></p>
+      <p class="wait-sub" id="waitCount">0 人已入座</p>
     </div>
   </section>
 
   <!-- ③ 身份卡 -->
   <section id="cardScreen" class="play-screen hidden">
     <div class="card-scene">
-      <div id="idCard" class="id-card" role="button" tabindex="0" aria-label="身份牌，轻触翻面">
+      <div id="idCard" class="id-card" role="button" tabindex="0" aria-label="身份牌">
         <div class="id-card-inner">
           <div class="id-face id-front">
             <div class="id-face-clip">
-              <img id="cardFrontImg" alt="身份牌正面" draggable="false">
-              <div class="id-shine"></div>
+              <img id="cardFrontImg" alt="" draggable="false">
             </div>
           </div>
           <div class="id-face id-back">
             <div class="id-face-clip">
-              <img src="assets/cards/back.webp" alt="身份牌背面" draggable="false">
-              <div class="id-back-tip">轻触查看身份</div>
+              <img src="assets/cards/back.webp" alt="" draggable="false">
             </div>
           </div>
         </div>
@@ -70,12 +64,7 @@
       </div>
     </div>
 
-    <div class="card-info">
-      <h2 id="roleName" class="role-name">—</h2>
-      <p id="roleEn" class="role-en"></p>
-      <p id="roleBrief" class="role-brief"></p>
-      <p id="cardHint" class="card-hint">3 秒后自动盖牌 · 随时轻触可再看</p>
-    </div>
+    <h2 id="roleName" class="role-name">—</h2>
 
     <div id="gameTicker" class="game-ticker hidden"></div>
     <div id="resultBanner" class="result-banner hidden"></div>

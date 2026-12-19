@@ -64,10 +64,10 @@
     }).join('');
   }
   function phaseInfo(r) {
-    if (!r || r.status === 'lobby') return { label: '🏛️ 大厅 · 等待入座', round: '' };
-    if (r.status === 'finished') return { label: '🏁 结算', round: r.round ? '第 ' + r.round + ' 轮' : '' };
-    if (r.phase === 'night') return { label: '🌙 夜晚', round: r.round ? '第 ' + r.round + ' 轮' : '' };
-    if (r.phase === 'day') return { label: '☀️ 白天', round: r.round ? '第 ' + r.round + ' 轮' : '' };
+    if (!r || r.status === 'lobby') return { label: '大厅', round: '' };
+    if (r.status === 'finished') return { label: '结算', round: r.round ? '第 ' + r.round + ' 轮' : '' };
+    if (r.phase === 'night') return { label: '夜晚', round: r.round ? '第 ' + r.round + ' 轮' : '' };
+    if (r.phase === 'day') return { label: '白天', round: r.round ? '第 ' + r.round + ' 轮' : '' };
     return { label: r.phase || '', round: r.round ? '第 ' + r.round + ' 轮' : '' };
   }
 
@@ -100,11 +100,11 @@
   function renderTop() {
     var r = H.room;
     $('roomCodeText').textContent = H.roomId;
-    $('playerCountText').textContent = playerCount() + ' / ' + (r.maxPlayers || 12) + ' 人已入座';
+    $('playerCountText').textContent = playerCount() + ' / ' + (r.maxPlayers || 12);
     var pill = $('roomStatusText');
-    if (r.status === 'lobby') { pill.textContent = r.locked ? '🔒 已锁定' : '等待入座'; pill.style.color = r.locked ? '#ffc66b' : ''; }
-    else if (r.status === 'playing') { pill.textContent = '游戏中'; pill.style.color = '#7ddc9a'; }
-    else { pill.textContent = '已结束'; pill.style.color = '#ffc66b'; }
+    if (r.status === 'lobby') { pill.textContent = r.locked ? '已锁定' : '等待入座'; pill.classList.toggle('on', !!r.locked); }
+    else if (r.status === 'playing') { pill.textContent = '游戏中'; pill.classList.add('on'); }
+    else { pill.textContent = '已结束'; pill.classList.add('on'); }
   }
 
   function renderStage() {
@@ -117,16 +117,16 @@
     if (H.liveLine) line = H.liveLine;
     if (r.status === 'lobby') {
       var n = playerCount(); var b = currentBoard();
-      if (n < 2) line = '等待玩家扫码入座…（至少 2 人）';
+      if (n < 2) line = '等待入座';
       else if (!b.valid) line = b.reason;
-      else line = '已到 ' + n + ' 人 · 本局板子：' + boardText(b.counts) + '，点「开始游戏 · 发牌」';
+      else line = '本局板子：' + boardText(b.counts);
     } else if (r.status === 'finished') {
-      line = (r.winner === 'wolf' ? '🐺 狼人胜利' : '🛡️ 好人胜利') + ' · 可点「亮出身份牌」或「重置房间回大厅」';
+      line = (r.winner === 'wolf' ? '狼人胜利' : '好人胜利');
     }
     var lineEl = $('stageLine');
     lineEl.textContent = line || '—';
     lineEl.classList.toggle('live', !!H.liveLine);
-    $('stageNarr').textContent = H.liveLine ? '🔊 正在播报…' : '';
+    $('stageNarr').textContent = H.liveLine ? '播报中' : '';
 
     var isLobby = r.status === 'lobby';
     $('lobbyActions').classList.toggle('hidden', !isLobby);
@@ -150,7 +150,7 @@
       if (!p) {
         html += '<div class="seat empty"><span class="seat-no">' + s + '</span>' +
           '<div class="seat-thumb"><img src="assets/cards/back.webp" alt=""></div>' +
-          '<span class="seat-empty-label">空位 · 等入座</span></div>';
+          '<span class="seat-empty-label">空位</span></div>';
         continue;
       }
       var role = p.role && WW.ROLES[p.role];
@@ -177,17 +177,9 @@
     var r = H.room; var el = $('flowBody');
     if (!r) { el.innerHTML = ''; return; }
     if (r.status === 'lobby') {
-      var b = currentBoard(); var n = playerCount();
-      var note;
-      if (n < 2) note = '等待玩家扫码入座（至少 2 人）。右上角「板子设置」可切换手动板子。';
-      else if (b.valid) note = '当前 ' + n + ' 人，板子：' + boardText(b.counts) + '。不满意可在右上角「板子设置」里改。';
-      else note = '<span style="color:#ff9b9b">' + esc(b.reason) + '</span>';
-      el.innerHTML = '<div class="flow-group"><div class="flow-group-title">开局前</div>' +
-        '<p class="flow-note">' + note + '</p>' +
-        '<div class="flow-grid">' +
-        '<button class="flow-btn small" data-flow="openSettings">自动 / 手动板子设置</button>' +
-        '<button class="flow-btn small" data-flow="copy">复制玩家链接</button>' +
-        '<button class="flow-btn small" data-flow="openSettingsManual">手动配板子</button>' +
+      el.innerHTML = '<div class="flow-group"><div class="flow-grid">' +
+        '<button class="flow-btn small" data-flow="openSettings">板子设置</button>' +
+        '<button class="flow-btn small" data-flow="copy">复制链接</button>' +
         '</div></div>';
       return;
     }
@@ -197,8 +189,8 @@
     var html = '';
     if (playing) {
       var steps = WW.nightSteps(counts);
-      html += '<div class="flow-group"><div class="flow-group-title">🌙 夜晚 · 第 ' + (r.round || 1) + ' 轮</div><div class="flow-grid">';
-      html += '<button class="flow-btn wide night" data-flow="night_close">🌑 天黑请闭眼（狼嚎 + 入夜）</button>';
+      html += '<div class="flow-group"><div class="flow-group-title">夜晚 · 第 ' + (r.round || 1) + ' 轮</div><div class="flow-grid">';
+      html += '<button class="flow-btn wide primary" data-flow="night_close">天黑请闭眼</button>';
       steps.forEach(function (s) {
         var nm = s.label || WW.ROLES[s.role].name;
         html += '<button class="flow-btn night" data-flow="open" data-role="' + s.role + '" data-narr="' + s.open + '" data-name="' + esc(nm) + '">' + esc(nm) + '请睁眼</button>';
@@ -206,24 +198,24 @@
       });
       html += '</div></div>';
 
-      html += '<div class="flow-group"><div class="flow-group-title">☀️ 白天</div><div class="flow-grid">';
-      html += '<button class="flow-btn wide day" data-flow="day_break">🌅 天亮了（清晨鸟鸣）</button>';
-      html += '<button class="flow-btn day" data-flow="peaceful">🕊️ 平安夜</button>';
-      html += '<button class="flow-btn day" data-flow="announce_dead">💀 宣布倒牌</button>';
-      html += '<button class="flow-btn day" data-flow="speak">💬 请发言</button>';
-      html += '<button class="flow-btn day" data-flow="vote">🗳️ 请投票</button>';
-      html += '<button class="flow-btn wide day" data-flow="announce_out">⚖️ 宣布投票出局</button>';
-      html += '<button class="flow-btn wide night" data-flow="next_night">🌙 进入第 ' + ((r.round || 1) + 1) + ' 夜</button>';
+      html += '<div class="flow-group"><div class="flow-group-title">白天</div><div class="flow-grid">';
+      html += '<button class="flow-btn wide" data-flow="day_break">天亮了</button>';
+      html += '<button class="flow-btn" data-flow="peaceful">平安夜</button>';
+      html += '<button class="flow-btn" data-flow="announce_dead">宣布倒牌</button>';
+      html += '<button class="flow-btn" data-flow="speak">请发言</button>';
+      html += '<button class="flow-btn" data-flow="vote">请投票</button>';
+      html += '<button class="flow-btn wide" data-flow="announce_out">宣布投票出局</button>';
+      html += '<button class="flow-btn wide" data-flow="next_night">进入第 ' + ((r.round || 1) + 1) + ' 夜</button>';
       html += '</div></div>';
     }
 
-    html += '<div class="flow-group"><div class="flow-group-title">🏁 结算</div><div class="flow-grid">';
-    html += '<button class="flow-btn wolf" data-flow="finish_wolf">🐺 狼人胜利</button>';
-    html += '<button class="flow-btn good" data-flow="finish_good">🛡️ 好人胜利</button>';
-    html += '<button class="flow-btn" data-flow="reveal">📢 亮出身份牌</button>';
-    if (playing) html += '<button class="flow-btn" data-flow="restart">🔄 重新发牌</button>';
-    html += '<button class="flow-btn wide small" data-flow="reset">↩️ 重置房间回大厅</button>';
-    html += '</div><p class="flow-note">白天顺序：点「天亮了」→ 点座位卡片把昨晚倒牌的人标成「出局」→「宣布倒牌」→「请发言」→「请投票」→ 再点座位标出局 →「宣布投票出局」→「进入下一夜」。</p></div>';
+    html += '<div class="flow-group"><div class="flow-group-title">结算</div><div class="flow-grid">';
+    html += '<button class="flow-btn" data-flow="finish_wolf">狼人胜利</button>';
+    html += '<button class="flow-btn" data-flow="finish_good">好人胜利</button>';
+    html += '<button class="flow-btn" data-flow="reveal">亮出身份牌</button>';
+    if (playing) html += '<button class="flow-btn" data-flow="restart">重新发牌</button>';
+    html += '<button class="flow-btn wide small" data-flow="reset">重置房间</button>';
+    html += '</div></div>';
     el.innerHTML = html;
   }
 
@@ -267,7 +259,7 @@
 
     if (d.mode === 'auto') {
       var nn = Math.max(2, n);
-      $('autoBoardBox').innerHTML = chipsHtml(WW.autoCounts(nn)) + '<span class="hint" style="width:100%">按 ' + nn + ' 人匹配的自动板子（人数变化会自动跟着变）</span>';
+      $('autoBoardBox').innerHTML = chipsHtml(WW.autoCounts(nn));
     } else {
       $('manualBoardBox').innerHTML = WW.ROLE_ORDER.map(function (k) {
         var R = WW.ROLES[k];
@@ -319,7 +311,7 @@
       if (j && j.ok) {
         if (j.room) H.room = j.room;
         if (typeof j.version === 'number') H.version = j.version;
-        closeSettings(); renderAll(); toast('设置已保存');
+        closeSettings(); renderAll(); toast('已保存');
       } else {
         showSettingsError('保存失败：' + errText(j));
       }
@@ -361,8 +353,8 @@
     action('start', { roles: chk.roles }).then(function (j) {
       if (j && j.ok) {
         renderAll();
-        toast('已发牌！玩家手机上的身份牌会亮 3 秒后自动盖牌，轻触可再查看');
-        setTimeout(function () { say([{ narr: 'game_start', text: '游戏开始，请查看自己的身份牌' }]); }, 900);
+        toast('已发牌');
+        setTimeout(function () { say([{ narr: 'game_start', text: '游戏开始' }]); }, 900);
       }
     });
   }
@@ -372,7 +364,7 @@
     WWAudio.unlock();
     WWAudio.ambientStart('night_ambience', 0.2);
     say([
-      { sfx: 'wolf_howl', vol: 0.55, text: '🌙 狼嚎声起…' },
+      { sfx: 'wolf_howl', vol: 0.55 },
       { wait: 350 },
       { narr: 'night_close', text: '天黑请闭眼' },
     ]);
@@ -384,7 +376,7 @@
     WWAudio.unlock();
     WWAudio.ambientStart('night_ambience', 0.2);
     say([
-      { sfx: 'wolf_howl', vol: 0.55, text: '🌙 狼嚎声起…' },
+      { sfx: 'wolf_howl', vol: 0.55 },
       { wait: 350 },
       { narr: 'night_close', text: '天黑请闭眼' },
     ]);
@@ -403,7 +395,7 @@
     WWAudio.unlock();
     WWAudio.ambientStop();
     say([
-      { sfx: 'day_ambient', vol: 0.5, text: '🌅 天亮了…' },
+      { sfx: 'day_ambient', vol: 0.5 },
       { wait: 300 },
       { narr: 'day_break', text: '天亮了' },
     ]);
@@ -434,14 +426,13 @@
     var dead = r.players.filter(function (p) { return !p.alive && done.indexOf(p.seat) < 0; })
       .map(function (p) { return p.seat; }).sort(function (a, b) { return a - b; });
     if (!dead.length) {
-      if (done.length) toast('这一轮倒牌的玩家已经宣布过了');
-      else toast('还没有人倒牌：先点击座位卡片，把昨晚出局的玩家标成「出局」，再点这里');
+      toast(done.length ? '已宣布过' : '先把出局玩家标成出局');
       return;
     }
-    var items = [{ narr: 'night_dead_prefix', text: '昨晚倒牌的玩家是…' }];
+    var items = [{ narr: 'night_dead_prefix', text: '昨晚倒牌' }];
     dead.forEach(function (seat) {
       items.push({ narr: 'num_' + seat, text: '昨晚倒牌：' + seat + ' 号' });
-      items.push({ sfx: 'death', vol: 0.7, text: '💀 ' + seat + ' 号玩家倒牌' });
+      items.push({ sfx: 'death', vol: 0.7 });
       items.push({ wait: 260 });
     });
     H.announcedDead[key] = done.concat(dead);
@@ -457,14 +448,13 @@
       return !p.alive && done.indexOf(p.seat) < 0 && deadDone.indexOf(p.seat) < 0;
     }).map(function (p) { return p.seat; }).sort(function (a, b) { return a - b; });
     if (!out.length) {
-      if (done.length) toast('这一轮投票出局的玩家已经宣布过了');
-      else toast('没有新的出局玩家：先点击座位卡片，把投票出局的玩家标成「出局」，再点这里');
+      toast(done.length ? '已宣布过' : '先把出局玩家标成出局');
       return;
     }
-    var items = [{ narr: 'vote_out_prefix', text: '投票出局的玩家是…' }];
+    var items = [{ narr: 'vote_out_prefix', text: '投票出局' }];
     out.forEach(function (seat) {
       items.push({ narr: 'num_' + seat, text: '投票出局：' + seat + ' 号' });
-      items.push({ sfx: 'gavel', vol: 0.8, text: '⚖️ ' + seat + ' 号玩家出局' });
+      items.push({ sfx: 'gavel', vol: 0.8 });
       items.push({ wait: 260 });
     });
     H.announcedOut[key] = done.concat(out);
@@ -478,36 +468,36 @@
     action('finish', { winner: winner }).then(function (j) {
       if (j && j.ok) {
         say([
-          { narr: winner === 'wolf' ? 'wolf_win' : 'good_win', text: winner === 'wolf' ? '🐺 狼人胜利' : '🛡️ 好人胜利' },
-          { sfx: 'victory', vol: 0.8, text: '🎉 游戏结束' },
+          { narr: winner === 'wolf' ? 'wolf_win' : 'good_win', text: winner === 'wolf' ? '狼人胜利' : '好人胜利' },
+          { sfx: 'victory', vol: 0.8 },
         ]);
       }
     });
   }
 
   function doReveal() {
-    say([{ narr: 'reveal', text: '游戏结束，请大家亮出身份牌' }]);
+    say([{ narr: 'reveal', text: '亮出身份牌' }]);
   }
 
   function doRestart() {
     var roles = (H.room.board && H.room.board.roles) || null;
-    if (!roles) { toast('没有上一局的板子，请先点「重置房间回大厅」'); return; }
+    if (!roles) { toast('没有上一局的板子'); return; }
     var n = playerCount();
-    if (roles.length !== n) { toast('当前人数（' + n + '）和上一局板子（' + roles.length + ' 人）对不上，请先重置回大厅再重新配板子'); return; }
-    if (!window.confirm('按上一局的板子重新发牌？玩家会重新查看新身份牌。')) return;
+    if (roles.length !== n) { toast('人数与上局板子不符，请先重置'); return; }
+    if (!window.confirm('重新发牌？')) return;
     H.announcedDead = {}; H.announcedOut = {};
     WWAudio.unlock(); WWAudio.ambientStop(); WWAudio.stopSeq(); H.liveLine = '';
     WWAudio.sfx('deal', 0.85);
     action('start', { roles: roles.slice() }).then(function (j) {
       if (j && j.ok) {
         toast('已重新发牌');
-        setTimeout(function () { say([{ narr: 'game_start', text: '游戏开始，请查看自己的身份牌' }]); }, 900);
+        setTimeout(function () { say([{ narr: 'game_start', text: '游戏开始' }]); }, 900);
       }
     });
   }
 
   function doReset() {
-    if (!window.confirm('重置房间：清空本局身份，回到大厅（玩家保留座位，可重新配板子再开局）。确定吗？')) return;
+    if (!window.confirm('重置房间？')) return;
     WWAudio.stopSeq(); WWAudio.ambientStop(); H.liveLine = '';
     H.announcedDead = {}; H.announcedOut = {};
     action('reset').then(function (j) { if (j && j.ok) { renderAll(); toast('已回到大厅'); } });
@@ -515,7 +505,7 @@
 
   function seatClick(seat) {
     var r = H.room; if (!r) return;
-    if (r.status === 'lobby') { toast('开局后才可以标记「出局 / 存活」'); return; }
+    if (r.status === 'lobby') { toast('开局后才能标记'); return; }
     var p = (r.players || []).filter(function (x) { return x.seat === seat; })[0];
     if (!p) return;
     var nextAlive = !p.alive;
@@ -525,7 +515,7 @@
         if (typeof j.version === 'number') H.version = j.version;
         WWAudio.unlock(); WWAudio.sfx('flip', 0.35);
         renderAll();
-        toast((p.name || seat + '号') + (nextAlive ? ' 标记为「存活」' : ' 标记为「出局」'));
+        toast((p.name || seat + '号') + (nextAlive ? ' 存活' : ' 出局'));
       } else {
         toast('操作失败：' + errText(j));
       }
@@ -549,7 +539,7 @@
       qr.make();
       el.innerHTML = qr.createSvgTag({ cellSize: 8, margin: 1, scalable: true });
     } catch (e) {
-      el.innerHTML = '<div style="color:#1d1405;font-size:12px;word-break:break-all;padding:8px;text-align:center">' + esc(url) + '</div>';
+      el.innerHTML = '<div style="color:#8a8a8a;font-size:12px;word-break:break-all;padding:8px;text-align:center">' + esc(url) + '</div>';
     }
   }
   function copyLink() {
@@ -559,11 +549,11 @@
         var ta = document.createElement('textarea');
         ta.value = url; ta.style.position = 'fixed'; ta.style.opacity = '0';
         document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
-        toast('玩家链接已复制');
-      } catch (e) { toast('复制失败，请手动复制：' + url, 6000); }
+        toast('已复制');
+      } catch (e) { toast('复制失败：' + url, 6000); }
     }
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(url).then(function () { toast('玩家链接已复制'); }, fallback);
+      navigator.clipboard.writeText(url).then(function () { toast('已复制'); }, fallback);
     } else fallback();
   }
 
@@ -582,7 +572,7 @@
           renderAll();
         }
       } else if (j && (j.error === 'room_not_found' || j.error === 'room_expired' || j.error === 'invalid_token')) {
-        toast('房间已失效（可能超过 24 小时或已过期），请重新创建房间', 4000);
+        toast('房间已失效，请重新创建', 4000);
         resetToCreate();
       } else {
         setNet(j && j.error === 'timeout' ? 'warn' : 'off');
@@ -600,6 +590,7 @@
     $('createScreen').classList.remove('hidden');
     $('mainScreen').classList.add('hidden');
     $('btnSettingsTop').classList.add('hidden');
+    $('netBadge').classList.add('hidden');
   }
   function resetToCreate() {
     stopPolling();
@@ -616,6 +607,7 @@
     $('createScreen').classList.add('hidden');
     $('mainScreen').classList.remove('hidden');
     $('btnSettingsTop').classList.remove('hidden');
+    $('netBadge').classList.remove('hidden');
     renderQr();
     renderAll();
     setNet('ok');
@@ -628,7 +620,7 @@
     btn.disabled = true; btn.textContent = '创建中…';
     $('createError').classList.add('hidden');
     WWApi.create(name).then(function (j) {
-      btn.disabled = false; btn.textContent = '创建房间 · 生成二维码';
+      btn.disabled = false; btn.textContent = '创建房间';
       if (j && j.ok && j.roomId && j.godToken) {
         WWAudio.unlock();
         H.roomId = j.roomId; H.godToken = j.godToken; H.room = j.room;
@@ -637,7 +629,7 @@
         enterMain();
       } else {
         var e = $('createError');
-        e.textContent = '创建失败：' + errText(j || { error: 'network' }) + '（请检查网络后重试）';
+        e.textContent = '创建失败：' + errText(j || { error: 'network' });
         e.classList.remove('hidden');
       }
     });
@@ -653,9 +645,9 @@
     $('btnMute').addEventListener('click', function () {
       WWAudio.unlock();
       var m = WWAudio.toggleMute();
-      $('btnMute').textContent = m ? '🔇' : '🔊';
-      $('btnMute').title = m ? '已静音，点击恢复' : '静音';
-      toast(m ? '已静音' : '声音已开启');
+      $('btnMute').textContent = m ? '已静音' : '静音';
+      $('btnMute').title = m ? '点击恢复声音' : '静音';
+      toast(m ? '已静音' : '已开启声音');
     });
 
     $('btnSettingsClose').addEventListener('click', closeSettings);
@@ -733,7 +725,7 @@
       var btn = $('btnCreate');
       btn.disabled = true; btn.textContent = '正在恢复上次的房间…';
       WWApi.state(saved.roomId, saved.godToken).then(function (j) {
-        btn.disabled = false; btn.textContent = '创建房间 · 生成二维码';
+        btn.disabled = false; btn.textContent = '创建房间';
         if (j && j.ok && j.you === 'god' && j.room) {
           H.roomId = saved.roomId; H.godToken = saved.godToken; H.room = j.room;
           H.version = typeof j.version === 'number' ? j.version : null;

@@ -1,4 +1,4 @@
-/* 狼人杀·面杀版 —— 玩家端（手机身份牌） */
+/* 狼人杀·面杀版 —— 玩家端（身份牌）：黑底白字，金色仅强调 */
 
 .play-body { display: flex; flex-direction: column; min-height: 100vh; overflow-x: hidden; }
 
@@ -7,21 +7,13 @@
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   padding: 10px 14px;
   border-bottom: 1px solid var(--line);
-  background: rgba(10, 10, 15, 0.8);
-  backdrop-filter: blur(8px);
+  background: #000;
 }
-.play-room { font-size: 13px; color: var(--muted); white-space: nowrap; }
-.play-room strong {
-  font-family: var(--font-serif); font-size: 18px; letter-spacing: 0.16em;
-  color: var(--gold-strong); margin-left: 4px;
-}
-.play-me { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.seat-badge {
-  padding: 2px 9px; border-radius: 999px; font-size: 13px; font-weight: 800; color: #1d1405;
-  background: linear-gradient(160deg, #f7dca6, #c8963f);
-  white-space: nowrap;
-}
-.play-name { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 30vw; }
+.play-room { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.play-room strong { font-size: 13px; letter-spacing: 0.12em; color: var(--text); margin-left: 4px; font-weight: 600; }
+.play-me { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.seat-badge { font-size: 12px; font-weight: 600; color: var(--gold); white-space: nowrap; }
+.play-name { font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 30vw; }
 
 .play-screen {
   flex: 1;
@@ -31,135 +23,98 @@
 }
 
 /* 入座 */
-.join-card { width: min(420px, 100%); display: flex; flex-direction: column; gap: 14px; padding: 26px 22px; }
-.join-card h1 { font-size: 26px; color: var(--gold-strong); margin-bottom: 4px; }
+.join-card { width: min(340px, 100%); display: flex; flex-direction: column; gap: 14px; padding: 22px 20px; }
+.join-card h1 { font-size: 19px; color: var(--text); font-weight: 600; }
 .room-input {
   text-transform: uppercase; text-align: center;
-  font-family: var(--font-serif); font-weight: 700; font-size: 26px; letter-spacing: 0.3em;
-  padding: 12px 8px 12px 12px;
+  font-weight: 600; font-size: 18px; letter-spacing: 0.24em;
+  padding: 10px 8px 10px 12px;
 }
 
 /* 等待发牌 */
 .wait-card {
-  width: min(420px, 100%);
-  padding: 34px 22px 28px;
-  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  width: min(340px, 100%);
+  padding: 28px 20px;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
   text-align: center;
 }
-.wait-icon { font-size: 46px; line-height: 1; filter: drop-shadow(0 8px 22px rgba(232, 194, 122, 0.35)); }
-.wait-card h2 { font-size: 22px; color: var(--gold-strong); }
-.wait-line { font-size: 15px; color: var(--muted); }
-.wait-line strong { color: var(--gold-strong); font-size: 22px; font-family: var(--font-serif); margin-left: 4px; }
-.wait-sub { font-size: 14px; color: var(--text); }
-.wait-phase { font-size: 14px; color: var(--gold); min-height: 1.4em; }
-.wait-tip { font-size: 12px; color: var(--muted); line-height: 1.7; margin-top: 6px; }
+.wait-card h2 { font-size: 16px; color: var(--text); font-weight: 500; }
+.wait-line { font-size: 13px; color: var(--muted); }
+.wait-line strong { color: var(--gold); font-size: 16px; font-weight: 600; margin-left: 4px; }
+.wait-sub { font-size: 13px; color: var(--muted); }
 
 /* 身份卡 */
-#cardScreen { justify-content: flex-start; padding-top: 20px; gap: 14px; }
-.card-scene {
-  perspective: 1500px;
-  margin-top: 4px;
-}
+#cardScreen { justify-content: flex-start; padding-top: 22px; gap: 16px; }
+.card-scene { perspective: 1500px; }
 .id-card {
   position: relative;
-  width: min(76vw, 320px, calc((100vh - 330px) * 0.6667));
-  min-width: 190px;
+  width: min(74vw, 300px, calc((100vh - 260px) * 0.6667));
+  min-width: 180px;
   aspect-ratio: 2 / 3;
   perspective: 1500px;
   cursor: pointer;
   outline: none;
   -webkit-tap-highlight-color: transparent;
 }
-.id-card:focus-visible .id-card-inner { box-shadow: 0 0 0 3px rgba(232, 194, 122, 0.5); border-radius: 22px; }
 .id-card-inner {
   position: absolute; inset: 0;
   transform-style: preserve-3d;
   -webkit-transform-style: preserve-3d;
-  transition: transform 0.68s cubic-bezier(0.2, 0.75, 0.2, 1);
+  transition: transform 0.6s cubic-bezier(0.2, 0.75, 0.2, 1);
   transform: rotateY(180deg); /* 默认显示背面（盖牌） */
   will-change: transform;
 }
 .id-card.show-front .id-card-inner { transform: rotateY(0deg); }
 .id-face {
   position: absolute; inset: 0;
-  border-radius: 20px;
-  /* 注意：不能把 overflow:hidden 放在 .id-face 自身上（Chromium 下会导致 backface-visibility:hidden 失效、
-     背面永远盖在正面之上）；裁剪交给内层 .id-face-clip。 */
+  border-radius: 12px;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  background: #0d0d14;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.68), 0 0 0 1px rgba(232, 194, 122, 0.4), 0 0 42px rgba(232, 194, 122, 0.12);
-  /* 不单靠 backface-visibility：再按状态做一次透明度切换（延迟到翻转中段再换面），任何内核都保证「该露哪面就露哪面」 */
+  background: #0a0a0a;
+  /* 再按状态做一次透明度切换（延迟到翻转中段再换面），任何内核都保证该露哪面就露哪面 */
   transition: opacity 0.16s ease 0.2s;
 }
 .id-face-clip {
   position: absolute; inset: 0;
-  border-radius: 20px;
+  border-radius: 12px;
   overflow: hidden;
-  background: #0d0d14;
-  transform: translateZ(0); /* 让子元素留在本面的 3D 平面内 */
+  background: #0a0a0a;
+  transform: translateZ(0);
 }
-.id-front { opacity: 0; pointer-events: none; }
+.id-front { opacity: 0; pointer-events: none; transform: rotateY(0deg); }
+.id-back { opacity: 1; pointer-events: none; transform: rotateY(180deg); }
 .id-card.show-front .id-front { opacity: 1; pointer-events: auto; }
-.id-back { opacity: 1; pointer-events: none; }
 .id-card.show-front .id-back { opacity: 0; }
 .id-face img { width: 100%; height: 100%; object-fit: cover; display: block; user-select: none; }
-.id-front { transform: rotateY(0deg); }
-.id-back { transform: rotateY(180deg); }
-.id-shine {
-  position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(115deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 26%, rgba(255, 255, 255, 0) 74%, rgba(255, 255, 255, 0.06) 100%);
-  mix-blend-mode: screen;
-}
-.id-back-tip {
-  position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%);
-  padding: 6px 14px; border-radius: 999px; white-space: nowrap;
-  font-size: 13px; letter-spacing: 0.18em; color: var(--gold-strong);
-  background: rgba(8, 8, 12, 0.62); border: 1px solid var(--line);
-  animation: tipBreath 2.4s ease-in-out infinite;
-}
-@keyframes tipBreath { 0%, 100% { opacity: 0.65; } 50% { opacity: 1; } }
+.id-card.is-dead .id-face-clip { filter: grayscale(1) brightness(0.5); }
 
 .dead-stamp {
   position: absolute; top: 50%; left: 50%; z-index: 4;
-  transform: translate(-50%, -50%) rotate(-12deg);
-  padding: 6px 16px 6px 22px;
-  border: 3px solid #e25858; border-radius: 12px;
-  color: #ff9494; font-size: 24px; font-weight: 800; letter-spacing: 0.3em;
-  background: rgba(22, 5, 9, 0.74);
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+  transform: translate(-50%, -50%) rotate(-8deg);
+  padding: 4px 14px 4px 18px;
+  border: 1px solid var(--text); border-radius: 4px;
+  color: var(--text); font-size: 18px; font-weight: 600; letter-spacing: 0.24em;
+  background: rgba(0, 0, 0, 0.85);
+  text-indent: 0.24em; white-space: nowrap;
   pointer-events: none;
 }
-.id-card.is-dead .id-card-inner { filter: saturate(0.55) brightness(0.82); }
 
-.card-info { text-align: center; display: flex; flex-direction: column; gap: 4px; max-width: 360px; }
-.role-name { font-size: 28px; color: var(--gold-strong); text-shadow: 0 4px 24px rgba(232, 194, 122, 0.25); min-height: 1.2em; }
-.role-en { font-size: 12px; letter-spacing: 0.28em; color: var(--gold-dim); text-transform: uppercase; min-height: 1.2em; }
-.role-brief { font-size: 14px; color: var(--text); opacity: 0.92; min-height: 1.4em; }
-.card-hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.role-name {
+  font-size: 22px; font-weight: 600; letter-spacing: 0.1em;
+  color: var(--gold); text-align: center; min-height: 1.3em;
+}
+.role-name.off { visibility: hidden; }
 
 .game-ticker {
-  padding: 8px 18px; border-radius: 999px;
-  border: 1px solid var(--line); background: rgba(0, 0, 0, 0.36);
-  color: var(--gold-strong); font-size: 14px; letter-spacing: 0.06em;
+  font-size: 13px; color: var(--muted); letter-spacing: 0.04em;
   text-align: center; max-width: 90vw;
 }
 .result-banner {
-  padding: 12px 24px; border-radius: 14px;
-  font-family: var(--font-serif); font-weight: 700; font-size: 20px; letter-spacing: 0.08em;
-  color: #1d1405;
-  background: linear-gradient(180deg, #f6dca4 0%, #e2b866 45%, #b8873b 100%);
-  box-shadow: 0 12px 34px rgba(184, 135, 59, 0.35);
-  text-align: center;
+  font-size: 18px; font-weight: 600; letter-spacing: 0.12em;
+  color: var(--gold); text-align: center;
 }
-.result-banner.wolf { background: linear-gradient(180deg, #a64a55 0%, #7c2a36 100%); color: #ffe6e6; box-shadow: 0 12px 34px rgba(160, 40, 50, 0.4); }
-.result-banner.good { background: linear-gradient(180deg, #4b86b0 0%, #29506e 100%); color: #e6f3ff; box-shadow: 0 12px 34px rgba(40, 80, 120, 0.4); }
 
-@media (min-height: 820px) {
-  #cardScreen { padding-top: 28px; gap: 18px; }
-}
 @media (max-height: 640px) {
-  #cardScreen { padding-top: 10px; gap: 8px; }
-  .role-name { font-size: 22px; }
-  .role-brief { font-size: 13px; }
+  #cardScreen { padding-top: 10px; gap: 10px; }
+  .role-name { font-size: 19px; }
 }

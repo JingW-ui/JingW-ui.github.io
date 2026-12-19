@@ -61,15 +61,15 @@
   function doJoin() {
     var room = normRoom($('joinRoomInput').value);
     var name = $('joinNameInput').value.trim();
-    if (room.length !== 4) { setJoinError('房间号是 4 位字母 / 数字，扫上帝屏幕上的二维码会自动填好'); return; }
-    if (!name) { setJoinError('请先填一个昵称，方便上帝叫你'); return; }
+    if (room.length !== 4) { setJoinError('房间号是 4 位字母 / 数字'); return; }
+    if (!name) { setJoinError('请先填昵称'); return; }
     var btn = $('btnJoin'); if (btn.disabled) return;
     btn.disabled = true; btn.textContent = '入座中…';
     setJoinError('');
     P.roomId = room;
     $('pRoomCode').textContent = room;
     WWApi.join(room, name, '').then(function (j) {
-      btn.disabled = false; btn.textContent = '入座 · 领取身份牌';
+      btn.disabled = false; btn.textContent = '入座';
       if (j && j.ok && j.playerToken) {
         P.token = j.playerToken; P.seat = j.seat; P.name = name;
         P.lastRoleKey = ''; P.shownRoleKey = '';
@@ -128,7 +128,7 @@
         clearSaved(); P.token = ''; P.state = null; P.version = null;
         P.lastRoleKey = ''; P.shownRoleKey = '';
         showScreen('join');
-        setJoinError('座位已失效（房间可能被重置或已过期），请重新入座');
+        setJoinError('座位已失效，请重新入座');
       } else if (j && (j.error === 'room_not_found' || j.error === 'room_expired')) {
         stopPolling();
         showScreen('join');
@@ -157,7 +157,7 @@
       $('idCard').classList.remove('show-front', 'is-dead');
       $('deadStamp').classList.add('hidden');
       $('waitSeat').textContent = (P.seat || s.seat || '-') + ' 号';
-      $('waitCount').textContent = '当前 ' + (s.playerCount || 0) + ' 人已入座';
+      $('waitCount').textContent = (s.playerCount || 0) + ' 人已入座';
       showScreen('wait');
       return;
     }
@@ -167,7 +167,7 @@
     if (!role) {
       // 还没拿到牌（例如网络中途抖动），先留在等待页
       $('waitSeat').textContent = (P.seat || s.seat || '-') + ' 号';
-      $('waitCount').textContent = '当前 ' + (s.playerCount || 0) + ' 人已入座';
+      $('waitCount').textContent = (s.playerCount || 0) + ' 人已入座';
       showScreen('wait');
       return;
     }
@@ -178,8 +178,6 @@
       P.shownRoleKey = s.myRole;
       $('cardFrontImg').src = role.card;
       $('roleName').textContent = role.name;
-      $('roleEn').textContent = role.en;
-      $('roleBrief').textContent = role.brief;
     }
 
     // 新发到一张牌：先亮正面 3 秒，再自动盖牌
@@ -197,7 +195,7 @@
     var ticker = $('gameTicker');
     if (s.status === 'playing') {
       var line = s.line || '';
-      if (!line) line = s.phase === 'night' ? '🌙 夜晚' : '☀️ 白天';
+      if (!line) line = s.phase === 'night' ? '夜晚' : '白天';
       ticker.textContent = line;
       ticker.classList.remove('hidden');
     } else {
@@ -209,27 +207,21 @@
     if (s.status === 'finished') {
       banner.classList.remove('hidden', 'wolf', 'good');
       banner.classList.add(s.winner === 'wolf' ? 'wolf' : 'good');
-      banner.textContent = (s.winner === 'wolf' ? '🐺 狼人胜利' : '🛡️ 好人胜利') + ' · 请亮出身份牌';
+      banner.textContent = s.winner === 'wolf' ? '狼人胜利' : '好人胜利';
     } else {
       banner.classList.add('hidden');
     }
   }
 
   /* ---------------- 翻牌 ---------------- */
-  function updateHint(justShown) {
-    var el = $('cardHint');
-    if (P.flipped) el.textContent = justShown ? '3 秒后自动盖牌 · 轻触可立即盖回' : '轻触卡牌可盖回';
-    else el.textContent = '已盖牌 · 轻触卡牌可再次查看';
-  }
   function setFlipped(front, withSound) {
     P.flipped = !!front;
     $('idCard').classList.toggle('show-front', P.flipped);
+    $('roleName').classList.toggle('off', !P.flipped);
     if (withSound) { try { WWAudio.sfx('flip', 0.45); } catch (e) {} }
-    updateHint(false);
   }
   function flashFront() {
     setFlipped(true, false);
-    updateHint(true);
     if (P.autoTimer) clearTimeout(P.autoTimer);
     P.autoTimer = setTimeout(function () {
       P.autoTimer = null;
