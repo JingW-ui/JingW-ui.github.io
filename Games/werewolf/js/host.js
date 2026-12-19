@@ -539,7 +539,7 @@
       qr.make();
       el.innerHTML = qr.createSvgTag({ cellSize: 8, margin: 1, scalable: true });
     } catch (e) {
-      el.innerHTML = '<div style="color:#8a8a8a;font-size:12px;word-break:break-all;padding:8px;text-align:center">' + esc(url) + '</div>';
+      el.innerHTML = '<div style="color:#000;font-size:12px;word-break:break-all;padding:8px;text-align:center">' + esc(url) + '</div>';
     }
   }
   function copyLink() {
