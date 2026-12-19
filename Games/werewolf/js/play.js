@@ -26,8 +26,8 @@
     toastTimer = setTimeout(function () { el.classList.add('hidden'); }, ms || 2600);
   }
   function setNet(state) {
-    var el = $('pNetBadge'); el.classList.remove('ok', 'warn', 'off');
-    if (state === 'ok') { el.classList.add('ok'); el.textContent = '已连接'; }
+    var el = $('pNetBadge'); el.classList.remove('ok', 'warn', 'off', 'hidden');
+    if (state === 'ok') { el.classList.add('ok', 'hidden'); el.textContent = '已连接'; }
     else if (state === 'warn') { el.classList.add('warn'); el.textContent = '网络较慢…'; }
     else { el.classList.add('off'); el.textContent = '连接中断 · 重试中'; }
   }
@@ -71,6 +71,16 @@
   function joinErr(j) { return JOIN_ERR[j && j.error] || ('加入失败：' + ((j && j.error) || '未知错误')); }
 
   function normRoom(v) { return String(v == null ? '' : v).trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); }
+  function fillRandomNick(exclude) {
+    var input = $('joinNameInput'); if (!input) return;
+    var cur = exclude !== undefined ? exclude : input.value.trim();
+    if (window.WWNicks && WWNicks.random) {
+      var n = WWNicks.random(cur);
+      if (n) input.value = n;
+    } else if (!input.value.trim()) {
+      input.value = '暴富';
+    }
+  }
   function queryRoom() {
     var m = /[?&]room=([A-Za-z0-9]{1,8})/.exec(window.location.search || '');
     return m ? normRoom(m[1]) : '';
@@ -201,6 +211,7 @@
       P.shownRoleKey = s.myRole;
       $('cardFrontImg').src = role.card;
       $('roleName').textContent = role.name;
+      $('roleIntro').textContent = role.brief || '';
     }
 
     // 新发到一张牌：先亮正面 3 秒，再自动盖牌
@@ -242,6 +253,7 @@
     P.flipped = !!front;
     $('idCard').classList.toggle('show-front', P.flipped);
     $('roleName').classList.toggle('off', !P.flipped);
+    $('roleIntro').classList.toggle('off', !P.flipped);
     if (withSound) { try { WWAudio.sfx('flip', 0.45); } catch (e) {} }
   }
   function flashFront() {
@@ -267,6 +279,10 @@
   /* ---------------- 初始化 ---------------- */
   function bind() {
     $('btnJoin').addEventListener('click', doJoin);
+    $('btnRerollNick').addEventListener('click', function () {
+      fillRandomNick($('joinNameInput').value.trim());
+      vibrate(10);
+    });
     $('joinRoomInput').addEventListener('input', function () { this.value = normRoom(this.value); });
     $('joinRoomInput').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') $('joinNameInput').focus(); });
     $('joinNameInput').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') doJoin(); });
@@ -289,6 +305,7 @@
     P.roomId = q;
     $('pRoomCode').textContent = q || '----';
     $('joinRoomInput').value = q;
+    fillRandomNick();
     if (!q) { showScreen('join'); return; }
     var saved = null;
     try { saved = JSON.parse(localStorage.getItem(lsKey()) || 'null'); } catch (e) { saved = null; }
@@ -297,7 +314,7 @@
       tryRejoin();
     } else {
       showScreen('join');
-      setTimeout(function () { try { $('joinNameInput').focus(); } catch (e) {} }, 200);
+      setTimeout(function () { try { $('joinNameInput').select(); } catch (e) {} }, 200);
     }
   }
 

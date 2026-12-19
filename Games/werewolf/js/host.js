@@ -35,8 +35,8 @@
   }
   function setNet(state) {
     var el = $('netBadge');
-    el.classList.remove('ok', 'warn', 'off');
-    if (state === 'ok') { el.classList.add('ok'); el.textContent = '已连接'; }
+    el.classList.remove('ok', 'warn', 'off', 'hidden');
+    if (state === 'ok') { el.classList.add('ok', 'hidden'); el.textContent = '已连接'; }
     else if (state === 'warn') { el.classList.add('warn'); el.textContent = '网络较慢'; }
     else { el.classList.add('off'); el.textContent = '重连中'; }
   }
@@ -145,7 +145,7 @@
     }).join('');
 
     var b = currentBoard(); var n = playerCount();
-    $('lobbyBoardText').textContent = b.valid ? ('本局板子 · ' + n + ' 人：' + boardText(b.counts)) : b.reason;
+    $('lobbyBoardText').textContent = b.valid ? ('本局板子 · ' + n + ' 人：' + boardText(b.counts)) : '';
     var reasons = [];
     if (n < 2) reasons.push('至少 2 人入座');
     else if (!b.valid) reasons.push(b.reason);
@@ -532,7 +532,6 @@
   }
   function enterMain() {
     $('createScreen').classList.add('hidden');
-    $('netBadge').classList.remove('hidden');
     renderQr();
     renderAll();
     setNet('ok');

@@ -6,37 +6,37 @@
     werewolf: {
       key: 'werewolf', name: '狼人', en: 'Werewolf', team: 'wolf',
       card: 'assets/cards/werewolf.webp',
-      brief: '夜晚与同伴共同刀人，白天伪装成好人。',
+      brief: '每晚与同伴一起睁眼，商议并刀掉一名玩家；白天伪装成好人，混淆视听。',
     },
     white_wolf_king: {
       key: 'white_wolf_king', name: '白狼王', en: 'White Wolf King', team: 'wolf',
       card: 'assets/cards/white_wolf_king.webp',
-      brief: '狼人阵营。白天可自爆并带走一名玩家（面杀由上帝裁定）。',
+      brief: '狼人阵营。白天可自爆并带走一名玩家；夜晚与狼人一起睁眼行动。',
     },
     seer: {
       key: 'seer', name: '预言家', en: 'Seer', team: 'good',
       card: 'assets/cards/seer.webp',
-      brief: '每晚查验一名玩家：是好人，还是狼人。',
+      brief: '每晚查验一名玩家，得知其是好人还是狼人，是好人阵营的眼睛。',
     },
     witch: {
       key: 'witch', name: '女巫', en: 'Witch', team: 'good',
       card: 'assets/cards/witch.webp',
-      brief: '有一瓶解药和一瓶毒药，每晚最多使用一瓶。',
+      brief: '拥有解药和毒药各一瓶，每晚最多使用一瓶：可救回被刀者，或毒杀一名玩家。',
     },
     hunter: {
       key: 'hunter', name: '猎人', en: 'Hunter', team: 'good',
       card: 'assets/cards/hunter.webp',
-      brief: '出局时可开枪带走一名玩家（被女巫毒死除外）。',
+      brief: '出局时可开枪带走一名玩家，被女巫毒死时无法开枪。',
     },
     guard: {
       key: 'guard', name: '守卫', en: 'Guard', team: 'good',
       card: 'assets/cards/guard.webp',
-      brief: '每晚守护一名玩家，不能连续两晚守护同一人。',
+      brief: '每晚守护一名玩家使其免受狼人袭击，不能连续两晚守护同一人。',
     },
     villager: {
       key: 'villager', name: '平民', en: 'Villager', team: 'good',
       card: 'assets/cards/villager.webp',
-      brief: '没有技能，靠推理与发言找出狼人。',
+      brief: '没有特殊技能，凭发言与推理找出狼人，用投票把狼人放逐出局。',
     },
   };
 

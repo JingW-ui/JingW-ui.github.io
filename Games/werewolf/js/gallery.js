@@ -8,17 +8,17 @@
   'use strict';
 
   var CARDS = [
-    { key: 'werewolf', name: '狼人', src: 'assets/cards/werewolf.webp' },
-    { key: 'white_wolf_king', name: '白狼王', src: 'assets/cards/white_wolf_king.webp' },
-    { key: 'seer', name: '预言家', src: 'assets/cards/seer.webp' },
-    { key: 'witch', name: '女巫', src: 'assets/cards/witch.webp' },
-    { key: 'hunter', name: '猎人', src: 'assets/cards/hunter.webp' },
-    { key: 'guard', name: '守卫', src: 'assets/cards/guard.webp' },
-    { key: 'villager', name: '平民', src: 'assets/cards/villager.webp' },
-    { key: 'back', name: '卡背', src: 'assets/cards/back.webp' },
+    { key: 'werewolf', name: '狼人', src: 'assets/cards/werewolf.webp', desc: '每晚与同伴一起睁眼，商议并刀掉一名玩家；白天伪装成好人，混淆视听。' },
+    { key: 'white_wolf_king', name: '白狼王', src: 'assets/cards/white_wolf_king.webp', desc: '狼人阵营。白天可自爆并带走一名玩家；夜晚与狼人一起睁眼行动。' },
+    { key: 'seer', name: '预言家', src: 'assets/cards/seer.webp', desc: '每晚查验一名玩家，得知其是好人还是狼人，是好人阵营的眼睛。' },
+    { key: 'witch', name: '女巫', src: 'assets/cards/witch.webp', desc: '拥有解药和毒药各一瓶，每晚最多使用一瓶：可救回被刀者，或毒杀一名玩家。' },
+    { key: 'hunter', name: '猎人', src: 'assets/cards/hunter.webp', desc: '出局时可开枪带走一名玩家，被女巫毒死时无法开枪。' },
+    { key: 'guard', name: '守卫', src: 'assets/cards/guard.webp', desc: '每晚守护一名玩家使其免受狼人袭击，不能连续两晚守护同一人。' },
+    { key: 'villager', name: '平民', src: 'assets/cards/villager.webp', desc: '没有特殊技能，凭发言与推理找出狼人，用投票把狼人放逐出局。' },
+    { key: 'back', name: '卡背', src: 'assets/cards/back.webp', desc: '身份牌盖住时的背面，轻触卡牌可随时翻开查看自己的身份。' },
   ];
 
-  var root = null, grid = null, view = null, viewImg = null, viewName = null;
+  var root = null, grid = null, view = null, viewImg = null, viewName = null, viewDesc = null;
   var viewing = false;
 
   function esc(s) {
@@ -52,6 +52,7 @@
           '<div class="gallery-view hidden" id="galleryView">' +
             '<img id="galleryViewImg" alt="" draggable="false">' +
             '<div class="gallery-view-name" id="galleryViewName"></div>' +
+            '<div class="gallery-view-desc" id="galleryViewDesc"></div>' +
           '</div>' +
         '</div>' +
       '</div>';
@@ -60,6 +61,7 @@
     view = root.querySelector('#galleryView');
     viewImg = root.querySelector('#galleryViewImg');
     viewName = root.querySelector('#galleryViewName');
+    viewDesc = root.querySelector('#galleryViewDesc');
 
     root.addEventListener('click', function (ev) {
       if (ev.target === root) { close(); return; }
@@ -77,6 +79,7 @@
     viewImg.src = c.src;
     viewImg.alt = c.name;
     viewName.textContent = c.name;
+    viewDesc.textContent = c.desc || '';
     grid.classList.add('hidden');
     view.classList.remove('hidden');
   }
