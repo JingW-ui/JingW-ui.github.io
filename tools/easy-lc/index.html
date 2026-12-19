@@ -301,6 +301,7 @@ body {
                 <span class="spacer"></span>
                 <div class="detail-actions">
                     <button class="action-btn btn-done" id="lcDetailDone" type="button"></button>
+                    <button class="action-btn" id="lcDetailCopy" type="button" title="复制题号、标题、链接、标签和题面纯文本">复制本题</button>
                     <a class="action-btn" id="lcDetailLink" href="#" target="_blank" rel="noopener">打开原题 ↗</a>
                 </div>
             </div>
@@ -703,6 +704,37 @@ body {
         } else { fallbackCopy(text); ok(); }
     }
 
+    /* —— 复制单题：题号 + 标题 + 链接 + 标签 + 题面纯文本（不含答案）—— */
+    function decodeEntities(s) {
+        return s
+            .replace(/&nbsp;/g, ' ')
+            .replace(/&lt;/g, '<')
+            .replace(/&gt;/g, '>')
+            .replace(/&quot;/g, '"')
+            .replace(/&#39;|&apos;/g, "'")
+            .replace(/&#x([0-9a-f]+);/gi, function (m, h) { return String.fromCharCode(parseInt(h, 16)); })
+            .replace(/&#(\d+);/g, function (m, d) { return String.fromCharCode(parseInt(d, 10)); })
+            .replace(/&amp;/g, '&');
+    }
+    function htmlToText(html) {
+        var s = String(html || '');
+        s = s.replace(/<\s*br\s*\/?>/gi, '\n');
+        s = s.replace(/<\s*li[^>]*>/gi, '· ');
+        s = s.replace(/<\s*\/\s*(p|pre|div|li|h[1-6]|tr|ul|ol)\s*>/gi, '\n');
+        s = s.replace(/<[^>]*>/g, '');
+        s = decodeEntities(s);
+        return s.replace(/\u00a0/g, ' ').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+    }
+    function problemCopyText(p) {
+        var lines = [];
+        lines.push(p.id + '. ' + p.zh + (p.en ? '（' + p.en + '）' : ''));
+        lines.push('https://leetcode.cn/problems/' + p.slug + '/');
+        if (p.tags && p.tags.length) lines.push('标签：' + p.tags.join('、'));
+        lines.push('');
+        lines.push(htmlToText(p.html));
+        return lines.join('\n');
+    }
+
     function openDetail(i) {
         if (i < 0 || i >= DATA.length) return;
         state.sel = i;
@@ -792,6 +824,11 @@ body {
         window.scrollTo({ top: 0, behavior: 'smooth' });
     });
     document.getElementById('lcDetailDone').addEventListener('click', function () { toggleDone(state.sel); });
+    document.getElementById('lcDetailCopy').addEventListener('click', function () {
+        var p = DATA[state.sel];
+        if (!p) return;
+        copyText(problemCopyText(p), this);
+    });
     document.getElementById('lcClearDone').addEventListener('click', clearDoneWithHistory);
     document.getElementById('lcAnswerToggle').addEventListener('click', function () { toggleAnswer(); });
     document.getElementById('lcAnswerBody').addEventListener('click', function (e) {
