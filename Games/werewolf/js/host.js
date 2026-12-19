@@ -17,6 +17,11 @@
     draft: null, modalOpen: false,
     syncing: false,
     stepSeq: 0, pending: 0,   // 提词切换中的请求序号：避免轮询把刚点出来的下一句盖回去
+    failCount: 0,             // 轮询连续失败次数（失败退避，恢复后拉一次全量）
+    syncTimer: null,          // 提词同步失败后的重试定时器
+    syncPayload: null,        // 待同步的当前提词
+    syncAttempt: 0,
+    syncFailToastShown: false,
   };
 
   /* ---------------- 小工具 ---------------- */
@@ -45,7 +50,7 @@
     not_lobby: '现在不在大厅阶段', not_playing: '现在不在游戏阶段', no_such_player: '没有这个座位',
     roles_count_mismatch: '角色数 ≠ 玩家数', unknown_role: '有未知角色', bad_roles: '角色配置不对',
     not_enough_players: '人数不足', bad_max_players: '人数上限不合法', max_players_too_small: '存在超出新上限的玩家',
-    bad_winner: '胜负参数不对', network: '网络不通，请检查网络', timeout: '请求超时', bad_response: '服务返回异常',
+    bad_winner: '胜负参数不对', name_taken: '昵称已被占用', network: '网络不通，请检查网络', timeout: '请求超时', bad_response: '服务返回异常',
   };
   function errText(j) {
     if (!j || !j.error) return '未知错误';
@@ -348,6 +353,7 @@
     if (!b.valid || !b.roles) { toast(b.reason || '板子还没配好'); return; }
     var chk = WW.checkBoard(b.roles, n);
     if (!chk.ok) { toast(chk.reason); return; }
+    cancelStepSync();
     WWAudio.unlock();
     action('start', { roles: chk.roles }).then(function (j) {
       if (j && j.ok) {
@@ -359,7 +365,61 @@
     });
   }
 
-  /* 切到某一句提词：本地先更新，再同步给服务端（玩家手机上的字幕跟着变） */
+  /* 取消尚未完成的提词同步（开始新一局 / 重发牌 / 结算 / 重置时调用） */
+  function cancelStepSync() {
+    H.pending = 0;
+    H.stepSeq++;
+    H.syncPayload = null;
+    H.syncAttempt = 0;
+    H.syncFailToastShown = false;
+    if (H.syncTimer) { clearTimeout(H.syncTimer); H.syncTimer = null; }
+  }
+
+  /* 把当前提词同步给服务端；失败不打断现场，保留本地提词并退避重试 */
+  function flushStepSync(my) {
+    if (H.pending !== my) return;
+    if (!H.room || H.room.status !== 'playing') { H.pending = 0; return; }
+    var payload = H.syncPayload;
+    if (!payload) { H.pending = 0; return; }
+    WWApi.action(H.roomId, H.godToken, 'phase', payload).then(function (j) {
+      if (H.pending !== my) return;
+      if (j && j.ok) {
+        H.pending = 0;
+        H.syncTimer = null;
+        H.syncFailToastShown = false;
+        H.syncAttempt = 0;
+        setNet('ok');
+        if (j.room && H.room && H.room.status === 'playing') applyRoom(j);
+        renderAll();
+        return;
+      }
+      if (j && (j.error === 'room_not_found' || j.error === 'room_expired' || j.error === 'forbidden')) {
+        H.pending = 0;
+        toast('房间已失效，请重新创建', 4000);
+        resetToCreate();
+        return;
+      }
+      if (j && j.error === 'not_playing') {
+        H.pending = 0;
+        refreshState();
+        return;
+      }
+      H.syncAttempt++;
+      setNet('off');
+      if (!H.syncFailToastShown) {
+        H.syncFailToastShown = true;
+        toast('网络不佳，已先切换；恢复后自动同步', 2600);
+      }
+      var delay = Math.min(6000, Math.round(800 * Math.pow(1.8, Math.min(H.syncAttempt, 5))));
+      if (H.syncTimer) clearTimeout(H.syncTimer);
+      H.syncTimer = setTimeout(function () {
+        H.syncTimer = null;
+        flushStepSync(my);
+      }, delay);
+    });
+  }
+
+  /* 切到某一句提词：本地立即更新（不等网络），后台同步给服务端（玩家手机字幕跟着变） */
   function enterStep(step, round) {
     var r = H.room; if (!r) return;
     WWAudio.unlock();
@@ -370,18 +430,11 @@
     else if (step.key === 'day_break') WWAudio.ambientStart('day_ambient', DAY_VOL);
     var my = ++H.stepSeq;
     H.pending = my;
+    H.syncPayload = { phase: step.phase, round: round, line: step.text };
+    H.syncAttempt = 0;
+    if (H.syncTimer) { clearTimeout(H.syncTimer); H.syncTimer = null; }
     renderAll();
-    WWApi.action(H.roomId, H.godToken, 'phase', { phase: step.phase, round: round, line: step.text }).then(function (j) {
-      if (H.pending !== my) return;
-      H.pending = 0;
-      if (j && j.ok) {
-        applyRoom(j);
-        renderAll();
-      } else {
-        toast('同步失败：' + errText(j));
-        refreshState();
-      }
-    });
+    flushStepSync(my);
   }
 
   function goStep(dir) {
@@ -411,33 +464,49 @@
     WWAudio.narr(st.narr, 1);
   }
 
-  function doRestart() {
-    var roles = (H.room && H.room.board && H.room.board.roles) || null;
-    if (!roles) { toast('没有上一局的板子'); return; }
-    var n = playerCount();
-    if (roles.length !== n) { toast('人数与上局板子不符，请先重置'); return; }
-    if (!window.confirm('重新发牌？')) return;
-    H.pending = 0;
+  /* 用同一套板子重新洗牌发牌：重新发牌（同局）与下一局（连玩）共用 */
+  function dealAgain(roles, toastText) {
+    cancelStepSync();
     WWAudio.unlock(); WWAudio.stopSeq(); WWAudio.ambientStop();
     action('start', { roles: roles.slice() }).then(function (j) {
       if (j && j.ok) {
         WWAudio.ambientStart('night_ambience', NIGHT_VOL);
         renderAmbient();
         WWAudio.seq([{ sfx: 'deal', vol: 0.85 }, { wait: 500 }, { narr: 'game_start' }]);
-        toast('已重新发牌');
+        toast(toastText || '已重新发牌');
       }
     });
   }
 
+  function doRestart() {
+    var roles = (H.room && H.room.board && H.room.board.roles) || null;
+    if (!roles) { toast('没有上一局的板子'); return; }
+    var n = playerCount();
+    if (roles.length !== n) { toast('人数与上局板子不符，请先重置'); return; }
+    if (!window.confirm('重新发牌？')) return;
+    dealAgain(roles, '已重新发牌');
+  }
+
+  /* 下一局：保留房间和座位，清空上一局胜负、重新洗牌发牌并回到第一夜 */
+  function doNextGame() {
+    var roles = (H.room && H.room.board && H.room.board.roles) || null;
+    if (!roles) { toast('没有上一局的板子'); return; }
+    var n = playerCount();
+    if (roles.length !== n) { toast('人数与上局板子不符，请先重置'); return; }
+    if (!window.confirm('开始下一局？')) return;
+    dealAgain(roles, '下一局已开始');
+  }
+
   function doReset() {
     if (!window.confirm('重置房间？')) return;
-    H.pending = 0;
+    cancelStepSync();
     WWAudio.stopSeq(); WWAudio.ambientStop();
     action('reset').then(function (j) { if (j && j.ok) { renderAll(); toast('已回到大厅'); } });
   }
 
   function doFinish(winner) {
     if (!window.confirm('判定' + (winner === 'wolf' ? '狼人' : '好人') + '胜利？')) return;
+    cancelStepSync();
     WWAudio.unlock();
     action('finish', { winner: winner }).then(function (j) {
       if (j && j.ok) playWin(winner);
@@ -480,32 +549,54 @@
   }
 
   /* ---------------- 轮询 & 房间生命周期 ---------------- */
+  function pollDelayFor(fails) {
+    var base = (window.WW_CONFIG && WW_CONFIG.POLL_MS) || 1200;
+    if (!fails) return base;
+    return Math.min(8000, base * Math.pow(2, Math.min(fails, 3)));
+  }
+  function schedulePoll(delay) {
+    if (H.pollTimer) clearTimeout(H.pollTimer);
+    H.pollTimer = setTimeout(function () { H.pollTimer = null; pollOnce(); }, delay);
+  }
   function pollOnce() {
     if (H.polling || !H.roomId || !H.godToken) return;
     if (document.hidden) return;
     H.polling = true;
-    WWApi.state(H.roomId, H.godToken, H.version).then(function (j) {
+    // 连续失败后恢复时拉一次全量状态（不带版本号）
+    var useVersion = H.failCount > 0 ? undefined : H.version;
+    WWApi.state(H.roomId, H.godToken, useVersion).then(function (j) {
       H.polling = false;
       if (j && j.ok) {
+        H.failCount = 0;
         setNet('ok');
         if (j.room && !H.pending) {
           applyRoom(j);
           renderAll();
+        } else if (typeof j.version === 'number') {
+          H.version = j.version;
         }
+        // 网络刚恢复且还有没同步出去的提词：立刻补发一次
+        if (H.pending && H.syncFailToastShown) {
+          if (H.syncTimer) { clearTimeout(H.syncTimer); H.syncTimer = null; }
+          flushStepSync(H.pending);
+        }
+        schedulePoll(pollDelayFor(0));
       } else if (j && (j.error === 'room_not_found' || j.error === 'room_expired' || j.error === 'invalid_token')) {
         toast('房间已失效，请重新创建', 4000);
         resetToCreate();
       } else {
+        H.failCount++;
         setNet(j && j.error === 'timeout' ? 'warn' : 'off');
+        schedulePoll(pollDelayFor(H.failCount));
       }
     });
   }
   function startPolling() {
-    if (H.pollTimer) clearInterval(H.pollTimer);
-    H.pollTimer = setInterval(pollOnce, (window.WW_CONFIG && WW_CONFIG.POLL_MS) || 1200);
+    if (H.pollTimer) { clearTimeout(H.pollTimer); H.pollTimer = null; }
+    H.failCount = 0;
     pollOnce();
   }
-  function stopPolling() { if (H.pollTimer) { clearInterval(H.pollTimer); H.pollTimer = null; } }
+  function stopPolling() { if (H.pollTimer) { clearTimeout(H.pollTimer); H.pollTimer = null; } }
 
   function showCreate() {
     $('createScreen').classList.remove('hidden');
@@ -518,9 +609,10 @@
   }
   function resetToCreate() {
     stopPolling();
+    cancelStepSync();
     try { localStorage.removeItem(LS_KEY); } catch (e) {}
     H.roomId = ''; H.godToken = ''; H.room = null; H.version = null;
-    H.pending = 0;
+    H.failCount = 0;
     WWAudio.stopSeq(); WWAudio.ambientStop();
     closeSettings();
     $('moreModal').classList.add('hidden');
@@ -599,7 +691,7 @@
       if (!H.room || H.room.status !== 'finished') return;
       WWAudio.unlock(); playWin(H.room.winner === 'wolf' ? 'wolf' : 'good');
     });
-    $('btnRestart2').addEventListener('click', doRestart);
+    $('btnNextGame').addEventListener('click', doNextGame);
     $('btnReset2').addEventListener('click', doReset);
 
     $('ambientBar').addEventListener('click', function (ev) {
@@ -652,27 +744,37 @@
     document.addEventListener('visibilitychange', function () { if (!document.hidden) pollOnce(); });
   }
 
-  function init() {
-    bindEvents();
-    var saved = null;
-    try { saved = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch (e) { saved = null; }
-    if (saved && saved.roomId && saved.godToken) {
-      var btn = $('btnCreate');
-      btn.disabled = true; btn.textContent = '正在恢复上次的房间…';
+  /* 恢复上次的房间：网络不通时保留本地凭证并自动重试，不把房间搞丢 */
+  function restoreSavedHost(saved) {
+    var btn = $('btnCreate');
+    btn.disabled = true; btn.textContent = '正在恢复上次的房间…';
+    var tries = 0;
+    function attempt() {
       WWApi.state(saved.roomId, saved.godToken).then(function (j) {
-        btn.disabled = false; btn.textContent = '创建房间';
         if (j && j.ok && j.you === 'god' && j.room) {
+          btn.disabled = false; btn.textContent = '创建房间';
           H.roomId = saved.roomId; H.godToken = saved.godToken; H.room = j.room;
           H.version = typeof j.version === 'number' ? j.version : null;
           enterMain();
+        } else if (j && (j.error === 'network' || j.error === 'timeout' || j.error === 'bad_response')) {
+          tries++;
+          setTimeout(attempt, Math.min(6000, Math.round(1000 * Math.pow(1.6, Math.min(tries, 4)))));
         } else {
+          btn.disabled = false; btn.textContent = '创建房间';
           try { localStorage.removeItem(LS_KEY); } catch (e) {}
           showCreate();
         }
       });
-    } else {
-      showCreate();
     }
+    attempt();
+  }
+
+  function init() {
+    bindEvents();
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch (e) { saved = null; }
+    showCreate();
+    if (saved && saved.roomId && saved.godToken) restoreSavedHost(saved);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

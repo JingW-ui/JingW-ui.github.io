@@ -39,11 +39,23 @@
     '高配玩家', '逻辑在线', '铁好人', '金水', '查杀', '警长', '抗推位', '归票位',
   ];
 
+  // 优先用浏览器的加密随机数（无偏抽样），不支持时退回 Math.random
+  function randInt(n) {
+    var c = window.crypto || window.msCrypto;
+    if (c && c.getRandomValues && typeof Uint32Array !== 'undefined' && n > 0) {
+      var limit = Math.floor(4294967296 / n) * n;
+      var a = new Uint32Array(1);
+      do { c.getRandomValues(a); } while (a[0] >= limit);
+      return a[0] % n;
+    }
+    return Math.floor(Math.random() * n);
+  }
+
   function random(exclude) {
     if (!LIST.length) return '';
-    var pick = LIST[Math.floor(Math.random() * LIST.length)];
+    var pick = LIST[randInt(LIST.length)];
     for (var i = 0; i < 12 && exclude && pick === exclude; i++) {
-      pick = LIST[Math.floor(Math.random() * LIST.length)];
+      pick = LIST[randInt(LIST.length)];
     }
     return pick;
   }

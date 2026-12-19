@@ -16,6 +16,9 @@
     flipSoundArmed: false,
     shownRoleKey: '',  // 已写入 DOM 的正面图
     lastDead: false,
+    lastStatus: '', lastRound: 0, lastPlayedAt: null,  // 用于识别「下一局 / 重新发牌」后重新亮牌
+    failCount: 0,
+    autoNick: true, joinTries: 0,  // 随机昵称重名时自动换一个重试
   };
 
   function lsKey() { return 'ww_player_v1_' + P.roomId; }
@@ -66,16 +69,27 @@
   var JOIN_ERR = {
     name_required: '请先填一个昵称', bad_room: '房间号是 4 位字母 / 数字', room_not_found: '房间不存在，检查一下房间号',
     room_locked: '房间已锁定，暂时不能加入了', room_started: '游戏已经开始了，无法中途加入', room_full: '房间已满员',
+    name_taken: '昵称已被占用，换一个吧',
     network: '网络不通，请检查网络后重试', timeout: '请求超时，请再点一次',
   };
   function joinErr(j) { return JOIN_ERR[j && j.error] || ('加入失败：' + ((j && j.error) || '未知错误')); }
 
   function normRoom(v) { return String(v == null ? '' : v).trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); }
-  function fillRandomNick(exclude) {
+  function fillRandomNick(exclude, keepAuto) {
     var input = $('joinNameInput'); if (!input) return;
+    if (keepAuto !== true) P.autoNick = true;
     var cur = exclude !== undefined ? exclude : input.value.trim();
     if (window.WWNicks && WWNicks.random) {
-      var n = WWNicks.random(cur);
+      // 本地已知的同房昵称（重连/重试时）顺便避开
+      var taken = [];
+      if (P.state && P.state.players) {
+        P.state.players.forEach(function (p) { if (p && p.name) taken.push(p.name); });
+      }
+      var n = '';
+      for (var i = 0; i < 8; i++) {
+        n = WWNicks.random(cur);
+        if (n && n !== cur && taken.indexOf(n) < 0) break;
+      }
       if (n) input.value = n;
     } else if (!input.value.trim()) {
       input.value = '暴富';
@@ -102,15 +116,26 @@
     P.roomId = room;
     $('pRoomCode').textContent = room;
     WWApi.join(room, name, '').then(function (j) {
-      btn.disabled = false; btn.textContent = '入座';
       if (j && j.ok && j.playerToken) {
+        btn.disabled = false; btn.textContent = '入座';
         P.token = j.playerToken; P.seat = j.seat; P.name = name;
         P.lastRoleKey = ''; P.shownRoleKey = '';
+        P.joinTries = 0;
         savePlayer();
         enterRoom();
-      } else {
-        setJoinError(joinErr(j));
+        return;
       }
+      // 随机昵称撞名：自动换一个再试（手动输入的昵称则提示）
+      if (j && j.error === 'name_taken' && P.autoNick && P.joinTries < 5) {
+        P.joinTries++;
+        fillRandomNick(name, true);
+        btn.disabled = false; btn.textContent = '入座';
+        doJoin();
+        return;
+      }
+      btn.disabled = false; btn.textContent = '入座';
+      P.joinTries = 0;
+      setJoinError(joinErr(j));
     });
   }
 
@@ -137,17 +162,28 @@
     $('pNameText').textContent = P.name || '';
     setNet('ok');
     startPolling();
-    pollOnce();
   }
 
   /* ---------------- 轮询 ---------------- */
+  function pollDelayFor(fails) {
+    var base = (window.WW_CONFIG && WW_CONFIG.POLL_MS) || 1200;
+    if (!fails) return base;
+    return Math.min(8000, base * Math.pow(2, Math.min(fails, 3)));
+  }
+  function schedulePoll(delay) {
+    if (P.pollTimer) clearTimeout(P.pollTimer);
+    P.pollTimer = setTimeout(function () { P.pollTimer = null; pollOnce(); }, delay);
+  }
   function pollOnce() {
     if (P.polling || !P.roomId || !P.token) return;
     if (document.hidden) return;
     P.polling = true;
-    WWApi.state(P.roomId, P.token, P.version).then(function (j) {
+    // 网络恢复后拉一次全量状态（不带版本号）
+    var useVersion = P.failCount > 0 ? undefined : P.version;
+    WWApi.state(P.roomId, P.token, useVersion).then(function (j) {
       P.polling = false;
       if (j && j.ok) {
+        P.failCount = 0;
         setNet('ok');
         if (j.room) {
           P.state = j.room;
@@ -156,6 +192,7 @@
           if (P.state.name) { P.name = P.state.name; $('pNameText').textContent = P.name; }
           render();
         }
+        schedulePoll(pollDelayFor(0));
       } else if (j && (j.error === 'invalid_token')) {
         stopPolling();
         clearSaved(); P.token = ''; P.state = null; P.version = null;
@@ -167,15 +204,18 @@
         showScreen('join');
         setJoinError('房间不存在或已过期');
       } else {
+        P.failCount++;
         setNet(j && j.error === 'timeout' ? 'warn' : 'off');
+        schedulePoll(pollDelayFor(P.failCount));
       }
     });
   }
   function startPolling() {
-    if (P.pollTimer) clearInterval(P.pollTimer);
-    P.pollTimer = setInterval(pollOnce, (window.WW_CONFIG && WW_CONFIG.POLL_MS) || 1200);
+    if (P.pollTimer) { clearTimeout(P.pollTimer); P.pollTimer = null; }
+    P.failCount = 0;
+    pollOnce();
   }
-  function stopPolling() { if (P.pollTimer) { clearInterval(P.pollTimer); P.pollTimer = null; } }
+  function stopPolling() { if (P.pollTimer) { clearTimeout(P.pollTimer); P.pollTimer = null; } }
 
   /* ---------------- 渲染 ---------------- */
   function render() {
@@ -185,6 +225,7 @@
     if (s.status === 'lobby') {
       // 回大厅（可能是重置）：清掉旧牌
       P.lastRoleKey = ''; P.shownRoleKey = '';
+      P.lastStatus = 'lobby'; P.lastRound = 0; P.lastPlayedAt = null;
       if (P.autoTimer) { clearTimeout(P.autoTimer); P.autoTimer = null; }
       P.flipped = false; P.lastDead = false;
       $('idCard').classList.remove('show-front', 'is-dead');
@@ -194,6 +235,24 @@
       showScreen('wait');
       return;
     }
+
+    // 下一局 / 重新发牌：即便抽到和上局相同的角色，也要重新亮牌 3 秒
+    if (s.status === 'playing') {
+      var roundNow = s.round || 1;
+      var playedAt = s.playedAt || null;
+      var newDeal = P.lastStatus === 'finished'
+        || (P.lastPlayedAt !== null && playedAt !== null && playedAt !== P.lastPlayedAt)
+        || (P.lastRound > 1 && roundNow === 1);
+      if (newDeal) {
+        P.lastRoleKey = ''; P.shownRoleKey = '';
+        if (P.autoTimer) { clearTimeout(P.autoTimer); P.autoTimer = null; }
+        P.flipped = false;
+        $('idCard').classList.remove('show-front');
+      }
+      P.lastRound = roundNow;
+      if (playedAt !== null) P.lastPlayedAt = playedAt;
+    }
+    P.lastStatus = s.status;
 
     // playing / finished
     var role = s.myRole && window.WW && WW.ROLES[s.myRole];
@@ -279,7 +338,10 @@
   /* ---------------- 初始化 ---------------- */
   function bind() {
     $('btnJoin').addEventListener('click', doJoin);
+    $('joinNameInput').addEventListener('input', function () { P.autoNick = false; P.joinTries = 0; });
+    $('joinRoomInput').addEventListener('input', function () { P.joinTries = 0; this.value = normRoom(this.value); });
     $('btnRerollNick').addEventListener('click', function () {
+      P.joinTries = 0;
       fillRandomNick($('joinNameInput').value.trim());
       vibrate(10);
     });

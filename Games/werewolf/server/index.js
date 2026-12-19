@@ -235,6 +235,7 @@ function playerView(state, p) {
     phase: state.phase || 'lobby',
     line: state.line || '',
     winner: state.winner || null,
+    playedAt: state.playedAt || null,
     seat: p.seat,
     name: p.name,
     myRole: p.role || null,
@@ -306,6 +307,11 @@ async function apiJoin(client, body) {
     if (state.locked) return { abort: true, ok: false, error: 'room_locked' };
     if (players.length >= (state.maxPlayers || MAX_PLAYERS)) return { abort: true, ok: false, error: 'room_full' };
     if (!name) return { abort: true, ok: false, error: 'name_required' };
+    // 昵称去重（忽略英文大小写），避免同房间里出现两个一样的昵称分不清座位
+    var lowerName = name.toLowerCase();
+    if (players.some((p) => String(p.name || '').trim().toLowerCase() === lowerName)) {
+      return { abort: true, ok: false, error: 'name_taken' };
+    }
 
     let seat = 1;
     while (players.some((p) => p.seat === seat)) seat++;
