@@ -1,0 +1,131 @@
+# 狼人杀 · 面杀版（Werewolf Party）
+
+给**线下面对面**面杀用的辅助网页：手机只当**身份牌**，一台电脑/平板/电视当**上帝大屏**。
+上帝大屏负责展示二维码、让玩家扫码入座、自动按人数匹配板子、一键推进「天黑请闭眼 / 各神职睁眼闭眼 / 天亮了 / 宣布倒牌」等流程，并自动播放**克隆人声法官旁白 + 音效**；手机端只做一件事：亮出你的身份牌。
+
+- 线上地址：<https://jingw-ui.github.io/Games/werewolf/>
+- 上帝端：`host.html`
+- 玩家端：`play.html?room=XXXX`（扫上帝屏幕二维码自动带上房间号）
+
+> V1 范围：不做警长、不做发言倒计时、不做手机投票（投票/发言由上帝口头主持，大屏只负责流程与音效）。
+
+---
+
+## 一、怎么玩（现场流程）
+
+1. **上帝**打开 `host.html` → 填昵称（默认「上帝」）→ 点「创建房间 · 生成二维码」。
+   大屏出现房间号与二维码（链接形如 `https://jingw-ui.github.io/Games/werewolf/play.html?room=AB3D`）。
+2. **玩家**手机扫码 → 填昵称 → 入座（自动分配 1–12 号座位）。上帝大屏实时出现座位卡：头像=角色卡缩略图、名字、座位号。
+3. 人数变化时**自动匹配板子**（2–12 人各有一套预设）；不满意点右上角「板子设置」→ 可切换「手动板子」逐角色 ± 调整（角色总数必须等于当前人数，且至少 1 狼 1 民）。
+4. 点「开始游戏 · 发牌」：每人的手机弹出自己的身份牌——**正面亮 3 秒后自动盖回背面**；之后**轻触卡牌**可随时再次翻开查看（再点盖回）。
+5. 上帝大屏按右侧流程按钮推进：
+   - **🌙 夜晚**：`天黑请闭眼`（自动播：狼嚎 + 旁白 + 夜晚环境音）→ 按本局板子动态出现的 `狼人请睁眼 / 狼人请闭眼`、`预言家请睁眼/闭眼`、`女巫请睁眼/闭眼`、`守卫请睁眼/闭眼`。每个按钮都自带克隆音色旁白。
+   - **☀️ 白天**：`天亮了`（清晨鸟鸣 + 旁白）→ 先**点座位卡片**把昨晚出局的玩家标成「出局」（灰掉+骷髅）→ 点 `宣布倒牌`（自动播报：昨晚倒牌的玩家是…X 号 + 倒牌音效）→ `请发言` → `请投票` → 点座位标出局 → `宣布投票出局`（播报 + 法槌）→ `进入第 N 夜`。
+   - 平安夜直接点 `平安夜`。
+   - **🏁 结算**：`狼人胜利 / 好人胜利`（旁白 + 胜利音效）；`亮出身份牌`；`重新发牌`（沿用上一局板子）；`重置房间回大厅`（保留座位，可重新配板子）。
+6. 右上角 🔊 可静音/恢复；断网会显示角标，恢复后自动续上。
+7. 上帝刷新页面 / 关掉重开：本地存有上帝凭证会自动恢复房间；房间 24 小时无操作过期。玩家刷新页面同理自动重连座位。
+
+### 自动板子（2–12 人）
+
+| 人数 | 配置 |
+|---:|---|
+| 2 | 1 狼人 · 1 平民 |
+| 3 | 1 狼人 · 1 预言家 · 1 平民 |
+| 4 | 1 狼人 · 1 预言家 · 2 平民 |
+| 5 | 2 狼人 · 1 预言家 · 2 平民 |
+| 6 | 2 狼人 · 1 预言家 · 1 女巫 · 2 平民 |
+| 7 | 2 狼人 · 1 预言家 · 1 女巫 · 1 猎人 · 2 平民 |
+| 8 | 3 狼人 · 1 预言家 · 1 女巫 · 3 平民 |
+| 9 | 3 狼人 · 1 预言家 · 1 女巫 · 1 猎人 · 3 平民 |
+| 10 | 3 狼人 · 1 预言家 · 1 女巫 · 1 猎人 · 1 守卫 · 3 平民 |
+| 11 | 3 狼人 · 1 预言家 · 1 女巫 · 1 猎人 · 1 守卫 · 4 平民 |
+| 12 | 4 狼人 · 1 预言家 · 1 女巫 · 1 猎人 · 1 守卫 · 4 平民 |
+
+可用角色：`werewolf 狼人`、`white_wolf_king 白狼王`、`seer 预言家`、`witch 女巫`、`hunter 猎人`、`guard 守卫`、`villager 平民`。
+手动板子约束：至少 1 狼、至少 1 平民、总数 = 当前人数；若含白狼王，夜晚会播「狼人 / 白狼王请睁眼」与白狼王睁眼旁白。
+
+---
+
+## 二、目录结构
+
+```
+Games/werewolf/
+├─ index.html               入口页（上帝端 / 玩家端）
+├─ host.html                上帝大屏
+├─ play.html                玩家手机端（身份卡）
+├─ css/base.css|host.css|play.css
+├─ js/
+│  ├─ config.js             API 地址、站点地址、轮询间隔、亮牌时长
+│  ├─ roles.js              角色表、预设板子、自动/手动配板校验、夜晚步骤生成
+│  ├─ api.js                中转 API 封装（fetch + 超时）
+│  ├─ audio.js              旁白/音效播放队列、环境音循环、静音
+│  ├─ qrcode-generator.js   本地二维码库（MIT，见 THIRD_PARTY_NOTICES.md）
+│  ├─ host.js               上帝端全部逻辑
+│  └─ play.js               玩家端全部逻辑
+├─ assets/
+│  ├─ cards/*.webp          8 张卡牌（7 角色卡 + 卡背，暗夜黑金·奇幻厚涂）
+│  └─ audio/narrator/*.mp3  32 条克隆音色法官旁白
+│  └─ audio/sfx/*.mp3       8 个音效（狼嚎、夜晚、清晨、倒牌、胜利、翻牌、发牌、法槌）
+├─ server/                  阿里云 FC 事件函数源码（房间中转 + Tablestore 存储）
+│  ├─ index.js
+│  └─ package.json
+├─ docs/PROTOCOL.md         中转 API 协议（Flutter 端对接看这份）
+└─ THIRD_PARTY_NOTICES.md
+```
+
+前端纯原生 HTML/CSS/JS，**无构建、无外部 CDN 依赖**，丢到任意静态托管即可。
+
+---
+
+## 三、中转服务（已部署，一般不用动）
+
+- 阿里云**函数计算 FC**：函数 `werewolf-relay`（华东 1 杭州，事件函数，Node.js 16，60s 超时）
+  HTTP 触发器：`https://werewolf-relay-xskskkyfad.cn-hangzhou.fcapp.run`
+- 阿里云 **Tablestore**：实例 `werewolf-relay`，表 `rooms`，房间 24h 过期，已开公网访问
+- 前端配置在 `js/config.js` 的 `API_BASE`。
+
+### 重新部署 server
+
+```powershell
+# 1) 装依赖（已装可跳过）
+cd Games/werewolf/server; npm ci
+# 2) 把 index.js、package.json、node_modules 打成 zip（路径用正斜杠），在 FC 控制台「上传 ZIP 包」→「保存并部署」
+#    控制台：https://fcnext.console.aliyun.com/cn-hangzhou/functions/werewolf-relay?tab=detail&section=code
+```
+
+部署备忘（踩过的坑，改服务端前必读）：
+
+1. **回调风格**：该运行时里 `exports.handler` 必须用 `callback(null, response)` 结束，`async return` 不会被识别（会一直等到 60s 超时 502）。
+2. **事件是 Buffer**：HTTP 触发器传进来的 `event` 可能是 UTF-8 Buffer/`{type:'Buffer',data:[…]}`，`handle()` 开头已统一还原成对象。
+3. **Tablestore 公网**：实例默认禁止公网访问，需在控制台「网络管理 → 网络访问控制」勾选「公网(INTERNET)」，改完约 30 秒生效；否则 SDK 报 `OTSAuthFailed … ACL policies`。
+4. `OPTIONS` 预检由 FC 网关直接应答（204），POST 响应自带 `Access-Control-Allow-Origin: *`。
+5. 返回体把 `version` 放在**顶层**（`{ok, version, room}` / `{ok, version, unchanged:true}`），上帝端/玩家端用它做增量轮询。
+
+---
+
+## 四、本地调试
+
+```powershell
+# 任意静态服务器，例如
+py -3 -m http.server 8123 --directory Games/werewolf
+# 打开 http://localhost:8123/host.html （localhost 下二维码仍指向线上 play.html）
+# 或直接打开 http://localhost:8123/play.html?room=房间号 本机模拟玩家
+```
+
+界面/逻辑改动后建议用两台设备（或两个浏览器窗口）走一遍：建房 → 入座 → 发牌（3 秒自动盖牌）→ 夜晚各角色睁闭眼 → 标出局 → 宣布倒牌 → 结算 → 重置。
+
+---
+
+## 五、Flutter 手机版对接
+
+- 协议见 [`docs/PROTOCOL.md`](docs/PROTOCOL.md)：只有 4 个 POST 接口（create / join / state / action）。
+- 玩家端只需：`join` 拿 `playerToken` → 轮询 `state`（带 `v`）渲染 `myRole / alive / line / status / winner`。卡面直接用 `assets/cards/<role>.webp` 或接口返回的 `R.cards` 对应静态资源。
+- 上帝端（如做平板版）：完整 `godView` + 所有 `action` + 本地 `assets/audio`。
+- 当前 V1 网页版保持纯静态，Flutter 版可作为独立壳同步迭代，不影响线上。
+
+---
+
+## 六、素材与许可
+
+见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)：卡牌为 AI 生成（暗夜黑金·奇幻厚涂方案 A）；法官旁白用站长本人克隆音色合成；音效为 AI 生成；二维码库 qrcode-generator（MIT）。

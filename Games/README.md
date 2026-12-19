@@ -1,8 +1,8 @@
 # Games/ 游戏中心
 
-> 40 playable browser mini-games — action, puzzle, 3D scenes and toys. Open and play, no install, self-hostable.
+> 43 playable browser mini-games — action, puzzle, 3D scenes and toys. Open and play, no install, self-hostable.
 
-40 个网页小游戏：打开即玩、免安装、无广告，以 Canvas / 原生 JS 为主，部分 3D 作品基于 Three.js——**源码全开放，下载即可自部署**。
+43 个网页小游戏：打开即玩、免安装、无广告，以 Canvas / 原生 JS 为主，部分 3D 作品基于 Three.js——**源码全开放，下载即可自部署**。
 
 **在线游玩**：<https://jingw-ui.github.io/Games/>（分类标签页与搜索见该页）
 
@@ -11,9 +11,11 @@
 | 分类 | 数量 | 代表游戏 |
 |------|-----:|----------|
 | 动作 · 竞速 | 18 | 鹈鹕骑单车、卡丁车大乱斗、深空漂移战机、谷歌恐龙快跑 |
-| 益智 · 牌类 | 6 | 人生重开模拟器、数独挑战、切积木 |
+| 益智 · 牌类 | 9 | 人生重开模拟器、数独挑战、切积木、狼人杀 · 面杀版 |
 | 3D 场景 · 氛围 | 7 | 雨夜便利店、木漏时光、赛博回廊、3D 地球模型 |
 | 玩具 · 音乐 | 9 | 赛博木鱼、按键钢琴、形态工坊、鹈鹕六千年 |
+
+> `werewolf/`（狼人杀 · 面杀版）是多人联机桌游辅助：上帝大屏 + 玩家手机身份卡，房间中转走阿里云 FC + Tablestore（服务端源码在 `werewolf/server/`），玩法与部署见 [werewolf/README.md](werewolf/README.md)。
 
 ## 取用与自部署
 

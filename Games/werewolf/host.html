@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0a0f">
+  <title>狼人杀 · 上帝端</title>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/host.css">
+</head>
+<body class="host-body">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">狼</span>
+      <div>
+        <h1>狼人杀 · 上帝端</h1>
+        <p class="brand-sub">面杀法官大屏 · 旁白与音效自动播放</p>
+      </div>
+    </div>
+    <div class="top-status">
+      <span id="netBadge" class="badge ok">已连接</span>
+      <button id="btnMute" class="icon-btn" title="静音 / 恢复">🔊</button>
+      <button id="btnSettingsTop" class="btn ghost small hidden">板子设置</button>
+    </div>
+  </header>
+
+  <!-- ① 创建房间 -->
+  <section id="createScreen" class="screen hidden">
+    <div class="create-card panel">
+      <p class="eyebrow">WEREWOLF · 面杀版</p>
+      <h2>创建房间</h2>
+      <p class="hint">创建后会生成房间号与二维码；把这一页投到大屏上，其他小伙伴用手机扫码入座。</p>
+      <label class="field">
+        <span>上帝称呼（显示给玩家）</span>
+        <input id="hostNameInput" class="input" maxlength="12" placeholder="上帝" value="上帝">
+      </label>
+      <button id="btnCreate" class="btn big block">创建房间 · 生成二维码</button>
+      <p id="createError" class="form-error hidden"></p>
+    </div>
+  </section>
+
+  <!-- ② 上帝主界面 -->
+  <section id="mainScreen" class="screen hidden">
+    <div class="host-layout">
+      <!-- 左：二维码 -->
+      <aside class="panel qr-panel">
+        <h2 class="panel-title">扫码入座</h2>
+        <div class="qr-box">
+          <div id="qrTarget" class="qr-code"></div>
+        </div>
+        <div class="room-code-row">
+          <span class="label">房间号</span>
+          <strong id="roomCodeText" class="room-code">----</strong>
+        </div>
+        <button id="btnCopyLink" class="btn ghost small block">复制玩家链接</button>
+        <div class="qr-meta">
+          <span id="playerCountText">0 / 12 人已入座</span>
+          <span id="roomStatusText" class="status-pill">等待入座</span>
+        </div>
+        <p class="hint">手机扫码即进入身份牌页；已入座的人断网/刷新后会自动回到自己的座位。</p>
+      </aside>
+
+      <!-- 中：舞台 + 座位 -->
+      <main class="center-area">
+        <section class="stage panel">
+          <div class="stage-top">
+            <span class="stage-phase" id="stagePhase">大厅</span>
+            <span class="stage-round" id="stageRound"></span>
+            <span class="stage-narr" id="stageNarr"></span>
+          </div>
+          <p class="stage-line" id="stageLine">等待玩家入座…</p>
+          <div class="stage-actions" id="lobbyActions">
+            <button id="btnStart" class="btn big" disabled>开始游戏 · 发牌</button>
+            <span id="startHint" class="hint"></span>
+          </div>
+        </section>
+
+        <section class="seats-panel">
+          <div class="seats-head">
+            <h2 class="panel-title">在场玩家</h2>
+            <span class="hint" id="seatsHint">游戏中点击座位卡片可标记「出局 / 存活」</span>
+          </div>
+          <div id="seatsGrid" class="seats-grid"></div>
+        </section>
+      </main>
+
+      <!-- 右：流程控制 -->
+      <aside class="panel flow-panel">
+        <div class="flow-head">
+          <h2 class="panel-title">流程控制</h2>
+          <span class="hint">点一下 = 播旁白 + 音效 + 同步全场</span>
+        </div>
+        <div id="flowBody" class="flow-body"></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 设置弹窗 -->
+  <div id="settingsModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>板子与房间设置</h2>
+        <button id="btnSettingsClose" class="icon-btn" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="hint">自动：按当前入座人数选预设板子；手动：自己配每个角色的数量（角色总数要等于当前人数）。</p>
+        <div class="seg" id="modeSeg">
+          <button type="button" data-mode="auto" class="seg-btn">自动板子</button>
+          <button type="button" data-mode="manual" class="seg-btn">手动板子</button>
+        </div>
+        <div id="autoBoardBox" class="board-box"></div>
+        <div id="manualBoardBox" class="manual-grid"></div>
+        <p id="boardSummary" class="board-summary"></p>
+        <hr class="sep">
+        <div class="set-grid">
+          <label class="field"><span>上帝称呼</span><input id="setHostName" class="input" maxlength="12"></label>
+          <label class="field"><span>房间人数上限（2–12）</span><input id="setMaxPlayers" class="input" type="number" min="2" max="12"></label>
+          <label class="switch-row"><input type="checkbox" id="setLocked"><span>锁定房间（禁止新玩家加入）</span></label>
+        </div>
+        <p id="settingsError" class="form-error hidden"></p>
+      </div>
+      <div class="modal-foot">
+        <button id="btnSettingsCancel" class="btn ghost">取消</button>
+        <button id="btnSettingsSave" class="btn">保存设置</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/roles.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/qrcode-generator.js"></script>
+  <script src="js/host.js"></script>
+</body>
+</html>

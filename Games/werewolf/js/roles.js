@@ -1,0 +1,149 @@
+/* 狼人杀·面杀版 —— 角色元数据 & 板子预设（上帝端 / 玩家端共用）
+ * 角色 key 必须与 server/index.js 的 ROLE_KEYS 一致。
+ */
+(function () {
+  var ROLES = {
+    werewolf: {
+      key: 'werewolf', name: '狼人', en: 'Werewolf', team: 'wolf',
+      card: 'assets/cards/werewolf.webp',
+      brief: '夜晚与同伴共同刀人，白天伪装成好人。',
+    },
+    white_wolf_king: {
+      key: 'white_wolf_king', name: '白狼王', en: 'White Wolf King', team: 'wolf',
+      card: 'assets/cards/white_wolf_king.webp',
+      brief: '狼人阵营。白天可自爆并带走一名玩家（面杀由上帝裁定）。',
+    },
+    seer: {
+      key: 'seer', name: '预言家', en: 'Seer', team: 'good',
+      card: 'assets/cards/seer.webp',
+      brief: '每晚查验一名玩家：是好人，还是狼人。',
+    },
+    witch: {
+      key: 'witch', name: '女巫', en: 'Witch', team: 'good',
+      card: 'assets/cards/witch.webp',
+      brief: '有一瓶解药和一瓶毒药，每晚最多使用一瓶。',
+    },
+    hunter: {
+      key: 'hunter', name: '猎人', en: 'Hunter', team: 'good',
+      card: 'assets/cards/hunter.webp',
+      brief: '出局时可开枪带走一名玩家（被女巫毒死除外）。',
+    },
+    guard: {
+      key: 'guard', name: '守卫', en: 'Guard', team: 'good',
+      card: 'assets/cards/guard.webp',
+      brief: '每晚守护一名玩家，不能连续两晚守护同一人。',
+    },
+    villager: {
+      key: 'villager', name: '平民', en: 'Villager', team: 'good',
+      card: 'assets/cards/villager.webp',
+      brief: '没有技能，靠推理与发言找出狼人。',
+    },
+  };
+
+  // 上帝端展示顺序 / 手动板子里的角色顺序
+  var ORDER = ['werewolf', 'white_wolf_king', 'seer', 'witch', 'hunter', 'guard', 'villager'];
+
+  // 自动板子：房间人数 -> 角色数组（4 人起为常规板子，2~3 人用于测试）
+  var PRESETS = {
+    2: ['werewolf', 'villager'],
+    3: ['werewolf', 'seer', 'villager'],
+    4: ['werewolf', 'seer', 'villager', 'villager'],
+    5: ['werewolf', 'werewolf', 'seer', 'villager', 'villager'],
+    6: ['werewolf', 'werewolf', 'seer', 'witch', 'villager', 'villager'],
+    7: ['werewolf', 'werewolf', 'seer', 'witch', 'hunter', 'villager', 'villager'],
+    8: ['werewolf', 'werewolf', 'werewolf', 'seer', 'witch', 'villager', 'villager', 'villager'],
+    9: ['werewolf', 'werewolf', 'werewolf', 'seer', 'witch', 'hunter', 'villager', 'villager', 'villager'],
+    10: ['werewolf', 'werewolf', 'werewolf', 'seer', 'witch', 'hunter', 'guard', 'villager', 'villager', 'villager'],
+    11: ['werewolf', 'werewolf', 'werewolf', 'seer', 'witch', 'hunter', 'guard', 'villager', 'villager', 'villager', 'villager'],
+    12: ['werewolf', 'werewolf', 'werewolf', 'werewolf', 'seer', 'witch', 'hunter', 'guard', 'villager', 'villager', 'villager', 'villager'],
+  };
+
+  var MIN_PLAYERS = 2;
+  var MAX_PLAYERS = 12;
+
+  function clampPlayers(n) {
+    n = Math.floor(Number(n) || 0);
+    if (n < MIN_PLAYERS) return MIN_PLAYERS;
+    if (n > MAX_PLAYERS) return MAX_PLAYERS;
+    return n;
+  }
+
+  function countsOf(arr) {
+    var c = {};
+    for (var i = 0; i < ORDER.length; i++) c[ORDER[i]] = 0;
+    (arr || []).forEach(function (k) { if (c[k] !== undefined) c[k]++; });
+    return c;
+  }
+
+  /** 人数 -> 自动板子角色数组 */
+  function autoRoles(n) {
+    return (PRESETS[clampPlayers(n)] || PRESETS[5]).slice();
+  }
+
+  /** 人数 -> 自动板子计数表 */
+  function autoCounts(n) {
+    return countsOf(autoRoles(n));
+  }
+
+  /** 手动计数字典 -> 角色数组；总数不等于 n 或含非法角色时返回 null */
+  function manualToRoles(manual, n) {
+    if (!manual || typeof manual !== 'object') return null;
+    var arr = [];
+    for (var i = 0; i < ORDER.length; i++) {
+      var k = ORDER[i];
+      var v = Math.max(0, Math.floor(Number(manual[k]) || 0));
+      for (var j = 0; j < v; j++) arr.push(k);
+    }
+    if (arr.length !== n) return null;
+    return arr;
+  }
+
+  /** 校验一份角色数组能否作为 n 人局板子（前端预检，服务端还会再校验一次） */
+  function checkBoard(roles, n) {
+    if (!roles || !roles.length) return { ok: false, reason: '还没有配置板子' };
+    if (roles.length !== n) return { ok: false, reason: '角色总数 ' + roles.length + ' ≠ 玩家数 ' + n };
+    var wolves = 0;
+    for (var i = 0; i < roles.length; i++) {
+      if (!ROLES[roles[i]]) return { ok: false, reason: '未知角色：' + roles[i] };
+      if (ROLES[roles[i]].team === 'wolf') wolves++;
+    }
+    if (wolves < 1) return { ok: false, reason: '至少需要 1 名狼人阵营' };
+    if (wolves >= roles.length) return { ok: false, reason: '不能全是狼人，至少留 1 名好人' };
+    return { ok: true, roles: roles.slice(), counts: countsOf(roles) };
+  }
+
+  /** 夜晚睁眼顺序（只列出板子里实际存在的角色） */
+  var NIGHT_ORDER = [
+    { role: 'werewolf', open: 'wolf_open', close: 'wolf_close' },
+    { role: 'white_wolf_king', open: 'wolf_king_open', close: 'wolf_close' },
+    { role: 'seer', open: 'seer_open', close: 'seer_close' },
+    { role: 'witch', open: 'witch_open', close: 'witch_close' },
+    { role: 'guard', open: 'guard_open', close: 'guard_close' },
+  ];
+
+  function nightSteps(counts) {
+    // 狼人与白狼王同时睁眼：只要板子里有任一种狼，就走一次「狼人请睁眼」
+    var steps = [];
+    var hasWolf = (counts.werewolf || 0) > 0 || (counts.white_wolf_king || 0) > 0;
+    if (hasWolf) steps.push({ role: 'werewolf', open: 'wolf_open', close: 'wolf_close', label: (counts.white_wolf_king ? '狼人 / 白狼王' : '狼人') });
+    for (var i = 2; i < NIGHT_ORDER.length; i++) {
+      var s = NIGHT_ORDER[i];
+      if ((counts[s.role] || 0) > 0) steps.push(s);
+    }
+    return steps;
+  }
+
+  window.WW = window.WW || {};
+  window.WW.ROLES = ROLES;
+  window.WW.ROLE_ORDER = ORDER;
+  window.WW.NIGHT_ORDER = NIGHT_ORDER;
+  window.WW.MIN_PLAYERS = MIN_PLAYERS;
+  window.WW.MAX_PLAYERS = MAX_PLAYERS;
+  window.WW.autoRoles = autoRoles;
+  window.WW.autoCounts = autoCounts;
+  window.WW.manualToRoles = manualToRoles;
+  window.WW.countsOf = countsOf;
+  window.WW.checkBoard = checkBoard;
+  window.WW.nightSteps = nightSteps;
+  window.WW.clampPlayers = clampPlayers;
+})();
