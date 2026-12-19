@@ -1,21 +1,22 @@
-/* 狼人杀·面杀版 —— 上帝端逻辑
- * 职责：创建房间 / 展示二维码 / 随人数自动（或手动）匹配板子 / 发牌 / 推进夜晚·白天流程 /
- *       播报克隆音色法官旁白与音效 / 标记存活·出局 / 宣布胜负 / 重置。
+/* 狼人杀·面杀版 —— 上帝端（手机提词台）
+ * 职责：创建房间 / 全屏二维码等人入座 / 自动或手动板子 / 发牌 /
+ *       一屏一句提词卡（播报 或 上帝自己念后点下一步）/ 底部氛围音效（狼嚎、夜晚、白天、静音）/
+ *       全场身份与卡牌查看 / 判定胜负 / 重新发牌 / 重置。
  */
 (function () {
   'use strict';
   var LS_KEY = 'ww_host_v1';
   var $ = function (id) { return document.getElementById(id); };
+  var NIGHT_VOL = 0.22;
+  var DAY_VOL = 0.22;
 
   var H = {
     roomId: '', godToken: '',
     room: null, version: null,
     pollTimer: null, polling: false,
     draft: null, modalOpen: false,
-    announcedDead: {}, // 'r1' -> [seat]
-    announcedOut: {},
-    liveLine: '',      // 旁白正在播报时的临时字幕
-    nightIntroDone: true, // 本夜是否已经按过「天黑请闭眼」（发牌/重新发牌后为 false）
+    syncing: false,
+    stepSeq: 0, pending: 0,   // 提词切换中的请求序号：避免轮询把刚点出来的下一句盖回去
   };
 
   /* ---------------- 小工具 ---------------- */
@@ -30,14 +31,14 @@
     el.textContent = msg;
     el.classList.remove('hidden');
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { el.classList.add('hidden'); }, ms || 2800);
+    toastTimer = setTimeout(function () { el.classList.add('hidden'); }, ms || 2600);
   }
   function setNet(state) {
     var el = $('netBadge');
     el.classList.remove('ok', 'warn', 'off');
     if (state === 'ok') { el.classList.add('ok'); el.textContent = '已连接'; }
-    else if (state === 'warn') { el.classList.add('warn'); el.textContent = '网络较慢 · 重试中'; }
-    else { el.classList.add('off'); el.textContent = '连接中断 · 重试中'; }
+    else if (state === 'warn') { el.classList.add('warn'); el.textContent = '网络较慢'; }
+    else { el.classList.add('off'); el.textContent = '重连中'; }
   }
   var ERR = {
     forbidden: '无权限（房间凭证失效）', room_not_found: '房间不存在或已过期', room_expired: '房间已过期',
@@ -61,15 +62,8 @@
   function chipsHtml(counts) {
     return WW.ROLE_ORDER.filter(function (k) { return counts && counts[k]; }).map(function (k) {
       var R = WW.ROLES[k];
-      return '<span class="board-chip ' + (R.team === 'wolf' ? 'wolf' : '') + '">' + R.name + ' <b>×' + counts[k] + '</b></span>';
+      return '<span class="board-chip">' + R.name + ' <b>×' + counts[k] + '</b></span>';
     }).join('');
-  }
-  function phaseInfo(r) {
-    if (!r || r.status === 'lobby') return { label: '大厅', round: '' };
-    if (r.status === 'finished') return { label: '结算', round: r.round ? '第 ' + r.round + ' 轮' : '' };
-    if (r.phase === 'night') return { label: '夜晚', round: r.round ? '第 ' + r.round + ' 轮' : '' };
-    if (r.phase === 'day') return { label: '白天', round: r.round ? '第 ' + r.round + ' 轮' : '' };
-    return { label: r.phase || '', round: r.round ? '第 ' + r.round + ' 轮' : '' };
   }
 
   /* 当前生效板子：已发牌用服务端 board；大厅里按设置 auto / manual 计算 */
@@ -81,7 +75,7 @@
     if (s.manual && typeof s.manual === 'object') {
       var total = 0; WW.ROLE_ORDER.forEach(function (k) { total += Math.max(0, Math.floor(Number(s.manual[k]) || 0)); });
       var roles = WW.manualToRoles(s.manual, n);
-      if (!roles) return { valid: false, reason: '手动板子角色总数（' + total + '）≠ 当前人数 ' + n + '，请在「板子设置」调整', counts: WW.countsOf([]), roles: null };
+      if (!roles) return { valid: false, reason: '手动板子角色总数（' + total + '）≠ 当前人数 ' + n, counts: WW.countsOf([]), roles: null };
       var chk = WW.checkBoard(roles, n);
       if (!chk.ok) return { valid: false, reason: chk.reason, counts: WW.countsOf(roles), roles: null };
       return { valid: true, roles: roles, counts: chk.counts, source: 'manual' };
@@ -91,218 +85,132 @@
     return { valid: true, roles: ar, counts: WW.countsOf(ar), source: 'auto' };
   }
 
+  /* ---------------- 本轮提词脚本 ----------------
+   * 天黑请闭眼 → 各角色（睁眼 / 闭眼）→ 天亮了 → 请发言 → 请投票 →（下一步进入下一夜）
+   * 只列出板子里实际存在的角色；每句默认上帝自己念，需要时点「播报」。
+   */
+  function buildSteps(counts) {
+    var steps = [];
+    steps.push({ key: 'night_close', text: '天黑请闭眼', narr: 'night_close', phase: 'night' });
+    WW.nightSteps(counts || {}).forEach(function (s) {
+      var nm = s.label || WW.ROLES[s.role].name;
+      steps.push({ key: 'open:' + s.role, role: s.role, text: nm + '请睁眼', narr: s.open, phase: 'night' });
+      steps.push({ key: 'close:' + s.role, role: s.role, text: nm + '请闭眼', narr: s.close, phase: 'night' });
+    });
+    steps.push({ key: 'day_break', text: '天亮了', narr: 'day_break', phase: 'day' });
+    steps.push({ key: 'speak', text: '请发言', narr: 'speak', phase: 'day' });
+    steps.push({ key: 'vote', text: '请投票', narr: 'vote', phase: 'day' });
+    return steps;
+  }
+
+  /* 当前停在哪一句：服务端 line 就是当前提词 */
+  function currentPos() {
+    var r = H.room || {};
+    var counts = (r.board && r.board.counts) || {};
+    var steps = buildSteps(counts);
+    var line = String(r.line || '').trim();
+    var idx = 0;
+    for (var i = 0; i < steps.length; i++) {
+      if (steps[i].text === line) { idx = i; break; }
+    }
+    return { steps: steps, idx: idx };
+  }
+
   /* ---------------- 渲染 ---------------- */
   function renderAll() {
     if (!H.room) return;
-    renderTop(); renderStage(); renderSeats(); renderFlow();
+    var r = H.room;
+    var lobby = r.status === 'lobby';
+    $('lobbyScreen').classList.toggle('hidden', !lobby);
+    $('playScreen').classList.toggle('hidden', lobby);
+    $('btnSettingsTop').classList.toggle('hidden', !lobby);
+    $('btnMore').classList.toggle('hidden', lobby);
+    $('topRoomCode').textContent = lobby ? '' : '房间 ' + H.roomId;
+    $('topRoomCode').classList.toggle('hidden', lobby);
+    if (lobby) renderLobby(); else renderPlay();
     if (H.modalOpen) renderSettings();
+    if (H.room && playerCount() > 0) { /* modal 内容按需刷新 */ }
+    if (!$('seatsModal').classList.contains('hidden')) renderSeatsModal();
   }
 
-  function renderTop() {
+  function renderLobby() {
     var r = H.room;
     $('roomCodeText').textContent = H.roomId;
     $('playerCountText').textContent = playerCount() + ' / ' + (r.maxPlayers || 12);
-    var pill = $('roomStatusText');
-    if (r.status === 'lobby') { pill.textContent = r.locked ? '已锁定' : '等待入座'; pill.classList.toggle('on', !!r.locked); }
-    else if (r.status === 'playing') { pill.textContent = '游戏中'; pill.classList.add('on'); }
-    else { pill.textContent = '已结束'; pill.classList.add('on'); }
-    // 开局后收起二维码面板，把宽度让给座位区；房间号移到顶栏常驻显示
-    var collapsed = r.status !== 'lobby';
-    var layout = $('mainScreen').querySelector('.host-layout');
-    if (layout) layout.classList.toggle('qr-collapsed', collapsed);
-    var qp = $('qrPanel'); if (qp) qp.classList.toggle('hidden', collapsed);
-    var trc = $('topRoomCode');
-    if (trc) { trc.textContent = collapsed ? '房间 ' + H.roomId : ''; trc.classList.toggle('hidden', !collapsed); }
+    $('roomStatusText').textContent = r.locked ? '已锁定' : '';
+
+    var list = (r.players || []).slice().sort(function (a, b) { return a.seat - b.seat; });
+    $('lobbyPlayers').innerHTML = list.map(function (p) {
+      return '<span class="lp-chip"><b>' + p.seat + '</b>' + esc(p.name) + '</span>';
+    }).join('');
+
+    var b = currentBoard(); var n = playerCount();
+    $('lobbyBoardText').textContent = b.valid ? ('本局板子 · ' + n + ' 人：' + boardText(b.counts)) : b.reason;
+    var reasons = [];
+    if (n < 2) reasons.push('至少 2 人入座');
+    else if (!b.valid) reasons.push(b.reason);
+    $('btnStart').disabled = reasons.length > 0;
+    $('startHint').textContent = reasons.join('；');
   }
 
-  /* 根据当前阶段与字幕，推导「下一步该按哪个流程按钮」的 key，用于把唯一一个按钮点亮成白底 */
-  function suggestedFlow(r, counts) {
-    if (!r || r.status === 'lobby') return '';
-    if (r.status === 'finished') return 'reveal';
-    var line = r.line || '';
-    if (r.phase === 'night') {
-      var steps = WW.nightSteps(counts || {});
-      if (line === '天黑请闭眼') {
-        if (H.nightIntroDone === false) return 'night_close';
-        return steps.length ? 'open:' + steps[0].role : 'day_break';
-      }
-      for (var i = 0; i < steps.length; i++) {
-        var s = steps[i]; var nm = s.label || WW.ROLES[s.role].name;
-        if (line === nm + '请睁眼') return 'close:' + s.role;
-        if (line === nm + '请闭眼') return i + 1 < steps.length ? 'open:' + steps[i + 1].role : 'day_break';
-      }
-      // 刚发牌 / 刚进入新一夜还没按「天黑请闭眼」：下一步就是天黑请闭眼
-      return 'night_close';
-    }
-    if (r.phase === 'day') {
-      var key = 'r' + (r.round || 1);
-      var doneDead = H.announcedDead[key] || [];
-      var doneOut = H.announcedOut[key] || [];
-      var newDead = (r.players || []).filter(function (p) {
-        return !p.alive && doneDead.indexOf(p.seat) < 0 && doneOut.indexOf(p.seat) < 0;
-      });
-      if (line === '天亮了') return newDead.length ? 'announce_dead' : 'speak';
-      if (line.indexOf('昨晚倒牌') === 0 || line === '昨晚是平安夜') return 'speak';
-      if (line === '请发言') return 'vote';
-      if (line === '请投票') return newDead.length ? 'announce_out' : '';
-      if (line.indexOf('投票出局') === 0) return 'next_night';
-    }
-    return '';
-  }
-
-  /* 夜晚步骤条：狼人 → 预言家 → 女巫，当前步骤高亮 */
-  function nightStepsHtml(r, counts) {
-    var steps = WW.nightSteps(counts || {});
-    if (!steps.length) return '';
-    var line = r.line || '';
-    var cur = -1, allDone = false;
-    for (var i = 0; i < steps.length; i++) {
-      var s = steps[i]; var nm = s.label || WW.ROLES[s.role].name;
-      if (line === nm + '请睁眼') { cur = i; break; }
-      if (line === nm + '请闭眼') { cur = i + 1; break; } // 该角色闭眼后，高亮下一个要睁眼的角色
-    }
-    if (cur >= steps.length) { cur = -1; allDone = true; }
-    return steps.map(function (s, idx) {
-      var nm = s.label || WW.ROLES[s.role].name;
-      var cls = 'step' + (idx === cur ? ' current' : ((allDone || (cur > idx)) ? ' done' : ''));
-      return '<span class="' + cls + '">' + esc(nm) + '</span>';
-    }).join('<span class="step-arrow">→</span>');
-  }
-
-  function renderStage() {
+  function renderPlay() {
     var r = H.room;
-    var pi = phaseInfo(r);
-    $('stagePhase').textContent = pi.label;
-    $('stageRound').textContent = pi.round;
-
-    var line = r.line || '';
-    if (H.liveLine) line = H.liveLine;
-    if (r.status === 'lobby') {
-      var n = playerCount(); var b = currentBoard();
-      if (n < 2) line = '等待入座';
-      else if (!b.valid) line = b.reason;
-      else line = '本局板子：' + boardText(b.counts);
-    } else if (r.status === 'finished') {
-      line = (r.winner === 'wolf' ? '狼人胜利' : '好人胜利');
-    }
-    var lineEl = $('stageLine');
-    lineEl.textContent = line || '—';
-    lineEl.classList.toggle('live', !!H.liveLine);
-    $('stageNarr').textContent = H.liveLine ? '播报中' : '';
-
-    var stepsEl = $('stageSteps');
-    if (stepsEl) {
-      if (r.status === 'playing' && r.phase === 'night') {
-        stepsEl.innerHTML = nightStepsHtml(r, (r.board && r.board.counts) || currentBoard().counts || {});
-        stepsEl.classList.remove('hidden');
-      } else {
-        stepsEl.innerHTML = '';
-        stepsEl.classList.add('hidden');
-      }
-    }
-
-    var isLobby = r.status === 'lobby';
-    $('lobbyActions').classList.toggle('hidden', !isLobby);
-    if (isLobby) {
-      var b2 = currentBoard(); var n2 = playerCount(); var reasons = [];
-      if (n2 < 2) reasons.push('至少 2 人入座');
-      else if (!b2.valid) reasons.push(b2.reason);
-      $('btnStart').disabled = reasons.length > 0;
-      $('startHint').textContent = reasons.join('；');
-    }
-  }
-
-  function renderSeats() {
-    var r = H.room; var grid = $('seatsGrid');
-    var max = Math.max(4, Math.min(12, r.maxPlayers || 12));
-    var bySeat = {}; (r.players || []).forEach(function (p) { bySeat[p.seat] = p; });
-    var canMark = r.status === 'playing' || r.status === 'finished';
-    var html = '';
-    for (var s = 1; s <= max; s++) {
-      var p = bySeat[s];
-      if (!p) {
-        html += '<div class="seat empty"><span class="seat-no">' + s + '</span>' +
-          '<span class="seat-empty-label">空位</span></div>';
-        continue;
-      }
-      var role = p.role && WW.ROLES[p.role];
-      var thumb = role ? role.card : 'assets/cards/back.webp';
-      var roleCls = 'none', roleTxt = '未发牌';
-      if (role) {
-        roleCls = role.team === 'wolf' ? 'wolf' : (role.key === 'villager' ? 'villager' : 'good');
-        roleTxt = role.name;
-      } else if (r.status !== 'lobby') {
-        roleTxt = '—';
-      }
-      var cls = 'seat filled' + (p.alive ? '' : ' dead') + (canMark ? ' clickable' : '');
-      html += '<div class="' + cls + '" data-seat="' + p.seat + '" role="button" tabindex="0" title="' + (canMark ? '点击切换 出局 / 存活' : '') + '">' +
-        '<span class="seat-no">' + p.seat + '</span>' +
-        '<div class="seat-thumb"><img src="' + thumb + '" alt="' + esc(roleTxt) + '"></div>' +
-        '<div class="seat-name">' + esc(p.name) + '</div>' +
-        '<div class="seat-role ' + roleCls + '">' + esc(roleTxt) + '</div>' +
-        '</div>';
-    }
-    grid.innerHTML = html;
-  }
-
-  function renderFlow() {
-    var r = H.room; var el = $('flowBody');
-    if (!r) { el.innerHTML = ''; return; }
-    if (r.status === 'lobby') {
-      el.innerHTML = '<div class="flow-group"><div class="flow-grid">' +
-        '<button class="flow-btn small" data-flow="openSettings">板子设置</button>' +
-        '<button class="flow-btn small" data-flow="copy">复制链接</button>' +
-        '</div></div>';
+    var finished = r.status === 'finished';
+    $('ambientBar').classList.toggle('hidden', finished);
+    if (finished) {
+      $('stageMeta').textContent = '结算';
+      $('cueText').textContent = r.winner === 'wolf' ? '狼人胜利' : '好人胜利';
+      $('cueActions').classList.add('hidden');
+      $('btnPrev').classList.add('hidden');
+      $('finishActions').classList.remove('hidden');
       return;
     }
-
-    var counts = (r.board && r.board.counts) || currentBoard().counts || {};
-    var playing = r.status === 'playing';
-    var sug = suggestedFlow(r, counts);
-    var html = '';
-    if (playing) {
-      var steps = WW.nightSteps(counts);
-      html += '<div class="flow-group"><div class="flow-group-title">夜晚 · 第 ' + (r.round || 1) + ' 轮</div><div class="flow-grid">';
-      html += '<button class="flow-btn wide' + (sug === 'night_close' ? ' primary' : '') + '" data-flow="night_close">天黑请闭眼</button>';
-      steps.forEach(function (s) {
-        var nm = s.label || WW.ROLES[s.role].name;
-        html += '<button class="flow-btn' + (sug === 'open:' + s.role ? ' primary' : '') + '" data-flow="open" data-role="' + s.role + '" data-narr="' + s.open + '" data-name="' + esc(nm) + '">' + esc(nm) + '请睁眼</button>';
-        html += '<button class="flow-btn' + (sug === 'close:' + s.role ? ' primary' : '') + '" data-flow="close" data-role="' + s.role + '" data-narr="' + s.close + '" data-name="' + esc(nm) + '">' + esc(nm) + '请闭眼</button>';
-      });
-      html += '</div></div>';
-
-      var pf = function (key) { return sug === key ? ' primary' : ''; };
-      html += '<div class="flow-group"><div class="flow-group-title">白天</div><div class="flow-grid">';
-      html += '<button class="flow-btn wide' + pf('day_break') + '" data-flow="day_break">天亮了</button>';
-      html += '<button class="flow-btn' + pf('peaceful') + '" data-flow="peaceful">平安夜</button>';
-      html += '<button class="flow-btn' + pf('announce_dead') + '" data-flow="announce_dead">宣布倒牌</button>';
-      html += '<button class="flow-btn' + pf('speak') + '" data-flow="speak">请发言</button>';
-      html += '<button class="flow-btn' + pf('vote') + '" data-flow="vote">请投票</button>';
-      html += '<button class="flow-btn wide' + pf('announce_out') + '" data-flow="announce_out">宣布投票出局</button>';
-      html += '<button class="flow-btn wide' + pf('next_night') + '" data-flow="next_night">进入第 ' + ((r.round || 1) + 1) + ' 夜</button>';
-      html += '</div></div>';
-    }
-
-    html += '<div class="flow-group"><div class="flow-group-title">结算</div><div class="flow-grid">';
-    html += '<button class="flow-btn" data-flow="finish_wolf">狼人胜利</button>';
-    html += '<button class="flow-btn" data-flow="finish_good">好人胜利</button>';
-    html += '<button class="flow-btn' + (sug === 'reveal' ? ' primary' : '') + '" data-flow="reveal">亮出身份牌</button>';
-    html += '</div></div>';
-
-    if (playing) {
-      html += '<div class="flow-group flow-manage"><div class="flow-group-title">管理</div><div class="flow-grid">';
-      html += '<button class="flow-btn small" data-flow="restart">重新发牌</button>';
-      html += '<button class="flow-btn small" data-flow="reset">重置房间</button>';
-      html += '</div></div>';
-    } else if (r.status === 'finished') {
-      html += '<div class="flow-group flow-manage"><div class="flow-grid">';
-      html += '<button class="flow-btn small wide" data-flow="reset">重置房间</button>';
-      html += '</div></div>';
-    }
-    el.innerHTML = html;
+    $('finishActions').classList.add('hidden');
+    $('cueActions').classList.remove('hidden');
+    var pos = currentPos();
+    var st = pos.steps[pos.idx];
+    var night = st.phase === 'night';
+    var round = r.round || 1;
+    $('stageMeta').textContent = (night ? '第 ' + round + ' 夜' : '第 ' + round + ' 天') + ' · ' + (pos.idx + 1) + ' / ' + pos.steps.length;
+    $('cueText').textContent = st.text;
+    $('btnPrev').classList.toggle('hidden', pos.idx === 0);
+    renderAmbient();
   }
 
-  /* ---------------- 弹窗设置 ---------------- */
+  function renderAmbient() {
+    var amb = WWAudio.currentAmbient();
+    var btns = document.querySelectorAll('#ambientBar .amb-btn');
+    for (var i = 0; i < btns.length; i++) {
+      var k = btns[i].getAttribute('data-amb');
+      if (k === 'night') btns[i].classList.toggle('active', amb === 'night_ambience');
+      else if (k === 'day') btns[i].classList.toggle('active', amb === 'day_ambient');
+      else if (k === 'mute') {
+        var m = WWAudio.isMuted();
+        btns[i].classList.toggle('active', m);
+        btns[i].textContent = m ? '已静音' : '静音';
+      }
+    }
+  }
+
+  function renderSeatsModal() {
+    var r = H.room; if (!r) return;
+    var list = (r.players || []).slice().sort(function (a, b) { return a.seat - b.seat; });
+    $('seatsGrid').innerHTML = list.map(function (p) {
+      var role = p.role && WW.ROLES[p.role];
+      var card = role ? role.card : 'assets/cards/back.webp';
+      var rn = role ? role.name : '未发牌';
+      return '<div class="pid">' +
+        '<img src="' + card + '" alt="" draggable="false">' +
+        '<div class="pid-info">' +
+          '<span class="pid-seat">' + p.seat + ' 号</span>' +
+          '<span class="pid-name">' + esc(p.name) + '</span>' +
+          '<span class="pid-role">' + esc(rn) + '</span>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  /* ---------------- 设置弹窗 ---------------- */
   function openSettings(forceMode) {
     var r = H.room; if (!r) return;
     var n = playerCount();
@@ -346,7 +254,7 @@
     } else {
       $('manualBoardBox').innerHTML = WW.ROLE_ORDER.map(function (k) {
         var R = WW.ROLES[k];
-        return '<div class="manual-row"><div class="m-name">' + R.name + '<small>' + R.en + (R.team === 'wolf' ? ' · 狼人阵营' : '') + '</small></div>' +
+        return '<div class="manual-row"><div class="m-name">' + R.name + '<small>' + R.en + '</small></div>' +
           '<div class="stepper"><button type="button" data-step="-1" data-role="' + k + '" aria-label="减少">−</button>' +
           '<span class="m-val">' + d.manual[k] + '</span>' +
           '<button type="button" data-step="1" data-role="' + k + '" aria-label="增加">＋</button></div></div>';
@@ -360,8 +268,8 @@
       sEl.className = 'board-summary ok';
     } else {
       var total = 0; WW.ROLE_ORDER.forEach(function (k) { total += d.manual[k]; });
-      if (n < 2) { sEl.textContent = '至少 2 人入座后才能开局（当前 ' + n + ' 人）；可以先配好板子再等人来。'; sEl.className = 'board-summary'; }
-      else if (total !== n) { sEl.textContent = '角色总数 ' + total + ' ≠ 玩家数 ' + n + '（' + (total < n ? '还差 ' + (n - total) + ' 张' : '多了 ' + (total - n) + ' 张') + '）'; sEl.className = 'board-summary bad'; }
+      if (n < 2) { sEl.textContent = '至少 2 人入座后才能开局（当前 ' + n + ' 人）。'; sEl.className = 'board-summary'; }
+      else if (total !== n) { sEl.textContent = '角色总数 ' + total + ' ≠ 玩家数 ' + n; sEl.className = 'board-summary bad'; }
       else {
         var chk = WW.checkBoard(WW.manualToRoles(d.manual, n), n);
         if (!chk.ok) { sEl.textContent = chk.reason; sEl.className = 'board-summary bad'; }
@@ -402,27 +310,37 @@
   }
 
   /* ---------------- 动作 ---------------- */
+  function applyRoom(j) {
+    if (j && j.room) H.room = j.room;
+    if (j && typeof j.version === 'number') H.version = j.version;
+  }
+  function refreshState() {
+    if (H.syncing || !H.roomId || !H.godToken) return;
+    H.syncing = true;
+    WWApi.state(H.roomId, H.godToken).then(function (j) {
+      H.syncing = false;
+      if (j && j.ok && j.room) { applyRoom(j); renderAll(); }
+    });
+  }
   function action(name, extra) {
     return WWApi.action(H.roomId, H.godToken, name, extra || {}).then(function (j) {
       if (j && j.ok) {
-        if (j.room) H.room = j.room;
-        if (typeof j.version === 'number') H.version = j.version;
+        applyRoom(j);
         renderAll();
       } else {
         toast('操作失败：' + errText(j));
+        refreshState();
       }
       return j || { ok: false, error: 'network' };
     });
   }
 
-  /** 播放一段旁白/音效序列，并把每步的 text 作为大屏临时字幕 */
-  function say(items) {
-    WWAudio.unlock();
-    H.liveLine = '';
-    WWAudio.seq(items, {
-      onStep: function (it) { if (it.text) { H.liveLine = it.text; renderStage(); } },
-      onDone: function () { H.liveLine = ''; renderStage(); },
-    });
+  function playWin(winner) {
+    WWAudio.ambientStop();
+    WWAudio.seq([
+      { narr: winner === 'wolf' ? 'wolf_win' : 'good_win' },
+      { sfx: 'victory', vol: 0.8 },
+    ]);
   }
 
   function doStart() {
@@ -431,182 +349,98 @@
     var chk = WW.checkBoard(b.roles, n);
     if (!chk.ok) { toast(chk.reason); return; }
     WWAudio.unlock();
-    H.announcedDead = {}; H.announcedOut = {};
-    WWAudio.sfx('deal', 0.85);
     action('start', { roles: chk.roles }).then(function (j) {
       if (j && j.ok) {
-        H.nightIntroDone = false;
-        renderAll();
+        WWAudio.ambientStart('night_ambience', NIGHT_VOL);
+        renderAmbient();
+        WWAudio.seq([{ sfx: 'deal', vol: 0.85 }, { wait: 500 }, { narr: 'game_start' }]);
         toast('已发牌');
-        setTimeout(function () { say([{ narr: 'game_start', text: '游戏开始' }]); }, 900);
       }
     });
   }
 
-  function doNightClose() {
-    var round = (H.room && H.room.round) || 1;
-    H.nightIntroDone = true;
+  /* 切到某一句提词：本地先更新，再同步给服务端（玩家手机上的字幕跟着变） */
+  function enterStep(step, round) {
+    var r = H.room; if (!r) return;
     WWAudio.unlock();
-    WWAudio.ambientStart('night_ambience', 0.2);
-    say([
-      { sfx: 'wolf_howl', vol: 0.55 },
-      { wait: 350 },
-      { narr: 'night_close', text: '天黑请闭眼' },
-    ]);
-    action('phase', { phase: 'night', round: round, line: '天黑请闭眼' });
-  }
-
-  function doNextNight() {
-    var round = ((H.room && H.room.round) || 1) + 1;
-    H.nightIntroDone = true;
-    WWAudio.unlock();
-    WWAudio.ambientStart('night_ambience', 0.2);
-    say([
-      { sfx: 'wolf_howl', vol: 0.55 },
-      { wait: 350 },
-      { narr: 'night_close', text: '天黑请闭眼' },
-    ]);
-    action('phase', { phase: 'night', round: round, line: '天黑请闭眼' });
-  }
-
-  function doRoleEye(kind, roleKey, narrName, label) {
-    WWAudio.unlock();
-    var verb = kind === 'open' ? '请睁眼' : '请闭眼';
-    var txt = label + verb;
-    say([{ narr: narrName, text: txt }]);
-    action('phase', { phase: 'night', line: txt });
-  }
-
-  function doDayBreak() {
-    WWAudio.unlock();
-    WWAudio.ambientStop();
-    say([
-      { sfx: 'day_ambient', vol: 0.5 },
-      { wait: 300 },
-      { narr: 'day_break', text: '天亮了' },
-    ]);
-    action('phase', { phase: 'day', line: '天亮了' });
-  }
-
-  function doPeaceful() {
-    WWAudio.unlock();
-    say([{ narr: 'peaceful_night', text: '昨晚是平安夜' }]);
-    action('phase', { phase: 'day', line: '昨晚是平安夜' });
-  }
-
-  function doSpeak() {
-    WWAudio.unlock();
-    say([{ narr: 'speak', text: '请发言' }]);
-    action('phase', { phase: 'day', line: '请发言' });
-  }
-
-  function doVote() {
-    WWAudio.unlock();
-    say([{ narr: 'vote', text: '请投票' }]);
-    action('phase', { phase: 'day', line: '请投票' });
-  }
-
-  function doAnnounceDead() {
-    var r = H.room; var round = r.round || 1; var key = 'r' + round;
-    var done = H.announcedDead[key] || [];
-    var dead = r.players.filter(function (p) { return !p.alive && done.indexOf(p.seat) < 0; })
-      .map(function (p) { return p.seat; }).sort(function (a, b) { return a - b; });
-    if (!dead.length) {
-      toast(done.length ? '已宣布过' : '先把出局玩家标成出局');
-      return;
-    }
-    var items = [{ narr: 'night_dead_prefix', text: '昨晚倒牌' }];
-    dead.forEach(function (seat) {
-      items.push({ narr: 'num_' + seat, text: '昨晚倒牌：' + seat + ' 号' });
-      items.push({ sfx: 'death', vol: 0.7 });
-      items.push({ wait: 260 });
-    });
-    H.announcedDead[key] = done.concat(dead);
-    say(items);
-    action('phase', { phase: 'day', line: '昨晚倒牌：' + dead.map(function (s) { return s + '号'; }).join('、') });
-  }
-
-  function doAnnounceOut() {
-    var r = H.room; var round = r.round || 1; var key = 'r' + round;
-    var done = H.announcedOut[key] || [];
-    var deadDone = H.announcedDead[key] || [];
-    var out = r.players.filter(function (p) {
-      return !p.alive && done.indexOf(p.seat) < 0 && deadDone.indexOf(p.seat) < 0;
-    }).map(function (p) { return p.seat; }).sort(function (a, b) { return a - b; });
-    if (!out.length) {
-      toast(done.length ? '已宣布过' : '先把出局玩家标成出局');
-      return;
-    }
-    var items = [{ narr: 'vote_out_prefix', text: '投票出局' }];
-    out.forEach(function (seat) {
-      items.push({ narr: 'num_' + seat, text: '投票出局：' + seat + ' 号' });
-      items.push({ sfx: 'gavel', vol: 0.8 });
-      items.push({ wait: 260 });
-    });
-    H.announcedOut[key] = done.concat(out);
-    say(items);
-    action('phase', { phase: 'day', line: '投票出局：' + out.map(function (s) { return s + '号'; }).join('、') });
-  }
-
-  function doFinish(winner) {
-    WWAudio.unlock();
-    WWAudio.ambientStop();
-    action('finish', { winner: winner }).then(function (j) {
+    r.phase = step.phase;
+    r.line = step.text;
+    r.round = round;
+    if (step.key === 'night_close') WWAudio.ambientStart('night_ambience', NIGHT_VOL);
+    else if (step.key === 'day_break') WWAudio.ambientStart('day_ambient', DAY_VOL);
+    var my = ++H.stepSeq;
+    H.pending = my;
+    renderAll();
+    WWApi.action(H.roomId, H.godToken, 'phase', { phase: step.phase, round: round, line: step.text }).then(function (j) {
+      if (H.pending !== my) return;
+      H.pending = 0;
       if (j && j.ok) {
-        say([
-          { narr: winner === 'wolf' ? 'wolf_win' : 'good_win', text: winner === 'wolf' ? '狼人胜利' : '好人胜利' },
-          { sfx: 'victory', vol: 0.8 },
-        ]);
+        applyRoom(j);
+        renderAll();
+      } else {
+        toast('同步失败：' + errText(j));
+        refreshState();
       }
     });
   }
 
-  function doReveal() {
-    say([{ narr: 'reveal', text: '亮出身份牌' }]);
+  function goStep(dir) {
+    var r = H.room; if (!r || r.status !== 'playing') return;
+    var pos = currentPos();
+    var round = r.round || 1;
+    if (dir > 0) {
+      if (pos.idx + 1 < pos.steps.length) enterStep(pos.steps[pos.idx + 1], round);
+      else enterStep(pos.steps[0], round + 1);
+    } else if (dir < 0 && pos.idx > 0) {
+      enterStep(pos.steps[pos.idx - 1], round);
+    }
+  }
+
+  function narrateCurrent() {
+    var r = H.room; if (!r || r.status !== 'playing') return;
+    var pos = currentPos();
+    var st = pos.steps[pos.idx];
+    if (!st || !st.narr) return;
+    WWAudio.unlock();
+    // 如果当前没有环境音（例如刚刷新进来），播报时顺手把本阶段环境音带上
+    if (!WWAudio.currentAmbient()) {
+      if (st.phase === 'night') WWAudio.ambientStart('night_ambience', NIGHT_VOL);
+      else WWAudio.ambientStart('day_ambient', DAY_VOL);
+      renderAmbient();
+    }
+    WWAudio.narr(st.narr, 1);
   }
 
   function doRestart() {
-    var roles = (H.room.board && H.room.board.roles) || null;
+    var roles = (H.room && H.room.board && H.room.board.roles) || null;
     if (!roles) { toast('没有上一局的板子'); return; }
     var n = playerCount();
     if (roles.length !== n) { toast('人数与上局板子不符，请先重置'); return; }
     if (!window.confirm('重新发牌？')) return;
-    H.announcedDead = {}; H.announcedOut = {};
-    WWAudio.unlock(); WWAudio.ambientStop(); WWAudio.stopSeq(); H.liveLine = '';
-    WWAudio.sfx('deal', 0.85);
+    H.pending = 0;
+    WWAudio.unlock(); WWAudio.stopSeq(); WWAudio.ambientStop();
     action('start', { roles: roles.slice() }).then(function (j) {
       if (j && j.ok) {
-        H.nightIntroDone = false;
+        WWAudio.ambientStart('night_ambience', NIGHT_VOL);
+        renderAmbient();
+        WWAudio.seq([{ sfx: 'deal', vol: 0.85 }, { wait: 500 }, { narr: 'game_start' }]);
         toast('已重新发牌');
-        setTimeout(function () { say([{ narr: 'game_start', text: '游戏开始' }]); }, 900);
       }
     });
   }
 
   function doReset() {
     if (!window.confirm('重置房间？')) return;
-    WWAudio.stopSeq(); WWAudio.ambientStop(); H.liveLine = '';
-    H.announcedDead = {}; H.announcedOut = {};
-    H.nightIntroDone = true;
+    H.pending = 0;
+    WWAudio.stopSeq(); WWAudio.ambientStop();
     action('reset').then(function (j) { if (j && j.ok) { renderAll(); toast('已回到大厅'); } });
   }
 
-  function seatClick(seat) {
-    var r = H.room; if (!r) return;
-    if (r.status === 'lobby') { toast('开局后才能标记'); return; }
-    var p = (r.players || []).filter(function (x) { return x.seat === seat; })[0];
-    if (!p) return;
-    var nextAlive = !p.alive;
-    WWApi.action(H.roomId, H.godToken, 'mark', { seat: seat, alive: nextAlive }).then(function (j) {
-      if (j && j.ok) {
-        if (j.room) H.room = j.room;
-        if (typeof j.version === 'number') H.version = j.version;
-        WWAudio.unlock(); WWAudio.sfx('flip', 0.35);
-        renderAll();
-        toast((p.name || seat + '号') + (nextAlive ? ' 存活' : ' 出局'));
-      } else {
-        toast('操作失败：' + errText(j));
-      }
+  function doFinish(winner) {
+    if (!window.confirm('判定' + (winner === 'wolf' ? '狼人' : '好人') + '胜利？')) return;
+    WWAudio.unlock();
+    action('finish', { winner: winner }).then(function (j) {
+      if (j && j.ok) playWin(winner);
     });
   }
 
@@ -654,9 +488,8 @@
       H.polling = false;
       if (j && j.ok) {
         setNet('ok');
-        if (j.room) {
-          H.room = j.room;
-          if (typeof j.version === 'number') H.version = j.version;
+        if (j.room && !H.pending) {
+          applyRoom(j);
           renderAll();
         }
       } else if (j && (j.error === 'room_not_found' || j.error === 'room_expired' || j.error === 'invalid_token')) {
@@ -676,16 +509,22 @@
 
   function showCreate() {
     $('createScreen').classList.remove('hidden');
-    $('mainScreen').classList.add('hidden');
+    $('lobbyScreen').classList.add('hidden');
+    $('playScreen').classList.add('hidden');
     $('btnSettingsTop').classList.add('hidden');
+    $('btnMore').classList.add('hidden');
     $('netBadge').classList.add('hidden');
+    $('topRoomCode').classList.add('hidden');
   }
   function resetToCreate() {
     stopPolling();
     try { localStorage.removeItem(LS_KEY); } catch (e) {}
     H.roomId = ''; H.godToken = ''; H.room = null; H.version = null;
+    H.pending = 0;
     WWAudio.stopSeq(); WWAudio.ambientStop();
     closeSettings();
+    $('moreModal').classList.add('hidden');
+    $('seatsModal').classList.add('hidden');
     showCreate();
   }
   function saveHostSession() {
@@ -693,8 +532,6 @@
   }
   function enterMain() {
     $('createScreen').classList.add('hidden');
-    $('mainScreen').classList.remove('hidden');
-    $('btnSettingsTop').classList.remove('hidden');
     $('netBadge').classList.remove('hidden');
     renderQr();
     renderAll();
@@ -724,18 +561,64 @@
   }
 
   /* ---------------- 事件绑定 ---------------- */
+  function openMore() { $('moreModal').classList.remove('hidden'); }
+  function closeMore() { $('moreModal').classList.add('hidden'); }
+  function openSeats() {
+    renderSeatsModal();
+    $('seatsModal').classList.remove('hidden');
+  }
+  function closeSeats() { $('seatsModal').classList.add('hidden'); }
+
   function bindEvents() {
     $('btnCreate').addEventListener('click', doCreate);
     $('hostNameInput').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') doCreate(); });
     $('btnStart').addEventListener('click', doStart);
     $('btnCopyLink').addEventListener('click', copyLink);
     $('btnSettingsTop').addEventListener('click', function () { openSettings(null); });
-    $('btnMute').addEventListener('click', function () {
+    $('btnMore').addEventListener('click', openMore);
+    $('moreClose').addEventListener('click', closeMore);
+    $('moreModal').addEventListener('click', function (ev) { if (ev.target === $('moreModal')) closeMore(); });
+    $('seatsClose').addEventListener('click', closeSeats);
+    $('seatsModal').addEventListener('click', function (ev) { if (ev.target === $('seatsModal')) closeSeats(); });
+
+    $('moreModal').addEventListener('click', function (ev) {
+      var b = ev.target.closest('button[data-more]'); if (!b) return;
+      var k = b.getAttribute('data-more');
+      closeMore();
+      if (k === 'seats') openSeats();
+      else if (k === 'gallery') { if (window.WWGallery) window.WWGallery.open(); }
+      else if (k === 'restart') doRestart();
+      else if (k === 'finish_wolf') doFinish('wolf');
+      else if (k === 'finish_good') doFinish('good');
+      else if (k === 'reset') doReset();
+    });
+
+    $('btnNarr').addEventListener('click', narrateCurrent);
+    $('btnNext').addEventListener('click', function () { goStep(1); });
+    $('btnPrev').addEventListener('click', function () { goStep(-1); });
+    $('btnReplayWin').addEventListener('click', function () {
+      if (!H.room || H.room.status !== 'finished') return;
+      WWAudio.unlock(); playWin(H.room.winner === 'wolf' ? 'wolf' : 'good');
+    });
+    $('btnRestart2').addEventListener('click', doRestart);
+    $('btnReset2').addEventListener('click', doReset);
+
+    $('ambientBar').addEventListener('click', function (ev) {
+      var b = ev.target.closest('button[data-amb]'); if (!b) return;
+      var k = b.getAttribute('data-amb');
       WWAudio.unlock();
-      var m = WWAudio.toggleMute();
-      $('btnMute').textContent = m ? '已静音' : '静音';
-      $('btnMute').title = m ? '点击恢复声音' : '静音';
-      toast(m ? '已静音' : '已开启声音');
+      if (k === 'howl') {
+        WWAudio.oneShot('wolf_howl', 0.7);
+      } else if (k === 'night') {
+        if (WWAudio.currentAmbient() === 'night_ambience') WWAudio.ambientStop();
+        else WWAudio.ambientStart('night_ambience', NIGHT_VOL);
+      } else if (k === 'day') {
+        if (WWAudio.currentAmbient() === 'day_ambient') WWAudio.ambientStop();
+        else WWAudio.ambientStart('day_ambient', DAY_VOL);
+      } else if (k === 'mute') {
+        WWAudio.toggleMute();
+      }
+      renderAmbient();
     });
 
     $('btnSettingsClose').addEventListener('click', closeSettings);
@@ -747,7 +630,6 @@
       var mode = b.getAttribute('data-mode');
       if (mode === H.draft.mode) return;
       H.draft.mode = mode;
-      // 切到手动时：若之前手动计数全 0，则用当前自动板子打底，方便微调
       if (mode === 'manual') {
         var total = 0; WW.ROLE_ORDER.forEach(function (k) { total += H.draft.manual[k]; });
         if (total === 0) {
@@ -766,40 +648,6 @@
       H.draft.manual[role] = v;
       $('settingsError').classList.add('hidden');
       renderSettings();
-    });
-
-    $('seatsGrid').addEventListener('click', function (ev) {
-      var el = ev.target.closest('.seat.filled.clickable'); if (!el) return;
-      seatClick(parseInt(el.getAttribute('data-seat'), 10));
-    });
-    $('seatsGrid').addEventListener('keydown', function (ev) {
-      if (ev.key !== 'Enter' && ev.key !== ' ') return;
-      var el = ev.target.closest('.seat.filled.clickable'); if (!el) return;
-      ev.preventDefault();
-      seatClick(parseInt(el.getAttribute('data-seat'), 10));
-    });
-
-    $('flowBody').addEventListener('click', function (ev) {
-      var b = ev.target.closest('button[data-flow]'); if (!b || b.disabled) return;
-      var f = b.getAttribute('data-flow');
-      if (f === 'start') doStart();
-      else if (f === 'openSettings') openSettings(null);
-      else if (f === 'openSettingsManual') openSettings('manual');
-      else if (f === 'copy') copyLink();
-      else if (f === 'night_close') doNightClose();
-      else if (f === 'open' || f === 'close') doRoleEye(f, b.getAttribute('data-role'), b.getAttribute('data-narr'), b.getAttribute('data-name'));
-      else if (f === 'day_break') doDayBreak();
-      else if (f === 'peaceful') doPeaceful();
-      else if (f === 'announce_dead') doAnnounceDead();
-      else if (f === 'speak') doSpeak();
-      else if (f === 'vote') doVote();
-      else if (f === 'announce_out') doAnnounceOut();
-      else if (f === 'next_night') doNextNight();
-      else if (f === 'finish_wolf') doFinish('wolf');
-      else if (f === 'finish_good') doFinish('good');
-      else if (f === 'reveal') doReveal();
-      else if (f === 'restart') doRestart();
-      else if (f === 'reset') doReset();
     });
 
     document.addEventListener('visibilitychange', function () { if (!document.hidden) pollOnce(); });

@@ -17,11 +17,22 @@ window.WWAudio = (function () {
 
   var muted = false;
   var seqToken = 0;
-  var active = [];        // 当前正在播放的旁白/音效 Audio
+  var active = [];        // 当前正在播放的旁白/音效 Audio（随 seq 切换而中断）
+  var loose = [];         // 独立叠加音效（如氛围栏里的狼嚎），不打断旁白
   var ambient = null;     // 循环环境音 Audio
   var ambientName = '';
   var ambientVol = 0.3;
+  var narrActive = 0;     // 正在播报的旁白数量：>0 时压低环境音
+  var DUCK = 0.3;
   var preloaded = false;
+
+  function applyAmbientVol() {
+    if (!ambient) return;
+    var v = ambientVol * (narrActive > 0 ? DUCK : 1);
+    if (v > 1) v = 1;
+    if (v < 0) v = 0;
+    try { ambient.volume = v; } catch (e) {}
+  }
 
   function urlOf(kind, name) {
     return (kind === 'narrator' ? NARR_DIR : SFX_DIR) + name + '.mp3';
@@ -53,6 +64,11 @@ window.WWAudio = (function () {
       silent.volume = 0;
       var p = silent.play();
       if (p && p.catch) p.catch(function () {});
+      // 首次手势顺带把已经选好的环境音唤醒（处理自动播放被拦截的情况）
+      if (ambient && ambient.paused && !muted) {
+        var q = ambient.play();
+        if (q && q.catch) q.catch(function () {});
+      }
     } catch (e) { /* ignore */ }
   }
 
@@ -60,15 +76,18 @@ window.WWAudio = (function () {
     return new Promise(function (resolve) {
       if (it.wait) { setTimeout(resolve, it.wait); return; }
       if (muted) { resolve(); return; }
-      var a = it.narr ? makeAudio('narrator', it.narr) : makeAudio('sfx', it.sfx);
+      var isNarr = !!it.narr;
+      var a = isNarr ? makeAudio('narrator', it.narr) : makeAudio('sfx', it.sfx);
       if (it.vol !== undefined) a.volume = it.vol;
       active.push(a);
+      if (isNarr) { narrActive++; applyAmbientVol(); }
       var done = false;
       function fin() {
         if (done) return;
         done = true;
         var i = active.indexOf(a);
         if (i >= 0) active.splice(i, 1);
+        if (isNarr) { narrActive = Math.max(0, narrActive - 1); applyAmbientVol(); }
         resolve();
       }
       a.onended = fin;
@@ -86,6 +105,23 @@ window.WWAudio = (function () {
     seqToken++;
     active.slice().forEach(function (a) { try { a.pause(); } catch (e) {} });
     active = [];
+    narrActive = 0;
+    applyAmbientVol();
+  }
+
+  /** 独立叠加播放一次性音效（狼嚎等）：不打断正在播的旁白，也不停环境音 */
+  function oneShot(name, vol) {
+    if (muted) return;
+    try {
+      var a = makeAudio('sfx', name);
+      if (vol !== undefined) a.volume = vol;
+      loose.push(a);
+      var drop = function () { var i = loose.indexOf(a); if (i >= 0) loose.splice(i, 1); };
+      a.addEventListener('ended', drop);
+      a.addEventListener('error', drop);
+      var p = a.play();
+      if (p && p.catch) p.catch(drop);
+    } catch (e) { /* ignore */ }
   }
 
   /** 按顺序播放一组项目：{ narr: '狼人请睁眼' } / { sfx: 'wolf_howl', vol: 0.6 } / { wait: 600 } */
@@ -110,7 +146,7 @@ window.WWAudio = (function () {
   function ambientStart(name, vol) {
     if (vol !== undefined) ambientVol = vol;
     if (ambient && ambientName === name) {
-      ambient.volume = ambientVol;
+      applyAmbientVol();
       if (!muted && ambient.paused) { try { var p = ambient.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
       return;
     }
@@ -118,7 +154,7 @@ window.WWAudio = (function () {
     ambientName = name;
     ambient = makeAudio('sfx', name);
     ambient.loop = true;
-    ambient.volume = ambientVol;
+    applyAmbientVol();
     if (!muted) {
       try { var q = ambient.play(); if (q && q.catch) q.catch(function () {}); } catch (e) {}
     }
@@ -134,6 +170,7 @@ window.WWAudio = (function () {
     muted = !!m;
     if (muted) {
       active.slice().forEach(function (a) { try { a.pause(); } catch (e) {} });
+      loose.slice().forEach(function (a) { try { a.pause(); } catch (e) {} });
       if (ambient) { try { ambient.pause(); } catch (e) {} }
     } else if (ambient) {
       try { var p = ambient.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
@@ -142,11 +179,12 @@ window.WWAudio = (function () {
 
   function toggleMute() { setMuted(!muted); return muted; }
   function isMuted() { return muted; }
+  function currentAmbient() { return ambientName; }
 
   return {
     unlock: unlock, preloadAll: preloadAll,
-    seq: seq, narr: narr, sfx: sfx, stopSeq: stopSeq,
-    ambientStart: ambientStart, ambientStop: ambientStop,
+    seq: seq, narr: narr, sfx: sfx, oneShot: oneShot, stopSeq: stopSeq,
+    ambientStart: ambientStart, ambientStop: ambientStop, currentAmbient: currentAmbient,
     setMuted: setMuted, toggleMute: toggleMute, isMuted: isMuted,
     NARR_NAMES: NARR_NAMES, SFX_NAMES: SFX_NAMES,
   };
