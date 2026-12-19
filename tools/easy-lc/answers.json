@@ -3,16 +3,20 @@
     "idea": "逆向双指针：从两个数组的末尾开始比较，把较大的数从 nums1 的末尾往前填，既不用额外数组，也不会覆盖 nums1 里还没处理的元素。",
     "steps": [
       "i 指向 nums1 有效部分末尾（m - 1），j 指向 nums2 末尾（n - 1），k 指向写入位置（m + n - 1）。",
-      "只要 j >= 0：比较 nums1[i] 和 nums2[j]，把较大者写入 nums1[k]，对应指针左移一位，k 左移一位。",
-      "nums2 先耗尽时结束；nums1 剩余的元素本来就在正确位置，不用再搬。"
+      "只要 i >= 0 且 j >= 0：比较 nums1[i] 和 nums2[j]，把较大者写入 nums1[k]，对应指针左移一位，k 左移一位。",
+      "循环结束时如果 j >= 0（说明 nums1 先用完，nums2 还剩 j + 1 个更小的元素），把 nums2[:j + 1] 一次性复制到 nums1 开头；如果 j < 0，nums2 已全部放完，nums1 剩余元素本来就在正确位置，不用处理。"
     ],
     "time": "O(m + n)",
     "space": "O(1)",
-    "code": "class Solution:\n    def merge(self, nums1: List[int], m: int, nums2: List[int], n: int) -> None:\n        i, j, k = m - 1, n - 1, m + n - 1\n        while j >= 0:\n            if i >= 0 and nums1[i] > nums2[j]:\n                nums1[k] = nums1[i]\n                i -= 1\n            else:\n                nums1[k] = nums2[j]\n                j -= 1\n            k -= 1",
+    "code": "class Solution:\n    def merge(self, nums1: List[int], m: int, nums2: List[int], n: int) -> None:\n        i, j, k = m - 1, n - 1, m + n - 1\n        while i >= 0 and j >= 0:\n            if nums1[i] > nums2[j]:\n                nums1[k] = nums1[i]\n                i -= 1\n            else:\n                nums1[k] = nums2[j]\n                j -= 1\n            k -= 1\n        if j >= 0:\n            nums1[:j + 1] = nums2[:j + 1]",
     "followups": [
       {
         "q": "为什么从后往前填？",
         "a": "nums1 的有效元素在前面，末尾是空位。从后往前填时，被写入的位置要么已经用过、要么是空位，不会覆盖还未比较的 nums1 元素；从前往后则需要先备份 nums1。"
+      },
+      {
+        "q": "为什么循环结束后还要再判断 j >= 0？",
+        "a": "循环条件是 i >= 0 and j >= 0，任意一方越界就会停：j < 0 说明 nums2 已经全部放完，nums1 剩下的元素本来就在正确位置；i < 0 说明 nums1 先用完，nums2 还剩 j + 1 个更小的元素，要复制到 nums1 开头（此时 k 恰好等于 j，所以直接写 nums1[:j + 1] = nums2[:j + 1]）。"
       },
       {
         "q": "时间能做到 O(m + n) 吗？",
@@ -20,7 +24,7 @@
       }
     ],
     "pitfalls": [
-      "循环条件写成 while i >= 0 and j >= 0 会漏掉 nums2 剩下的元素，应该只以 j >= 0 为准。",
+      "循环条件写成 while i >= 0 and j >= 0 后，循环结束时必须补一句 if j >= 0: nums1[:j + 1] = nums2[:j + 1]，否则会漏掉 nums2 剩下的元素；也可以用 while j >= 0 逐个写入来收尾。",
       "nums1[i] 与 nums2[j] 相等时先放谁来保证稳定排序？先放 nums2 的（即走 else 分支）可以保持稳定。"
     ],
     "pythonic": {
@@ -210,7 +214,7 @@
     "followups": [
       {
         "q": "还有哪些思路？",
-        "a": "横向扫描：先求前两个的公共前缀，再拿它和第三个求，前缀只会越来越短；或者分治两两合并；或者二分答案长度。纵向扫描最直观，最坏比较次数也更少。"
+        "a": "横向扫描：写一个求两个字符串公共前缀的子函数 lcp(a, b)，先求前两个的公共前缀，再拿它和第三个求，前缀只会越来越短，一旦变成空串可提前结束（代码见下方「其他解法」）；此外还有分治两两合并、二分答案长度。纵向扫描最直观，横向扫描最贴近「两两合并」的直觉。"
       },
       {
         "q": "为什么不用 Trie？",
@@ -224,41 +228,60 @@
     "pythonic": {
       "note": "标准库 os.path.commonprefix 就是求字符串列表的公共前缀；另外 min/max 按字典序取出的两个串，它们的公共前缀就是全体的公共前缀，可以少比较很多。",
       "code": "import os\n\nclass Solution:\n    def longestCommonPrefix(self, strs: List[str]) -> str:\n        return os.path.commonprefix(strs)"
-    }
+    },
+    "alts": [
+      {
+        "title": "其他解法 · 横向扫描（子函数 lcp 两两求公共前缀）",
+        "note": "把问题拆成「求两个字符串的公共前缀」的子函数 lcp(a, b)：维护当前公共前缀 prefix，依次和后面的每个字符串求一次 lcp，prefix 只会越来越短；变空就提前返回。实现更模块化，时间和纵向扫描同阶，最坏也是把所有字符串扫一遍。",
+        "time": "O(S)，S 为所有字符串长度之和（最坏 O(m·n)）",
+        "space": "O(m)，m 为公共前缀长度（每次切片产生新前缀）",
+        "code": "class Solution:\n    def longestCommonPrefix(self, strs: List[str]) -> str:\n        def lcp(a: str, b: str) -> str:\n            i = 0\n            while i < len(a) and i < len(b) and a[i] == b[i]:\n                i += 1\n            return a[:i]\n\n        prefix = strs[0]\n        for s in strs[1:]:\n            prefix = lcp(prefix, s)\n            if not prefix:\n                break\n        return prefix"
+      }
+    ]
   },
   "find-the-index-of-the-first-occurrence-in-a-string": {
-    "idea": "KMP 算法：先预处理模式串 needle 的 pi 数组（每个前缀的最长相等真前后缀长度），再线性扫描主串；失配时模式串按 pi 回退，主串指针永不回退。",
+    "idea": "直接枚举 haystack 中每个可能的起始下标 i，用切片 haystack[i:i + n] 取出长度和 needle 相同的子串比较，相等就返回 i；枚举完都没匹配返回 -1。代码短、好写，非常适合面试手写和日常刷题。",
     "steps": [
-      "第一步求 pi：j 记录当前已匹配前缀长度，i 从 1 遍历 needle；失配时 j = pi[j-1] 反复回退，匹配则 j += 1，pi[i] = j。",
-      "第二步匹配 haystack：j 为模式串当前匹配长度，遍历主串字符 ch；失配同样用 pi 回退，匹配则 j += 1。",
-      "一旦 j == len(needle)，说明完全匹配，返回起始下标 i - n + 1。",
-      "遍历结束仍未匹配返回 -1。"
+      "记 m = len(haystack)，n = len(needle)。",
+      "i 从 0 枚举到 m - n（包含），因为再往后剩下的字符不够 n 个。",
+      "比较切片 haystack[i:i + n] 和 needle，相等立即返回 i。",
+      "循环结束仍未匹配，返回 -1。"
     ],
-    "time": "O(n + m)",
-    "space": "O(m)",
-    "code": "class Solution:\n    def strStr(self, haystack: str, needle: str) -> int:\n        n = len(needle)\n        # 1) 构造 pi 数组：pi[i] 表示 needle[:i+1] 的最长相等前后缀长度\n        pi = [0] * n\n        j = 0\n        for i in range(1, n):\n            while j > 0 and needle[i] != needle[j]:\n                j = pi[j - 1]\n            if needle[i] == needle[j]:\n                j += 1\n            pi[i] = j\n\n        # 2) 用 pi 在主串上线性匹配\n        j = 0\n        for i, ch in enumerate(haystack):\n            while j > 0 and ch != needle[j]:\n                j = pi[j - 1]\n            if ch == needle[j]:\n                j += 1\n            if j == n:\n                return i - n + 1\n        return -1",
+    "time": "O((m - n + 1) · n)，最坏 O(m · n)",
+    "space": "O(n)（每次切片生成临时子串；不计临时切片为 O(1)）",
+    "code": "class Solution:\n    def strStr(self, haystack: str, needle: str) -> int:\n        m, n = len(haystack), len(needle)\n        for i in range(m - n + 1):\n            if haystack[i:i + n] == needle:\n                return i\n        return -1",
     "followups": [
       {
-        "q": "为什么 KMP 能做到 O(n + m)？",
-        "a": "失配时主串指针不回退，模式串靠 pi 数组跳到「已匹配部分的最长相等前后缀」继续比较；每次回退 j 都严格减小，所以总比较次数是线性的。"
+        "q": "切片写法的最坏复杂度是多少？会被卡吗？",
+        "a": "最坏 O((m - n + 1) · n)，即 O(m · n)，例如 haystack 全是 \"a\" 末尾是 \"b\"、needle 是一长串 \"a\"。但 CPython 的切片和字符串比较都在 C 层完成，常数非常小，LC 数据规模下完全够快；面试时主动说出这个最坏复杂度即可。"
       },
       {
-        "q": "暴力匹配的复杂度是多少？",
-        "a": "最坏 O(n × m)（如 \"aaaa...ab\" 配 \"aaa...a\"），KMP 避免了对主串的重复扫描。"
+        "q": "面试官要求 O(m + n) 怎么办？",
+        "a": "把切片解作为第一版快速写出，然后口述/补写 KMP：pi[i] 表示 needle[:i+1] 的最长相等前后缀长度，失配时 j = pi[j - 1] 回退。完整代码见上方「其他解法」。"
       },
       {
-        "q": "如果面试时间不够写 KMP 呢？",
-        "a": "可以先说明暴力解，再口述 KMP 的 pi 数组思想和复杂度，最后写 Python 的 find；但面试官明确要求手写匹配时，pi 数组是必考。"
+        "q": "为什么不直接用 haystack.find(needle)？",
+        "a": "Python 的 str.find 底层是 C 实现的字符串搜索（工程级优化），一行就能过题，面试里可以作为收尾补充，但面试官通常想看你手写匹配过程。"
       }
     ],
     "pitfalls": [
-      "pi 存的是「长度」，回退写法是 j = pi[j - 1]，写成 pi[j] 或 j = pi[i] 都会错。",
-      "needle 长度 1 时 pi 循环不执行，匹配逻辑仍然正确。"
+      "range 的上界是 m - n + 1，不是 m：i 最大取到 m - n，再大切片长度就不够 n 了。",
+      "needle 为空串时 m - n + 1 = m + 1，第一次比较 haystack[0:0] == \"\" 就返回 0，符合题意。",
+      "needle 比 haystack 长时 m - n + 1 <= 0，range 为空，直接返回 -1。"
     ],
     "pythonic": {
       "note": "CPython 的 str.find 底层是高效的字符串搜索算法（工程级实现），一行直接返回答案；适合在口述完 KMP 后作为「工程里我会直接用它」的补充。",
       "code": "class Solution:\n    def strStr(self, haystack: str, needle: str) -> int:\n        return haystack.find(needle)"
-    }
+    },
+    "alts": [
+      {
+        "title": "其他解法 · KMP 算法（严格 O(m + n)，进阶追问用）",
+        "note": "切片写法最坏是 O(m · n)（如 haystack = \"aaaa...ab\"、needle = \"aaa...a\"）。如果面试官明确要求线性复杂度，就上 KMP：先预处理 needle 的 pi 数组，再线性扫描主串，失配时模式串按 pi 回退、主串指针不回退。 开头补一行 if not needle: return 0 处理空模式串（虽然本题约束 needle 长度至少为 1）。",
+        "time": "O(m + n)",
+        "space": "O(n)",
+        "code": "class Solution:\n    def strStr(self, haystack: str, needle: str) -> int:\n        if not needle:\n            return 0\n        n = len(needle)\n        # 1) 构造 pi 数组：pi[i] 表示 needle[:i+1] 的最长相等前后缀长度\n        pi = [0] * n\n        j = 0\n        for i in range(1, n):\n            while j > 0 and needle[i] != needle[j]:\n                j = pi[j - 1]\n            if needle[i] == needle[j]:\n                j += 1\n            pi[i] = j\n\n        # 2) 用 pi 在主串上线性匹配\n        j = 0\n        for i, ch in enumerate(haystack):\n            while j > 0 and ch != needle[j]:\n                j = pi[j - 1]\n            if ch == needle[j]:\n                j += 1\n            if j == n:\n                return i - n + 1\n        return -1"
+      }
+    ]
   },
   "valid-palindrome": {
     "idea": "左右双指针原地判断：两个指针向中间靠拢，各自跳过非字母数字字符，统一转小写后比较，不需要额外构造过滤后的字符串。",
