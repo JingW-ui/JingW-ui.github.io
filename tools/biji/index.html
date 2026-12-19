@@ -391,6 +391,8 @@
 (function() {
   /* ===== 常量与状态 ===== */
   const STORAGE_KEY = 'mininote_notes_v4';
+
+  const SEED_KEY = 'mininote_seeded_v4';
   const SETTINGS_KEY = 'mininote_settings_v4';
   let notes = [];
   let currentNoteId = null;
@@ -403,6 +405,121 @@
 
   /* 默认笔记内容 */
   const defaultNotes = [
+    { id:9, title:'Skydive 桌面智能体调研报告', date:'2026-12-19', tags:['调研','Agent'], content:`## 一、结论速览
+
+- **Skydive 是 OpenAI 的闭源产品**，2026-12-14 首发于 macOS 版 ChatGPT 桌面端，12-18 上线 Windows；社区口中的“开源版”是 3 天内出现的复刻项目（Opensky、Freefall、DeskDive、Open Skydive 等）。
+- **核心难点不是“认出按钮”**，而是把“持续音视频输入 → 模型增量决策 → 本地执行 → 用户随时接管”做成一个有时序约束的实时闭环。
+- **语音不走单独 ASR**：官方把麦克风音频以 audio tokens 直接送进多模态模型，和桌面视频流交错输入；开源复刻大多退而求其次，用本地 ASR 转文字再交给视觉模型。
+- **鼠标定位靠视觉语言模型 grounding**：模型看图直接输出 0–1000 归一化坐标，再映射到屏幕像素；辅助功能树（AX 树）和 OCR 作为结构化补充。
+- **国产复刻的最大瓶颈是“原生音视频全双工模型”**。国内已有 Qwen3.8-Omni-Flash-Realtime、SeedRealtime 等可用候选，但帧率与时延还撑不起 Skydive 式的高频闭环，现实路线是“本地流式 ASR + 本地小模型定位复核 + 云端大模型规划”的级联拼装。
+
+## 二、Skydive 是什么
+
+Skydive 是 OpenAI 在 ChatGPT 桌面端里推出的“电脑操作界面”：用说话或打字下指令，它实时看屏幕、点击、输入、跨应用操作，还能在屏幕上画图标注。官方数据：响应速度比旧版 computer use 快 17–26 倍；OSWorld 2.1 基准上单任务从约 11 分钟降到约 2 分钟，准确率接近；基准里人类中位耗时约 1.6 小时。
+
+| 项目 | 情况 |
+|------|------|
+| 发布 | 2026-12-14 macOS，2026-12-18 Windows |
+| 形态 | ChatGPT 桌面端内置功能，非独立开源项目 |
+| 模型 | GPT-6 系列（评测使用 GPT-6.1 Terra） |
+| 门槛 | Pro 100/200/500 或 Business Premium，按周扣减额度 |
+| 限制 | 欧洲经济区、英国、瑞士暂不可用；Linux 不支持 |
+| 开源属性 | 闭源；音视频与指令都走 OpenAI 自家实时后端 |
+
+## 三、核心难点（四个工程问题）
+
+1. **从“截图轮询”变成“持续流”**：旧方案是截屏 → 上传 → 等完整推理 → 点击 → 再截屏，延迟逐轮叠加；Skydive 改成持续推送整块桌面的实时视频流和语音流，模型在动作执行过程中也能继续看画面，从而理解“时间流逝”。
+2. **动作会过期**：屏幕一直在变，用户随时改口。逆向分析显示它用画面代际栅栏（切屏或画面更新后拦截基于旧帧的坐标）、指令版本管理、input.nack 丢弃失效动作。
+3. **人机共享同一套键鼠**：物理指针和模型虚拟光标分开渲染；EventTap 监听用户输入，一旦介入立即释放按住的键、暂停并通知云端作废旧计划，等新画面到了再重新规划。
+4. **上下文与安全**：多屏时只给鼠标所在屏高清、其余屏缩略图；用 AX 树裁剪和增量 diff 压缩结构化上下文；安全审核实时拦截危险动作，敏感操作先让人确认。
+
+一句话：模型能不能点对只是最容易被看见的一环，真正难的是“画面必须对应动作、动作必须对应结果、用户介入必须让旧动作立刻失效”。
+
+## 四、工作流程与逻辑（基于公开逆向）
+
+1. **采集**：原生 Swift/Metal 进程抓屏幕（H.264 视频流）和麦克风（Opus 音频，48kHz 立体声），通过 WebRTC 双向通道传输，并预热连接、用帧时间戳做延迟归因。
+2. **模型决策**：请求发往 OpenAI 实时后端，服务端用 begin / delta / ready / cancelled 事件持续下发增量指令，文本和点击在 delta 阶段就可以开始呈现。
+3. **本地执行**：通过 CGEvent、IOHID 等系统接口移动光标、点击、输入，执行回执与最新画面继续回流。
+4. **抢占与重规划**：用户一动键鼠，本地先释放按键进入静止等待，再经 DataChannel 发 input.nack，云端丢弃未执行队列，等用户操作后的新画面到达再规划。
+
+三进程分工：ChatGPT.app（Electron 宿主，负责分发、配置、验签）＋ SkydiveHelper.app（沙盒 LaunchAgent，只负责全局热键与拉起主程序）＋ Skydive.app（约 18MB 的 Swift 原生引擎，承载采集、传输、执行与本地 SQLite 状态）。
+
+## 五、鼠标如何定位
+
+**主力是视觉语言模型的 grounding（语言目标 → 画面坐标），不是传统模板匹配式的图像识别。**
+
+- 客户端把截图或视频帧交给多模态模型，模型直接输出归一化坐标（左上角 0,0，右下角 1000,1000），客户端按显示器和 DPI 缩放换算成像素，再调系统 API 移动指针。
+- 官方 Skydive 同时维护 AX 辅助功能树，做不可见子树裁剪、布局扁平化等精简后只把 diff 交给模型，用来补控件语义和层级关系；像素回答“屏幕上发生了什么”，AX 树回答“这是什么控件”。
+- Open Skydive 的做法是：规划模型从带编号区域的截图里选区域，另一个自研 4B 决策模型从原图独立预测点击位置，两边冲突就取消；不配 API 时用本地 Tesseract OCR 找菜单文字。
+- Opensky 实测本地 Qwen3-VL 2B 直接输出坐标，7 个控件 7/7 命中，中位约 1.14 秒；Gemma 3 4B 速度接近但只中 1/7。
+- 常见坑：小 VLM 容易混淆 0–1000 归一化坐标和像素坐标，未做坐标适配时真实桌面命中率极低。
+
+## 六、语音识别模块怎么做
+
+| 路线 | 代表 | 做法 | 优缺点 |
+|------|------|------|--------|
+| 音频 token 直传模型（端到端） | 官方 Skydive | Opus 音频流与视频流交错进入实时模型，不转文字 | 能保留语气、停顿、说话时机，可判断“是不是对我说话”，能抢跑第一步；但强依赖自家实时多模态模型 |
+| 本地 ASR → 文字 → 模型 | Opensky、Open Skydive | 本地 Whisper 或内置 134MB 中英语音包实时转写，再把文本＋截图交给模型 | 隐私好、可控、便宜；丢失副语言信息，需要自己设计 VAD 和分句触发 |
+| 实时多模态 API 直连 | iCode Dive、Opensky 的 Gemini Live 模式 | 16kHz 音频流＋画面帧直送 Qwen-Omni-Realtime 或 Gemini Live | 接近官方体验；受 API 帧率、时延和费用约束 |
+| 本地命令短路 | Opensky、Freefall | “向下滚动”“打开计算器”等高频短语本地直接解析执行 | 毫秒级、零 API 费；只覆盖固定说法 |
+
+官方实现的关键细节：语音在客户端只做采集和传输，判断全交给模型；开源实现为了接近“没说完就动手”，通常采用“下一个动作动词出现 + 前一句转写稳定约 140ms”的分句触发策略。
+
+## 七、Windows 与开源平替
+
+| 项目 | 协议 | 技术栈 | Windows 状态 | 特点 |
+|------|------|--------|--------------|------|
+| Opensky | MIT | Electron + Node 24 | 有签名 x64 安装包 | 开箱即用，可接 ChatGPT 登录态、Gemini Live、Ollama、本地 Qwen3-VL 2B；控制不了管理员提权窗口 |
+| Freefall | MIT | Swift + Python | MSI 预览版，未签名 | 双脑流式（规划模型逐行吐指令＋快决策模型），Mac 为主力 |
+| DeskDive | MIT/Apache-2.0 | 纯 Rust，约 17MB | 有 x64 二进制，未签名 | 截屏约 6ms，带 stdio MCP，偏开发者 |
+| Open Skydive | Apache-2.0 | Electron | 有 x64 安装包，但 Windows 控制未测试 | 中英离线语音＋本地 OCR，默认逐点击审核 |
+
+补充：OpenAI 官方 Skydive 也已在 12 月 18 日上线 Windows（ChatGPT Windows 桌面端），但仍闭源且受订阅与地区限制。
+
+## 八、完全复刻的瓶颈与国产可行路线
+
+### 1. 瓶颈判断
+
+- **最大短板**：缺少“原生音视频全双工、且快”的模型。官方一个模型同时看连续视频、听原始音频，开源只能拆成多级级联。
+- **但不是唯一瓶颈**：流式传输与预热、动作失效机制（画面代际、指令版本）、共享控制、上下文压缩、安全审核，这些同样不是调个 API 就能有。
+
+### 2. 国内可用模型现状
+
+| 模型 | 能力 | 速度 | 局限 |
+|------|------|------|------|
+| Qwen3.8-Omni-Flash-Realtime | 文本、流式音频、视频帧输入，WebSocket/WebRTC，支持打断、语义 VAD、Function Calling、MCP | 纯音频首 token 约 0.59s；音视频约 0.84–0.98s | 评测视频为 720p、1FPS，“能边听边粗看”，撑不起逐帧高频闭环 |
+| 字节 SeedRealtime | 原生音视频全双工，已在豆包 App 全量上线 | 官方称级联模型对话节奏问题减半 | 公开资料暂未见直接面向开发者的实时 API 通道 |
+| MiniCPM-o 4.5（本地） | 音视频输入、文字输出 | 首 token 约 0.58s | 需十几 GB 显存；Opensky 实测只能回文字，不能稳定输出桌面动作 |
+
+### 3. 可落地的拼装方案
+
+1. **耳朵**：本地流式 ASR（sherpa-onnx / FunASR 一类）输出实时转写，配 VAD 与分句稳定判据（动词触发 + 约 140ms 稳定）。
+2. **快脑**：本地 2B–4B 小模型做是非判断（是不是在跟我说话、有没有风险，Open Skydive 的 4B 模型中位约 50ms）和点击前坐标复核（约 122ms）。
+3. **慢脑**：云端大模型或多模态模型只负责规划，输入压缩后的变化帧＋AX/OCR 文本，不灌原始视频流。
+4. **眼睛**：变化才发帧，优先 OCR/AX 树过滤，定位不到再调视觉模型；坐标统一归一化并带画面版本号防过期。
+5. **传输与执行**：WebSocket/WebRTC 流式输入，动作按行增量执行，用户输入随时抢占作废旧队列。
+
+体感预期：本地命令零点几秒，视觉定位 1 秒出头；比官方慢，但已经远离“截屏轮询”的十秒级体验（Open Skydive 在 Linux 上实测 94 秒完成 37 次幻灯片操作）。
+
+### 4. 一句话结论
+
+要做到 1:1 复刻，必须有一个原生音视频全双工且低时延的模型，外加整套实时执行闭环；如果目标是“做出来能用”，当前最现实的国内组合是：Qwen3.8-Omni-Flash-Realtime 当耳朵和粗看的眼睛，本地小 VLM 当定位复核的快脑，云端大模型当规划的慢脑。
+
+## 九、参考资料
+
+- [OpenAI 官方发布：Meet Skydive](https://openai.com/index/meet-skydive/)
+- [OpenAI 帮助中心：在 Mac 和 Windows 上使用 Skydive](https://help.openai.com/zh-hans-cn/articles/20001745-using-skydive-on-mac-and-windows)
+- [ContextBolt：ChatGPT Skydive on Windows](https://contextbolt.com/blog/chatgpt-skydive-windows/)
+- [51CTO：OpenAI Skydive 逆向工程解析](https://www.51cto.com/article/864148.html)
+- [机器之心：上海交大、复旦团队逆向分析 Skydive，开源双脑桌面智能体 Open Skydive](https://www.jiqizhixin.com/articles/2026-12-18-4)
+- [Open Skydive 仓库（Valen-Team/open-skydive）](https://github.com/Valen-Team/open-skydive)
+- [Opensky 工程博客：Where the milliseconds go in Opensky](https://saadkamal.github.io/opensky/inside-opensky/)
+- [DEV：开源平替 Freefall / Opensky / DeskDive 对比](https://dev.to/ididmyown/open-source-alternatives-to-openai-skydive-freefall-opensky-and-deskdive-compared-3g10)
+- [腾讯云：OpenAI Skydive 刚推出 3 天，7 大开源平替硬核拆解](https://cloud.tencent.com/developer/article/2813540)
+- [阿里云百炼：qwen3.8-omni-flash-realtime](https://help.aliyun.com/zh/model-studio/qwen3-8-omni-flash-realtime)
+- [Qwen 官方博客：Qwen3.8-Omni-Flash](https://qwen.ai/blog?id=qwen3.8-omni-flash)
+- [字节跳动 Seed：SeedRealtime](https://research.doubao.com/zh/SeedRealtime)
+- [arXiv：Wan-Streamer v0.1（含 MiniCPM-o 4.5 等实时模型对比数据）](https://arxiv.org/html/2606.25041v1)` },
     { id:1, title:'大语言模型概述', date:'2025-05-08', tags:['LLM基础'], content:`## 大语言模型概述\n\n大语言模型（LLM）是基于深度学习构建的，专门用于理解和生成自然语言的模型。\n\n### 核心特征\n\n- **参数量大**：数十亿到数万亿参数\n- **涌现能力**：规模达到阈值后突然获得新能力\n- **上下文学习**：通过提示词即可完成新任务\n\n### 发展里程碑\n\n| 时间 | 里程碑 | 影响 |\n|------|--------|------|\n| 2017 | Transformer架构提出 | 奠定基础 |\n| 2018 | GPT-1、BERT发布 | 预训练范式 |\n| 2020 | GPT-3发布 | 规模涌现 |\n| 2022 | ChatGPT发布 | 大众普及 |\n| 2024 | 多模态模型 | 跨模态理解 |\n\n> 大语言模型正在重新定义人机交互的方式。\n\n---\n\n### 参考公式\n\n注意力机制核心：\n\`\`\`math\nAttention(Q,K,V) = softmax(QK^T / sqrt(d_k)) * V\n\`\`\`\n\n其中 \`d_k\` 是键向量的维度。` },
     { id:2, title:'Transformer架构详解', date:'2025-05-07', tags:['架构'], content:`## Transformer架构详解\n\n2017年Google在论文《Attention Is All You Need》中提出，完全基于注意力机制。\n\n### 核心组件\n\n1. **自注意力层**：捕捉序列内部任意位置间的依赖关系\n2. **多头注意力**：并行多个注意力头，关注不同子空间\n3. **位置编码**：为无序的注意力提供位置信息\n4. **前馈网络**：对每个位置进行非线性变换\n\n### 编码器-解码器结构\n\n\`\`\`python\nclass Transformer(nn.Module):\n    def __init__(self, d_model=512, nhead=8):\n        super().__init__()\n        self.encoder = Encoder(d_model, nhead)\n        self.decoder = Decoder(d_model, nhead)\n    \n    def forward(self, src, tgt):\n        memory = self.encoder(src)\n        output = self.decoder(tgt, memory)\n        return output\n\`\`\`\n\n> 并行计算能力强，训练效率远高于RNN。` },
     { id:3, title:'注意力机制深入', date:'2025-05-06', tags:['架构'], content:`## 注意力机制深入\n\n核心公式：\n\n\`\`\`\nAttention(Q, K, V) = softmax(QK^T / sqrt(d_k)) * V\n\`\`\`\n\n### 三种向量\n\n- **Q（Query）**：查询向量，表示当前位置需要什么信息\n- **K（Key）**：键向量，表示每个位置能提供什么信息\n- **V（Value）**：值向量，表示每个位置的实际内容\n\n### 计算步骤\n\n1. 计算Q与K的点积，得到注意力分数\n2. 除以 \`sqrt(d_k)\` 进行缩放\n3. 通过softmax归一化为概率分布\n4. 用概率分布对V进行加权求和\n\n### 变体\n\n| 类型 | 特点 |\n|------|------|\n| 自注意力 | Q=K=V来自同一输入 |\n| 交叉注意力 | Q来自解码器，K=V来自编码器 |\n| 多头注意力 | 多组QKV并行计算 |\n| 稀疏注意力 | 只关注部分位置，降低复杂度 |` },
@@ -425,7 +542,18 @@
   /* ===== 持久化 ===== */
   function loadNotes() {
     const raw = localStorage.getItem(STORAGE_KEY);
-    notes = raw ? JSON.parse(raw) : defaultNotes.map(n => ({...n}));
+    if (raw) {
+      notes = JSON.parse(raw);
+      // 版本新增的默认笔记合并进已有数据：每条只投递一次，用户删除后不会被重新加回
+      let seeded = null;
+      try { seeded = JSON.parse(localStorage.getItem(SEED_KEY) || 'null'); } catch(e) {}
+      if (!Array.isArray(seeded)) seeded = [1,2,3,4,5,6,7,8]; // 旧版已内置的默认笔记
+      const fresh = defaultNotes.filter(n => !seeded.includes(n.id) && !notes.some(x => x.id === n.id));
+      if (fresh.length) notes = [...fresh.map(n => ({...n})), ...notes];
+    } else {
+      notes = defaultNotes.map(n => ({...n}));
+    }
+    localStorage.setItem(SEED_KEY, JSON.stringify(defaultNotes.map(n => n.id)));
     saveNotes();
   }
   function saveNotes() { localStorage.setItem(STORAGE_KEY, JSON.stringify(notes)); }
