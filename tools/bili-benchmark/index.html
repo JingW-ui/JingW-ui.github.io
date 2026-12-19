@@ -15,7 +15,7 @@
 </button>
 
 <!-- 登录徽章 -->
-<button class="login-float" id="loginBadge" onclick="onBadgeClick()" title="未登录 · 点击扫码登录">未登录</button>
+<button class="login-float" id="loginBadge" onclick="onBadgeClick()" title="未登录 · 点击扫码登录" aria-label="未登录，点击扫码登录"><svg class="lf-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg></button>
 <div class="user-pop" id="userPop" style="display:none">
   <img class="up-avatar" id="upAvatar" referrerpolicy="no-referrer" alt="">
   <div class="up-name" id="upName"></div>
@@ -33,11 +33,36 @@
     <input id="upInput" type="text" placeholder="粘贴 UP 主主页链接、UID，或任意 B 站视频链接" autocomplete="off" spellcheck="false">
     <button class="btn" id="queryBtn">解析</button>
   </div>
-  <div class="hint-line" id="hintLine">支持 space.bilibili.com 主页链接、UID、b23.tv 短链、B 站视频链接 · 需扫码登录（凭证仅存本浏览器）</div>
+  <div class="hint-line" id="hintLine">粘贴 space.bilibili.com 主页链接、UID、b23.tv 短链或 B 站视频链接直接解析，也可以点下方推荐的头部 UP 主 · 需扫码登录（凭证仅存本浏览器）</div>
 
   <div class="status-box" id="statusBox" style="display:none"></div>
 
+  <!-- 首屏推荐：未输入时直接展示头部 UP 主 -->
+  <section class="card featured-card" id="featuredCard" style="display:none">
+    <div class="sec-head">
+      <h2>头部 UP 主</h2><span class="count" id="featCount"></span>
+      <span class="sub-tag">点一下直接解析</span>
+    </div>
+    <p class="sec-desc">不知道从谁看起？挑一位头部 UP 主，直接看它的合集、爆款、字幕风格与开场白。</p>
+    <div class="feat-recent" id="featRecent" style="display:none"></div>
+    <div class="feat-tabs" id="featTabs"></div>
+    <div class="feat-grid" id="featGrid"></div>
+    <div class="feat-foot" id="featFoot"></div>
+  </section>
+
+  <!-- 解析中占位 -->
+  <div class="loading-box" id="loadingBox" style="display:none">
+    <img class="lb-avatar" id="lbAvatar" referrerpolicy="no-referrer" alt="">
+    <div class="lb-body">
+      <div class="lb-title" id="lbTitle">正在解析…</div>
+      <div class="lb-text" id="lbText">正在获取 UP 主资料…</div>
+    </div>
+  </div>
+
   <main id="result" style="display:none">
+    <div class="result-bar">
+      <button type="button" class="btn ghost sm" id="backFeatBtn">← 换一个 UP 主</button>
+    </div>
     <!-- 账号概览 -->
     <section class="card profile-card" id="profileCard"></section>
 
@@ -126,6 +151,7 @@
 
 <script src="vendor/qrcode.min.js"></script>
 <script src="vendor/md5.min.js"></script>
+<script src="featured.js"></script>
 <script src="benchmark.js"></script>
 </body>
 </html>

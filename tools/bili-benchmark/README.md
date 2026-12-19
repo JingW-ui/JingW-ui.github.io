@@ -10,6 +10,7 @@
 
 | 模块 | 说明 |
 |---|---|
+| 首屏推荐 | 未输入链接时直接展示 12 位头部 UP 主（头像、分区、粉丝数、推荐理由），可按分区筛选，点卡片直接开始解析；记录最近看过（最多 6 个）；地址栏同步 `?mid=` 可分享、可后退 |
 | 账号概览 | 头像/昵称/签名/认证/等级，粉丝数、投稿总数、近期均播放、播放中位数、爆款条数（≥ 中位 2 倍）、互动率（(弹幕+评论)/播放）、更新频率 |
 | 合集与系列 | 封面卡片墙（合集+系列），点开查看合集内每条视频（封面/播放/弹幕/时长/日期），可一键「用该合集做字幕分析」 |
 | 近期投稿 | 最近最多 60 条投稿，可按发布/播放/弹幕/评论排序，自动标记爆款 |
@@ -57,6 +58,7 @@ tools/bili-benchmark/
 ├── index.html          页面结构
 ├── benchmark.css       白底黑字 + B 站粉主题样式
 ├── benchmark.js        数据请求 / WBI 签名 / 扫码登录 / 分析引擎 / 数据包
+├── featured.js         头部 UP 主推荐快照（离线生成的头像/昵称/粉丝数/推荐语）
 ├── favicon.svg         B 站粉色图标
 ├── vendor/
 │   ├── md5.min.js      WBI 签名（blueimp-md5，MIT）
@@ -69,3 +71,7 @@ tools/bili-benchmark/
 - `SESSDATA` 只存本浏览器 `localStorage`（key `bili-bench-login-v1`），点击右上角头像可退出清除。
 - 字幕正文只在前端内存里做统计，本地缓存只存统计结果（字数分布、语速、开场 3 句等），不上传任何服务器。
 - 中继地址与 `tools/bili-subtitle` 共用；中继跨域白名单仅 `https://jingw-ui.github.io`、`https://jingweb.me` 与本机 localhost。
+
+## 头部 UP 主推荐快照
+
+`featured.js` 由离线脚本用匿名接口（`x/web-interface/search/type` 核验 UID → `x/space/wbi/acc/info` + `x/relation/stat` 取昵称/头像/粉丝数）一次性生成，页面首屏零请求渲染。点击卡片后由 `loadUp` 拉取实时数据，列表上的粉丝数标注为快照时间。

@@ -13,6 +13,7 @@ const WORKER_BASE = 'https://bili-subtitle-ovpdktbmmq.cn-hangzhou.fcapp.run';
 const LS_LOGIN = 'bili-bench-login-v1';
 const LS_WBI = 'bili-bench-wbi-v1';
 const LS_CACHE = 'bili-bench-stats-cache-v1';
+const LS_RECENT = 'bili-bench-recent-v1';
 const WBI_TTL = 6 * 3600 * 1000;
 
 // 批量抓字幕的节奏（基于真实风控实验：约 1 条/秒可持续，约 2 条/秒 13 条后触发 412）
@@ -51,6 +52,8 @@ const state = {
     progress: { done: 0, total: 0, stage: '' },
   },
   pendingQuery: false,
+  featTag: '全部',
+  loadingName: '',
   cache: {},
 };
 
@@ -226,26 +229,46 @@ function onBadgeClick() {
   else openLogin();
 }
 
+const ICON_USER = '<svg class="lf-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>';
+
+function initialChar(name) {
+  const t = String(name || '').trim();
+  return t ? t.slice(0, 1).toUpperCase() : 'U';
+}
+
 function renderBadge() {
   const b = $('loginBadge');
+  if (!b) return;
   if (state.login && state.login.sessdata) {
     b.classList.add('ok');
-    b.title = state.login.uname ? '已登录：' + state.login.uname : '已登录';
+    const uname = state.login.uname || 'B 站用户';
+    b.title = '已登录：' + uname + '（点击查看账号）';
+    b.setAttribute('aria-label', '已登录：' + uname);
+    b.innerHTML = '';
     if (state.login.face) {
       const img = document.createElement('img');
-      img.src = state.login.face;
-      img.alt = '';
+      img.src = picUrl(state.login.face);
+      img.alt = uname;
       img.referrerPolicy = 'no-referrer';
-      img.onerror = function () { img.remove(); b.textContent = (state.login.uname || '已登录').slice(0, 2); };
-      b.innerHTML = '';
+      img.onerror = function () {
+        b.innerHTML = '';
+        const sp = document.createElement('span');
+        sp.className = 'lf-initial';
+        sp.textContent = initialChar(uname);
+        b.appendChild(sp);
+      };
       b.appendChild(img);
     } else {
-      b.textContent = (state.login.uname || '已登录').slice(0, 2);
+      const sp = document.createElement('span');
+      sp.className = 'lf-initial';
+      sp.textContent = initialChar(uname);
+      b.appendChild(sp);
     }
   } else {
     b.classList.remove('ok');
     b.title = '未登录 · 点击扫码登录';
-    b.textContent = '未登录';
+    b.setAttribute('aria-label', '未登录，点击扫码登录');
+    b.innerHTML = ICON_USER;
   }
 }
 
@@ -254,7 +277,7 @@ function toggleUserPop() {
   if (pop.style.display !== 'none') { pop.style.display = 'none'; return; }
   const av = $('upAvatar');
   av.removeAttribute('src');
-  if (state.login.face) { av.src = state.login.face; av.style.display = ''; } else { av.style.display = 'none'; }
+  if (state.login.face) { av.src = picUrl(state.login.face); av.style.display = ''; } else { av.style.display = 'none'; }
   $('upName').textContent = state.login.uname || 'B 站用户';
   $('upUid').textContent = 'UID ' + (state.login.dede || '—');
   pop.style.display = '';
@@ -347,6 +370,12 @@ function stopPoll() {
 function closeLogin() {
   stopPoll();
   $('loginMask').style.display = 'none';
+  if (!state.login && state.pendingQuery) {
+    state.pendingQuery = false;
+    hideLoading();
+    setFeaturedVisible(true);
+    setStatus('登录后才能解析 UP 主，登录成功后会自动开始', false);
+  }
 }
 
 function maskClick(e) { if (e.target === e.currentTarget) closeLogin(); }
@@ -453,10 +482,40 @@ async function resolveMid(raw) {
 
 function setStatus(text, spinning, isErr) {
   const box = $('statusBox');
+  const lb = $('loadingBox');
   if (!text) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  if (!isErr && lb && lb.dataset.active === '1') {
+    const lt = $('lbText');
+    if (lt) lt.textContent = text;
+    box.style.display = 'none'; box.innerHTML = '';
+    return;
+  }
   box.style.display = '';
   box.className = 'status-box' + (isErr ? ' err' : '');
   box.innerHTML = (spinning ? '<span class="spinner"></span>' : '') + esc(text);
+}
+
+/* ================= 加载占位 ================= */
+
+function showLoading(face, name) {
+  const box = $('loadingBox');
+  if (!box) return;
+  const av = $('lbAvatar');
+  if (av) {
+    if (face) { av.src = picUrl(face); av.style.display = ''; }
+    else { av.removeAttribute('src'); av.style.display = 'none'; }
+  }
+  $('lbTitle').textContent = name ? ('正在解析：' + name) : '正在解析…';
+  $('lbText').textContent = '正在获取 UP 主资料…';
+  box.style.display = '';
+  box.dataset.active = '1';
+}
+
+function hideLoading() {
+  const box = $('loadingBox');
+  if (!box) return;
+  box.style.display = 'none';
+  box.dataset.active = '';
 }
 
 function resetForNewUp() {
@@ -513,6 +572,10 @@ async function loadUp(mid) {
     official: (d.official && d.official.title) ? d.official.title : '',
     fans: fans,
   };
+  if ($('loadingBox').dataset.active === '1') {
+    $('lbTitle').textContent = '正在解析：' + state.profile.name;
+    if (state.profile.face) { const av = $('lbAvatar'); av.src = state.profile.face; av.style.display = ''; }
+  }
 
   // 2) 近期投稿（最多 2 页 = 60 条）
   setStatus('正在获取近期投稿…', true);
@@ -574,7 +637,11 @@ async function loadUp(mid) {
   renderSubState();
   renderPack();
   setStatus('', false);
+  hideLoading();
+  state.loadingName = '';
   $('result').style.display = '';
+  pushRecent(state.profile);
+  updateUrlMid(mid, true);
   try { $('result').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { /* 忽略 */ }
 }
 
@@ -1268,12 +1335,159 @@ function downloadPack() {
   toast('已下载 Markdown 数据包');
 }
 
+/* ================= 头部 UP 主推荐 ================= */
+
+function featuredData() {
+  const f = window.BILI_BENCH_FEATURED;
+  if (!f || !Array.isArray(f.ups)) return { snapshot: '', ups: [] };
+  return f;
+}
+
+function setFeaturedVisible(v) {
+  const card = $('featuredCard');
+  if (!card) return;
+  if (v) {
+    card.style.display = '';
+    if (!($('featGrid') && $('featGrid').children.length)) renderFeatured();
+  } else {
+    card.style.display = 'none';
+  }
+}
+
+function loadRecent() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(LS_RECENT) || '[]');
+    return Array.isArray(arr) ? arr.filter(function (x) { return x && x.mid; }).slice(0, 6) : [];
+  } catch (e) { return []; }
+}
+
+function pushRecent(profile) {
+  if (!profile || !profile.mid) return;
+  let arr = loadRecent().filter(function (x) { return String(x.mid) !== String(profile.mid); });
+  arr.unshift({ mid: String(profile.mid), name: profile.name || ('UID ' + profile.mid), face: profile.face || '' });
+  arr = arr.slice(0, 6);
+  try { localStorage.setItem(LS_RECENT, JSON.stringify(arr)); } catch (e) { /* 忽略 */ }
+  renderRecent();
+}
+
+function renderRecent() {
+  const box = $('featRecent');
+  if (!box) return;
+  const arr = loadRecent();
+  if (!arr.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  let h = '<span class="fr-label">最近看过</span>';
+  arr.forEach(function (it) {
+    const face = picUrl(it.face || '');
+    h += '<button type="button" class="fr-chip" data-mid="' + esc(it.mid) + '" data-name="' + esc(it.name) + '" data-face="' + esc(face) + '">'
+      + (face ? '<img src="' + esc(face) + '" referrerpolicy="no-referrer" alt="" onerror="this.style.display=\'none\'">' : '')
+      + '<span>' + esc(it.name) + '</span></button>';
+  });
+  box.innerHTML = h;
+  box.style.display = '';
+  box.querySelectorAll('.fr-chip').forEach(function (c) {
+    c.addEventListener('click', function () {
+      pickFeatured(c.getAttribute('data-mid'), c.getAttribute('data-name'), c.getAttribute('data-face'));
+    });
+  });
+}
+
+function renderFeatured() {
+  const card = $('featuredCard');
+  const grid = $('featGrid');
+  const tabsEl = $('featTabs');
+  if (!card || !grid || !tabsEl) return;
+  const data = featuredData();
+  const ups = data.ups || [];
+  if (!ups.length) { card.style.display = 'none'; return; }
+  card.style.display = '';
+  const tags = ['全部'];
+  ups.forEach(function (u) { if (u.tag && tags.indexOf(u.tag) < 0) tags.push(u.tag); });
+  if (state.featTag !== '全部' && tags.indexOf(state.featTag) < 0) state.featTag = '全部';
+  tabsEl.innerHTML = tags.map(function (t) {
+    return '<button type="button" class="feat-tab' + (t === state.featTag ? ' active' : '') + '" data-tag="' + esc(t) + '">' + esc(t) + '</button>';
+  }).join('');
+  tabsEl.querySelectorAll('.feat-tab').forEach(function (b) {
+    b.addEventListener('click', function () { state.featTag = b.getAttribute('data-tag'); renderFeatured(); });
+  });
+  const list = ups.filter(function (u) { return state.featTag === '全部' || u.tag === state.featTag; });
+  $('featCount').textContent = list.length + ' 位';
+  grid.innerHTML = list.map(function (u) {
+    const face = picUrl(u.face || '');
+    const initial = esc(initialChar(u.name));
+    return '<button type="button" class="feat-item" data-mid="' + esc(u.mid) + '" data-name="' + esc(u.name) + '" data-face="' + esc(face) + '">'
+      + '<span class="feat-av"><img src="' + esc(face) + '" referrerpolicy="no-referrer" loading="lazy" alt="' + esc(u.name) + '" onerror="this.style.display=\'none\';var f=this.nextElementSibling;if(f)f.style.display=\'flex\'"><span class="fa-fallback" style="display:none">' + initial + '</span></span>'
+      + '<span class="feat-info">'
+      + '<span class="feat-name-row"><span class="feat-name">' + esc(u.name) + '</span></span>'
+      + '<span class="feat-meta"><span class="feat-tag">' + esc(u.tag) + '</span><span>粉丝 ' + fmtNum(u.fans) + '</span></span>'
+      + '<span class="feat-reason">' + esc(u.reason) + '</span>'
+      + '</span></button>';
+  }).join('');
+  grid.querySelectorAll('.feat-item').forEach(function (c) {
+    c.addEventListener('click', function () {
+      pickFeatured(c.getAttribute('data-mid'), c.getAttribute('data-name'), c.getAttribute('data-face'));
+    });
+  });
+  $('featFoot').textContent = '数据快照：' + (data.snapshot || '—') + ' · 头像与粉丝数为离线快照，点进去后显示实时数据';
+  renderRecent();
+}
+
+function pickFeatured(mid, name, face) {
+  if (state.sub.running) { toast('正在分析字幕，请稍候…'); return; }
+  mid = String(mid || '').trim();
+  if (!/^\d+$/.test(mid)) return;
+  $('upInput').value = 'https://space.bilibili.com/' + mid;
+  state.loadingName = name || '';
+  setStatus('', false);
+  setFeaturedVisible(false);
+  showLoading(face, name || ('UID ' + mid));
+  if (!state.login) {
+    $('lbText').textContent = '扫码登录后将自动开始解析';
+    state.pendingQuery = true;
+    openLogin('解析 UP 主需要先登录 B 站：投稿列表与字幕都需要登录态，凭证只保存在本浏览器');
+    return;
+  }
+  startQuery();
+}
+
+function showLanding() {
+  hideLoading();
+  setStatus('', false);
+  updateUrlMid(null, true);
+  $('result').style.display = 'none';
+  state.loadingName = '';
+  const inp = $('upInput');
+  if (inp) inp.value = '';
+  setFeaturedVisible(true);
+  renderFeatured();
+  try { $('featuredCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { /* 忽略 */ }
+}
+
+function getUrlMid() {
+  try { return new URL(location.href).searchParams.get('mid') || ''; } catch (e) { return ''; }
+}
+
+function updateUrlMid(mid, push) {
+  try {
+    const u = new URL(location.href);
+    const cur = u.searchParams.get('mid') || '';
+    const next = mid ? String(mid) : '';
+    if (cur === next) return;
+    if (next) u.searchParams.set('mid', next); else u.searchParams.delete('mid');
+    const url = u.pathname + (u.search || '') + (u.hash || '');
+    if (push) history.pushState({ mid: next }, '', url); else history.replaceState({ mid: next }, '', url);
+  } catch (e) { /* 忽略 */ }
+}
+
 /* ================= 入口 ================= */
 
 async function startQuery() {
   if (state.sub.running) { toast('正在分析字幕，请稍候…'); return; }
   const raw = $('upInput').value.trim();
-  if (!raw) { toast('请输入 UP 主主页链接或 UID'); return; }
+  if (!raw) {
+    // 空输入：回到头部 UP 主推荐
+    showLanding();
+    return;
+  }
   if (!state.login) {
     state.pendingQuery = true;
     openLogin('解析 UP 主需要先登录 B 站：投稿列表与字幕都需要登录态，凭证只保存在本浏览器');
@@ -1282,12 +1496,22 @@ async function startQuery() {
   const btn = $('queryBtn');
   btn.disabled = true;
   $('result').style.display = 'none';
+  setFeaturedVisible(false);
+  const lb = $('loadingBox');
+  if (!lb || lb.dataset.active !== '1') {
+    hideLoading();
+    if (lb) showLoading('', state.loadingName || '');
+  }
   try {
     setStatus('正在识别输入…', true);
     const mid = await resolveMid(raw);
     if (!mid) throw new Error('没识别到 UP 主：请粘贴 space.bilibili.com 的主页链接、UP 主 UID，或任意 B 站视频链接');
+    if (!state.loadingName) state.loadingName = '';
     await loadUp(mid);
   } catch (e) {
+    hideLoading();
+    state.loadingName = '';
+    setFeaturedVisible(true);
     setStatus((e && e.message) || String(e), false, true);
   } finally {
     btn.disabled = false;
@@ -1304,6 +1528,22 @@ function scrollToTop() { window.scrollTo({ top: 0, behavior: 'smooth' }); }
 function bindEvents() {
   $('upInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') startQuery(); });
   $('queryBtn').addEventListener('click', startQuery);
+  $('backFeatBtn').addEventListener('click', function () {
+    if (state.sub.running) { toast('正在分析字幕，请稍候…'); return; }
+    showLanding();
+  });
+  window.addEventListener('popstate', function () {
+    if (state.sub.running) return;
+    const mid = getUrlMid();
+    if (mid && String(mid) !== String(state.mid || '')) {
+      $('upInput').value = 'https://space.bilibili.com/' + mid;
+      startQuery();
+    } else if (!mid) {
+      hideLoading(); setStatus('', false); $('result').style.display = 'none';
+      const inp = $('upInput'); if (inp) inp.value = '';
+      setFeaturedVisible(true);
+    }
+  });
   $('subStartBtn').addEventListener('click', runSubAnalysis);
   $('copyPackBtn').addEventListener('click', copyPack);
   $('downloadPackBtn').addEventListener('click', downloadPack);
@@ -1319,8 +1559,15 @@ function init() {
   loadCache();
   bindEvents();
   renderBadge();
-  restoreLogin();
+  renderFeatured();
   resetScopeSelect();
+  restoreLogin().then(function () {
+    const mid = getUrlMid();
+    if (mid && /^\d+$/.test(mid)) {
+      $('upInput').value = 'https://space.bilibili.com/' + mid;
+      startQuery();
+    }
+  });
 }
 
 document.addEventListener('DOMContentLoaded', init);
