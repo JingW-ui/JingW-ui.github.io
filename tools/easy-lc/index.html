@@ -193,6 +193,14 @@ body {
 .ans-copy:hover { color: var(--green); border-color: var(--green-border); background: var(--green-dim); }
 .ans-code pre { margin: 0; padding: 12px 14px; overflow-x: auto; font-size: 12.5px; line-height: 1.65; color: var(--text); }
 .ans-code pre code { font-family: 'Courier New', monospace; white-space: pre; background: none; border: none; padding: 0; font-size: 12.5px; }
+/* —— Python 代码高亮（GitHub 浅色系配色）—— */
+.code-kw { color: #cf222e; }
+.code-str { color: #0a3069; }
+.code-com { color: #6e7781; font-style: italic; }
+.code-num { color: #0550ae; }
+.code-fn { color: #8250df; }
+.code-cls { color: #953800; }
+.code-bi { color: #0969da; }
 .ans-fu { font-size: 13px; color: var(--text-2); line-height: 1.75; }
 .ans-fu li { margin-bottom: 6px; }
 .ans-fu b { color: var(--text); font-weight: 600; }
@@ -340,6 +348,36 @@ body {
         return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
             return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
         });
+    }
+
+    /* —— Python 语法高亮：轻量词法扫描，不依赖外部库 —— */
+    var PY_KW = { 'False': 1, 'None': 1, 'True': 1, 'and': 1, 'as': 1, 'assert': 1, 'async': 1, 'await': 1, 'break': 1, 'class': 1, 'continue': 1, 'def': 1, 'del': 1, 'elif': 1, 'else': 1, 'except': 1, 'finally': 1, 'for': 1, 'from': 1, 'global': 1, 'if': 1, 'import': 1, 'in': 1, 'is': 1, 'lambda': 1, 'nonlocal': 1, 'not': 1, 'or': 1, 'pass': 1, 'raise': 1, 'return': 1, 'try': 1, 'while': 1, 'with': 1, 'yield': 1 };
+    var PY_BI = { 'List': 1, 'Optional': 1, 'Dict': 1, 'Set': 1, 'Tuple': 1, 'Any': 1, 'deque': 1, 'Counter': 1, 'defaultdict': 1, 'int': 1, 'str': 1, 'float': 1, 'bool': 1, 'len': 1, 'range': 1, 'enumerate': 1, 'zip': 1, 'min': 1, 'max': 1, 'sum': 1, 'sorted': 1, 'set': 1, 'list': 1, 'dict': 1, 'tuple': 1, 'abs': 1, 'ord': 1, 'divmod': 1, 'print': 1, 'isinstance': 1, 'super': 1 };
+    var PY_TOKEN = /(#[^\n]*)|([rRbBuUfF]{0,2}(?:"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'))|(\b\d+(?:\.\d+)?\b)|([A-Za-z_][A-Za-z0-9_]*)|([\s\S])/g;
+    function highlightPy(code) {
+        var src = String(code == null ? '' : code);
+        var out = '', m, prevKw = '';
+        PY_TOKEN.lastIndex = 0;
+        while ((m = PY_TOKEN.exec(src))) {
+            if (m[1]) { out += '<span class="code-com">' + esc(m[1]) + '</span>'; prevKw = ''; }
+            else if (m[2]) { out += '<span class="code-str">' + esc(m[2]) + '</span>'; prevKw = ''; }
+            else if (m[3]) { out += '<span class="code-num">' + esc(m[3]) + '</span>'; prevKw = ''; }
+            else if (m[4]) {
+                var w = m[4], cls = '';
+                if (PY_KW[w]) cls = 'kw';
+                else if (prevKw === 'def') cls = 'fn';
+                else if (prevKw === 'class') cls = 'cls';
+                else if (PY_BI[w]) cls = 'bi';
+                else if (/^\s*\(/.test(src.slice(PY_TOKEN.lastIndex))) cls = 'fn';
+                else if (/^[A-Z]/.test(w)) cls = 'cls';
+                out += cls ? '<span class="code-' + cls + '">' + esc(w) + '</span>' : esc(w);
+                prevKw = (w === 'def' || w === 'class') ? w : '';
+            } else {
+                out += esc(m[5]);
+                if (m[5].trim()) prevKw = '';
+            }
+        }
+        return out;
     }
 
     var done = {};
@@ -493,7 +531,7 @@ body {
         if (rec.code) {
             h += '<div class="ans-sec"><div class="ans-h">最优解（面试官期望的写法）</div>'
                 + '<div class="ans-code"><div class="ans-code-bar"><span>Python 3</span><button class="ans-copy" data-copy="main" type="button">复制代码</button></div>'
-                + '<pre><code>' + esc(rec.code) + '</code></pre></div></div>';
+                + '<pre><code>' + highlightPy(rec.code) + '</code></pre></div></div>';
         }
         if (rec.alts && rec.alts.length) {
             for (var a = 0; a < rec.alts.length; a++) {
@@ -508,14 +546,14 @@ body {
                     h += '</div>';
                 }
                 h += '<div class="ans-code"><div class="ans-code-bar"><span>Python 3 · 其他解法</span><button class="ans-copy" data-copy="alt-' + a + '" type="button">复制代码</button></div>'
-                    + '<pre><code>' + esc(alt.code) + '</code></pre></div></div></details>';
+                    + '<pre><code>' + highlightPy(alt.code) + '</code></pre></div></div></details>';
             }
         }
         if (rec.pythonic && rec.pythonic.code) {
             h += '<details class="ans-py"><summary>Python 快捷写法（内置函数 / 一行流）</summary><div class="ans-py-body">'
                 + (rec.pythonic.note ? '<div class="ans-py-note">' + esc(rec.pythonic.note) + '</div>' : '')
                 + '<div class="ans-code"><div class="ans-code-bar"><span>Python 3 · 捷径</span><button class="ans-copy" data-copy="py" type="button">复制代码</button></div>'
-                + '<pre><code>' + esc(rec.pythonic.code) + '</code></pre></div></div></details>';
+                + '<pre><code>' + highlightPy(rec.pythonic.code) + '</code></pre></div></div></details>';
         }
         if (rec.followups && rec.followups.length) {
             h += '<div class="ans-sec"><div class="ans-h">面试追问</div><ul class="ans-fu">';
