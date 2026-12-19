@@ -47,7 +47,10 @@
     <div class="feat-recent" id="featRecent" style="display:none"></div>
     <div class="feat-tabs" id="featTabs"></div>
     <div class="feat-grid" id="featGrid"></div>
-    <div class="feat-foot" id="featFoot"></div>
+    <div class="feat-foot-row">
+      <div class="feat-foot" id="featFoot"></div>
+      <button type="button" class="btn ghost sm" id="featMoreBtn" style="display:none"></button>
+    </div>
   </section>
 
   <!-- 解析中占位 -->
@@ -62,9 +65,19 @@
   <main id="result" style="display:none">
     <div class="result-bar">
       <button type="button" class="btn ghost sm" id="backFeatBtn">← 换一个 UP 主</button>
+      <button type="button" class="btn ghost sm" id="refreshUpBtn">↻ 刷新数据</button>
     </div>
     <!-- 账号概览 -->
     <section class="card profile-card" id="profileCard"></section>
+
+    <!-- 近 30 天创作画像 -->
+    <section class="card" id="monthCard">
+      <div class="sec-head">
+        <h2>近 30 天创作画像</h2><span class="sub-tag">滚动 30 天</span><span class="count" id="monthCount"></span>
+      </div>
+      <p class="sec-desc">看更新节奏、发布时段和时长结构：近 30 天投了多少条、多久更一次、每条多长、哪个时长档播放更稳，以及和前 30 天相比的变化。</p>
+      <div id="monthBody"></div>
+    </section>
 
     <!-- 合集与系列 -->
     <section class="card" id="collectionsCard">
@@ -86,10 +99,16 @@
             <option value="play">播放最多</option>
             <option value="danmaku">弹幕最多</option>
             <option value="comment">评论最多</option>
+            <option value="duration">时长最长</option>
+            <option value="interact">互动率最高</option>
           </select>
         </div>
       </div>
-      <p class="sec-desc">播放量达到本批中位数 2 倍及以上的视频会被标为「爆款」，方便快速找可复制的选题与标题。</p>
+      <p class="sec-desc">默认只看近 30 天，可切换近 60 天或全部已拉取；播放量达到当前范围中位数 2 倍及以上的视频会被标为「爆款」，按时长排序还能核对每条视频落在哪个时长档。</p>
+      <div class="video-filter-row">
+        <div class="video-filters" id="videoFilters"></div>
+        <input class="vsearch" id="videoSearch" type="search" placeholder="搜索标题或 BV 号…" autocomplete="off">
+      </div>
       <div class="video-table-wrap" id="videoTableWrap"></div>
     </section>
 

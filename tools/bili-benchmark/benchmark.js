@@ -22,6 +22,21 @@ const SUB_PACE_JITTER = 350;     // 随机抖动上限
 const MAX_SUB_VIDEOS = 50;       // 单次字幕分析最多条数
 const CACHE_MAX = 400;           // 本地统计缓存条数上限
 
+// 投稿取样：按 pubdate 连续翻页，覆盖近 60 天（用于近 30 天画像 + 前 30 天环比）
+const FETCH_PAGE_SIZE = 30;
+const FETCH_MAX_PAGES = 12;      // 最多 12 页 / 360 条
+const FETCH_WINDOW_DAYS = 60;
+const FETCH_PACE_MS = 420;       // 翻页间隔，降低 -352 风控概率
+const FETCH_PACE_JITTER = 180;
+
+// UP 主解析结果本地缓存（30 分钟内重复打开不重复请求；可点「刷新数据」强制更新）
+const LS_UP_CACHE = 'bili-bench-up-cache-v1';
+const UP_CACHE_TTL = 30 * 60 * 1000;
+const UP_CACHE_MAX = 4;
+
+// 首屏推荐：默认展示 24 位，可展开全部 36 位
+const FEAT_PREVIEW = 24;
+
 // WBI 接口风控参数（与 bili-subtitle 相同思路：空间类接口需要这些浏览器指纹参数）
 const DM_PARAMS = {
   dm_img_list: '[]',
@@ -36,9 +51,13 @@ const state = {
   login: null,          // { sessdata, dede, uname, face, exp }
   mid: 0,
   profile: null,        // { mid, name, face, sign, level, official, fans }
-  profileStats: null,   // { avgPlay, medianPlay, maxPlay, hitCount, interactRate, perMonth, basisN, spanDays }
-  videos: [],           // 最近投稿（最多 60 条）: { bvid, title, pic, created, length, play, danmaku, comment }
+  profileStats: null,   // 近 30 天口径的账号概览
+  monthStats: null,     // 近 30 天完整画像（时长分布、节奏、日历、热力、标题词等）
+  videos: [],           // 已拉取投稿（最多 360 条）: { bvid, title, pic, created, length, play, danmaku, comment }
   videoTotal: 0,
+  fetchMeta: null,      // { pages, fetched, total, truncated, exhausted, oldestCreated, prevComplete, coveredDays }
+  videoWindow: '30',    // 投稿表范围：30 / 60 / all
+  videoQuery: '',
   collections: [],      // { key, type:'season'|'series', id, name, cover, total, updated }
   activeCollKey: '',
   collDetailCache: {},  // key -> items
@@ -53,6 +72,7 @@ const state = {
   },
   pendingQuery: false,
   featTag: '全部',
+  featExpanded: false,
   loadingName: '',
   cache: {},
 };
@@ -93,18 +113,40 @@ function fmtDate(ts) {
 }
 
 function fmtSec(sec) {
-  sec = Math.max(0, Number(sec) || 0);
-  const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+  sec = Math.max(0, Math.round(Number(sec) || 0));
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  if (h > 0) return h + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
   return m + ':' + String(s).padStart(2, '0');
 }
 
-function fmtDurText(str) {
-  // vlist 的 length 形如 "13:18" / "1:02:03"
-  if (typeof str === 'number') return fmtSec(str);
-  const parts = String(str || '0').split(':').map(Number);
+function parseDurSec(val) {
+  if (typeof val === 'number') return Math.max(0, Math.round(val));
+  const str = String(val == null ? '' : val).trim();
+  if (!str) return 0;
+  if (/^\d+(\.\d+)?$/.test(str)) return Math.round(Number(str));
+  const parts = str.split(':').map(Number);
+  if (!parts.length || parts.some(function (x) { return !isFinite(x); })) return 0;
   let sec = 0;
-  for (let i = 0; i < parts.length; i++) sec = sec * 60 + (parts[i] || 0);
-  return sec;
+  for (let i = 0; i < parts.length; i++) sec = sec * 60 + parts[i];
+  return Math.max(0, Math.round(sec));
+}
+
+function fmtDuration(sec) {
+  sec = Math.max(0, Math.round(Number(sec) || 0));
+  if (sec >= 3600) {
+    const h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60);
+    return h + ' 小时' + (m ? ' ' + m + ' 分' : '');
+  }
+  const m = Math.floor(sec / 60), s = Math.round(sec % 60);
+  if (m >= 1) return m + ' 分' + (s ? ' ' + s + ' 秒' : '');
+  return sec + ' 秒';
+}
+
+function fmtDays(days) {
+  if (days == null || !isFinite(days)) return '—';
+  if (days < 1) return Math.max(1, Math.round(days * 24)) + ' 小时';
+  if (days < 10) return days.toFixed(1) + ' 天';
+  return Math.round(days) + ' 天';
 }
 
 function toast(msg) {
@@ -449,6 +491,39 @@ function persistCache() {
   try { localStorage.setItem(LS_CACHE, JSON.stringify(state.cache)); } catch (e) { /* 容量不足则忽略 */ }
 }
 
+function loadUpCacheAll() {
+  try {
+    const o = JSON.parse(localStorage.getItem(LS_UP_CACHE) || '{}');
+    return o && typeof o === 'object' ? o : {};
+  } catch (e) { return {}; }
+}
+
+function getUpCache(mid) {
+  const hit = loadUpCacheAll()[String(mid)];
+  if (hit && hit.ts && Date.now() - hit.ts < UP_CACHE_TTL && hit.data && Array.isArray(hit.data.videos)) return hit.data;
+  return null;
+}
+
+function saveUpCache(mid) {
+  try {
+    const all = loadUpCacheAll();
+    all[String(mid)] = {
+      ts: Date.now(),
+      data: {
+        profile: state.profile,
+        videos: state.videos,
+        videoTotal: state.videoTotal,
+        collections: state.collections,
+        fetchMeta: state.fetchMeta,
+      },
+    };
+    const keys = Object.keys(all).sort(function (a, b) { return (all[b].ts || 0) - (all[a].ts || 0); }).slice(0, UP_CACHE_MAX);
+    const kept = {};
+    keys.forEach(function (k) { kept[k] = all[k]; });
+    localStorage.setItem(LS_UP_CACHE, JSON.stringify(kept));
+  } catch (e) { /* 容量不足或隐私模式则忽略 */ }
+}
+
 /* ================= 输入解析 ================= */
 
 async function resolveMid(raw) {
@@ -519,8 +594,9 @@ function hideLoading() {
 }
 
 function resetForNewUp() {
-  state.mid = 0; state.profile = null; state.profileStats = null;
-  state.videos = []; state.videoTotal = 0;
+  state.mid = 0; state.profile = null; state.profileStats = null; state.monthStats = null;
+  state.videos = []; state.videoTotal = 0; state.fetchMeta = null;
+  state.videoWindow = '30'; state.videoQuery = ''; state.videoSort = 'new';
   state.collections = []; state.activeCollKey = ''; state.collDetailCache = {}; state.collDetail = null;
   state.scopeColl = null;
   state.sub.running = false; state.sub.analysis = null; state.sub.error = '';
@@ -530,6 +606,8 @@ function resetForNewUp() {
   $('subProgress').style.display = 'none';
   $('subError').style.display = 'none';
   $('collDetail').style.display = 'none';
+  if ($('videoSearch')) $('videoSearch').value = '';
+  if ($('videoSort')) $('videoSort').value = 'new';
   resetScopeSelect();
 }
 
@@ -539,17 +617,108 @@ function parseVlist(v) {
     title: v.title || '',
     pic: picUrl(v.pic || ''),
     created: v.created || 0,
-    length: fmtDurText(v.length),
+    length: parseDurSec(v.length),
     play: Number(v.play) || 0,
     danmaku: Number(v.video_review) || 0,
     comment: Number(v.comment) || 0,
-    desc: v.description || '',
   };
 }
 
-async function loadUp(mid) {
+async function fetchUpVideos(mid) {
+  const nowSec = Date.now() / 1000;
+  const cutoff60 = nowSec - FETCH_WINDOW_DAYS * 86400;
+  let all = [], pageNum = 1, pages = 0, total = 0, reachedEnd = false, oldestCreated = 0;
+
+  while (pageNum <= FETCH_MAX_PAGES) {
+    if (pageNum > 1) await sleep(FETCH_PACE_MS + Math.random() * FETCH_PACE_JITTER);
+    setStatus('正在获取投稿（第 ' + pageNum + ' 页' + (all.length ? '，已 ' + all.length + ' 条' : '') + '）…', true);
+    let j;
+    try {
+      j = await signedFetch('x/space/wbi/arc/search', Object.assign({
+        mid: mid, pn: pageNum, ps: FETCH_PAGE_SIZE, order: 'pubdate', platform: 'web', web_location: 1550101,
+      }, DM_PARAMS));
+    } catch (e) {
+      if (pageNum === 1) throw e;
+      break;
+    }
+    if (!j || j.code !== 0 || !j.data) {
+      if (pageNum === 1) {
+        throw new Error('获取投稿列表失败：' + ((j && j.message) || ('code ' + (j && j.code))) + '（可能是风控校验失败，请稍后重试或重新登录）');
+      }
+      break;
+    }
+    pages = pageNum;
+    const list = (j.data.list && j.data.list.vlist) || [];
+    if (pageNum === 1) total = (j.data.page && j.data.page.count) || list.length;
+    if (!list.length) { reachedEnd = true; break; }
+    all = all.concat(list.map(parseVlist));
+    const last = list[list.length - 1];
+    if (last && last.created) oldestCreated = oldestCreated ? Math.min(oldestCreated, last.created) : last.created;
+    if (list.length < FETCH_PAGE_SIZE) { reachedEnd = true; break; }
+    if (total && all.length >= total) { reachedEnd = true; break; }
+    if (last && last.created && last.created < cutoff60) break;
+    pageNum++;
+  }
+
+  const seen = {};
+  const merged = [];
+  all.forEach(function (v) {
+    if (!v.bvid || seen[v.bvid]) return;
+    seen[v.bvid] = 1;
+    merged.push(v);
+  });
+  merged.sort(function (a, b) { return (b.created || 0) - (a.created || 0); });
+  if (!merged.length) throw new Error('没有获取到任何投稿数据');
+  const oldest = merged[merged.length - 1].created || oldestCreated || 0;
+  const covered60 = reachedEnd || (oldest && oldest < cutoff60);
+  const fetchMeta = {
+    pages: pages || 1,
+    fetched: merged.length,
+    total: total || merged.length,
+    truncated: !covered60,
+    exhausted: reachedEnd,
+    oldestCreated: oldest,
+    prevComplete: !!covered60,
+    coveredDays: oldest ? Math.max(0, (nowSec - oldest) / 86400) : 0,
+  };
+  return { videos: merged, total: total || merged.length, fetchMeta: fetchMeta };
+}
+
+function finalizeUpRender() {
+  computeProfileStats();
+  renderProfile();
+  renderMonthCard();
+  renderCollections();
+  renderVideos();
+  renderScopeSelect();
+  renderSubState();
+  renderPack();
+  setStatus('', false);
+  hideLoading();
+  state.loadingName = '';
+  $('result').style.display = '';
+  pushRecent(state.profile);
+  updateUrlMid(state.mid, true);
+  try { $('result').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { /* 忽略 */ }
+}
+
+async function loadUp(mid, opts) {
+  opts = opts || {};
   resetForNewUp();
   state.mid = mid;
+
+  // 30 分钟内重复打开：先展示本地缓存，避免重复翻页；「刷新数据」可强制重拉
+  const cached = opts.force ? null : getUpCache(mid);
+  if (cached) {
+    state.profile = cached.profile;
+    state.videos = cached.videos || [];
+    state.videoTotal = cached.videoTotal || state.videos.length;
+    state.collections = cached.collections || [];
+    state.fetchMeta = cached.fetchMeta || null;
+    finalizeUpRender();
+    toast('已读取 30 分钟内的本地缓存，可点「刷新数据」获取最新');
+    return;
+  }
 
   // 1) 账号资料 + 粉丝数
   setStatus('正在获取 UP 主资料…', true);
@@ -577,24 +746,11 @@ async function loadUp(mid) {
     if (state.profile.face) { const av = $('lbAvatar'); av.src = state.profile.face; av.style.display = ''; }
   }
 
-  // 2) 近期投稿（最多 2 页 = 60 条）
-  setStatus('正在获取近期投稿…', true);
-  let page1 = await signedFetch('x/space/wbi/arc/search', Object.assign({ mid: mid, pn: 1, ps: 30, order: 'pubdate', platform: 'web', web_location: 1550101 }, DM_PARAMS));
-  if (!page1 || page1.code !== 0 || !page1.data) {
-    throw new Error('获取投稿列表失败：' + ((page1 && page1.message) || ('code ' + (page1 && page1.code))) + '（可能是风控校验失败，请稍后重试或重新登录）');
-  }
-  const list1 = (page1.data.list && page1.data.list.vlist) || [];
-  state.videoTotal = (page1.data.page && page1.data.page.count) || list1.length;
-  state.videos = list1.map(parseVlist);
-  if (state.videoTotal > 30 && list1.length === 30) {
-    await sleep(450);
-    try {
-      const page2 = await signedFetch('x/space/wbi/arc/search', Object.assign({ mid: mid, pn: 2, ps: 30, order: 'pubdate', platform: 'web', web_location: 1550101 }, DM_PARAMS));
-      if (page2 && page2.code === 0 && page2.data && page2.data.list && page2.data.list.vlist) {
-        state.videos = state.videos.concat(page2.data.list.vlist.map(parseVlist));
-      }
-    } catch (e) { /* 第二页失败就用第一页 */ }
-  }
+  // 2) 投稿：连续翻页，覆盖近 60 天或达到 12 页上限
+  const vres = await fetchUpVideos(mid);
+  state.videos = vres.videos;
+  state.videoTotal = vres.total;
+  state.fetchMeta = vres.fetchMeta;
 
   // 3) 合集与系列
   setStatus('正在获取合集与系列…', true);
@@ -628,21 +784,46 @@ async function loadUp(mid) {
     }
   } catch (e) { /* 合集失败不影响主流程 */ }
 
-  // 4) 渲染
-  computeProfileStats();
-  renderProfile();
-  renderCollections();
-  renderVideos();
-  renderScopeSelect();
-  renderSubState();
-  renderPack();
-  setStatus('', false);
-  hideLoading();
-  state.loadingName = '';
-  $('result').style.display = '';
-  pushRecent(state.profile);
-  updateUrlMid(mid, true);
-  try { $('result').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { /* 忽略 */ }
+  saveUpCache(mid);
+  finalizeUpRender();
+}
+
+async function refreshUp() {
+  if (state.sub.running) { toast('正在分析字幕，请稍候…'); return; }
+  if (!state.mid) return;
+  const backup = {
+    mid: state.mid, profile: state.profile, videos: state.videos, videoTotal: state.videoTotal,
+    collections: state.collections, fetchMeta: state.fetchMeta, monthStats: state.monthStats, profileStats: state.profileStats,
+    activeCollKey: state.activeCollKey, collDetailCache: state.collDetailCache, collDetail: state.collDetail,
+    videoWindow: state.videoWindow, videoQuery: state.videoQuery, videoSort: state.videoSort,
+  };
+  const p = state.profile;
+  const toastEl = $('toast');
+  if (toastEl) toastEl.classList.remove('show');
+  state.loadingName = p ? p.name : '';
+  showLoading(p ? p.face : '', p ? p.name : '');
+  $('result').style.display = 'none';
+  try {
+    await loadUp(state.mid, { force: true });
+  } catch (e) {
+    resetForNewUp();
+    Object.assign(state, backup);
+    $('videoSearch').value = state.videoQuery || '';
+    $('videoSort').value = state.videoSort || 'new';
+    computeProfileStats();
+    renderProfile();
+    renderMonthCard();
+    renderCollections();
+    renderVideos();
+    renderScopeSelect();
+    renderSubState();
+    renderPack();
+    if (state.collDetail) renderCollDetail();
+    hideLoading();
+    state.loadingName = '';
+    $('result').style.display = '';
+    setStatus('刷新失败：' + ((e && e.message) || String(e)), false, true);
+  }
 }
 
 /* ================= 账号概览 ================= */
@@ -661,39 +842,230 @@ function percentile(arr, p) {
   return a[idx];
 }
 
-function computeProfileStats() {
-  const vs = state.videos;
-  const n = vs.length;
-  const plays = vs.map(function (v) { return v.play; });
-  const sumPlay = plays.reduce(function (a, b) { return a + b; }, 0);
-  const med = median(plays);
-  const hitCount = vs.filter(function (v) { return v.play > 0 && v.play >= med * 2; }).length;
-  let sumDm = 0, sumCm = 0;
-  vs.forEach(function (v) { sumDm += v.danmaku; sumCm += v.comment; });
-  const created = vs.map(function (v) { return v.created; }).filter(Boolean);
-  let spanDays = 0, perMonth = 0;
-  if (created.length >= 2) {
-    spanDays = Math.max(1, (Math.max.apply(null, created) - Math.min.apply(null, created)) / 86400);
-    perMonth = n / spanDays * 30.4;
+const DUR_BUCKET_DEFS = [
+  { key: 'lt1', label: '< 1 分钟', min: 0, max: 60 },
+  { key: '1-5', label: '1–5 分钟', min: 60, max: 300 },
+  { key: '5-10', label: '5–10 分钟', min: 300, max: 600 },
+  { key: '10-20', label: '10–20 分钟', min: 600, max: 1200 },
+  { key: '20-60', label: '20–60 分钟', min: 1200, max: 3600 },
+  { key: '60+', label: '60 分钟+', min: 3600, max: Infinity },
+];
+
+const TITLE_STOP = new Set([
+  '的', '了', '和', '是', '在', '我', '你', '他', '她', '它', '们', '我们', '你们', '他们', '这', '那', '一个', '一种', '一些',
+  '怎么', '什么', '如何', '为什么', '以及', '还是', '就是', '可以', '不是', '没有', '自己', '这个', '那个', '视频', '教程',
+  '分享', '推荐', '今天', '大家', '一起', '真的', '非常', '其实', '如果', '但是', '因为', '所以', '然后', '现在', '时候',
+  '知道', '看看', '带你', '教你', '让你', '最高', '第一', '一次', '全部', '所有', '关于', '进行', '使用', '通过', '可能',
+  '已经', '需要', '这样', '那样', '只是', '还有', '而且', '或者', '不过', '怎么样', '什么样', '！', '？', '！', '，', '。',
+]);
+
+function durBucketIndex(sec) {
+  sec = Number(sec) || 0;
+  if (sec <= 0) return -1;
+  for (let i = 0; i < DUR_BUCKET_DEFS.length; i++) {
+    const b = DUR_BUCKET_DEFS[i];
+    if (sec >= b.min && sec < b.max) return i;
   }
+  return DUR_BUCKET_DEFS.length - 1;
+}
+
+function durBucketLabel(sec) {
+  const i = durBucketIndex(sec);
+  return i >= 0 ? DUR_BUCKET_DEFS[i].label : '';
+}
+
+function localDateKey(d) {
+  const p = function (x) { return String(x).padStart(2, '0'); };
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+
+function stripTitle(s) {
+  return String(s || '').replace(/[\u200b-\u200d\ufeff]/g, '').trim();
+}
+
+function cleanTitleLen(s) {
+  return stripTitle(s).replace(/\s+/g, '').length;
+}
+
+function extractTitleWords(videos) {
+  const freq = Object.create(null);
+  function add(raw) {
+    let w = String(raw || '').trim();
+    if (!w || w.length < 2 || /^\d+$/.test(w)) return;
+    if (/^[a-z]+$/i.test(w)) w = w.toUpperCase();
+    if (TITLE_STOP.has(w) || TITLE_STOP.has(w.toLowerCase())) return;
+    freq[w] = (freq[w] || 0) + 1;
+  }
+  let seg = null;
+  try {
+    if (typeof Intl !== 'undefined' && Intl.Segmenter) seg = new Intl.Segmenter('zh-CN', { granularity: 'word' });
+  } catch (e) { seg = null; }
+  videos.forEach(function (v) {
+    const t = stripTitle(v.title).replace(/[【】\[\]（）()《》「」『』“”"'’‘!！?？,，。.、:：;；|/\\\-_~·#＃]/g, ' ');
+    if (seg) {
+      for (const part of seg.segment(t)) { if (part.isWordLike) add(part.segment); }
+    } else {
+      t.split(/\s+/).forEach(add);
+    }
+  });
+  const arr = Object.keys(freq).map(function (w) { return { word: w, count: freq[w] }; }).filter(function (x) { return x.count >= 2; });
+  arr.sort(function (a, b) { return b.count - a.count || b.word.length - a.word.length || a.word.localeCompare(b.word); });
+  return arr.slice(0, 12);
+}
+
+function momDesc(ms) {
+  if (!ms) return '';
+  if (!ms.prevComplete) return '前 30 天数据未完整覆盖';
+  if (ms.countPrev === 0) return ms.count30 > 0 ? '前 30 天 0 条 · 本期新增' : '前 30 天 0 条';
+  if (ms.momPct == null) return '前 30 天 ' + ms.countPrev + ' 条';
+  return '前 30 天 ' + ms.countPrev + ' 条 · 环比 ' + (ms.momPct > 0 ? '+' : '') + ms.momPct.toFixed(0) + '%';
+}
+
+function computeProfileStats() {
+  const all = state.videos.slice().sort(function (a, b) { return (b.created || 0) - (a.created || 0); });
+  const nowSec = Date.now() / 1000;
+  const cutoff30 = nowSec - 30 * 86400;
+  const cutoff60 = nowSec - 60 * 86400;
+  const recent = all.filter(function (v) { return v.created >= cutoff30 && v.created <= nowSec + 300; });
+  const prev = all.filter(function (v) { return v.created >= cutoff60 && v.created < cutoff30; });
+  const meta = state.fetchMeta || {
+    pages: 0, fetched: all.length, total: state.videoTotal, truncated: false,
+    exhausted: true, oldestCreated: all.length ? all[all.length - 1].created : 0,
+    prevComplete: true, coveredDays: all.length ? Math.max(0, (nowSec - all[all.length - 1].created) / 86400) : 0,
+  };
+
+  // 时长
+  const durVids = recent.filter(function (v) { return v.length > 0; });
+  const durs = durVids.map(function (v) { return v.length; });
+  const totalDur = durs.reduce(function (a, b) { return a + b; }, 0);
+  const avgDur = durs.length ? totalDur / durs.length : 0;
+  const medDur = median(durs);
+  const p90Dur = percentile(durs, 0.9);
+  const buckets = DUR_BUCKET_DEFS.map(function (def, i) {
+    const items = durVids.filter(function (v) { return durBucketIndex(v.length) === i; });
+    return {
+      key: def.key, label: def.label, count: items.length,
+      pct: durVids.length ? items.length / durVids.length * 100 : 0,
+      medPlay: items.length ? Math.round(median(items.map(function (v) { return v.play; }))) : 0,
+    };
+  });
+
+  // 更新节奏
+  const asc = recent.slice().sort(function (a, b) { return (a.created || 0) - (b.created || 0); });
+  const gaps = [];
+  for (let i = 1; i < asc.length; i++) {
+    const d = (asc[i].created - asc[i - 1].created) / 86400;
+    if (d >= 0) gaps.push(d);
+  }
+  const avgGap = gaps.length ? gaps.reduce(function (a, b) { return a + b; }, 0) / gaps.length : null;
+  const medGap = gaps.length ? median(gaps) : null;
+  const maxGap = gaps.length ? Math.max.apply(null, gaps) : null;
+  const lastVideo = all[0] || null;
+  const lastAgeDays = lastVideo && lastVideo.created ? Math.max(0, nowSec - lastVideo.created) / 86400 : null;
+
+  // 发布时间分布：星期 × 4 小时档
+  const weekdayCounts = [0, 0, 0, 0, 0, 0, 0];
+  const slotCounts = [0, 1, 2, 3, 4, 5, 6].map(function () { return [0, 0, 0, 0, 0, 0]; });
+  recent.forEach(function (v) {
+    const d = new Date(v.created * 1000);
+    const wi = (d.getDay() + 6) % 7;
+    const ti = Math.max(0, Math.min(5, Math.floor(d.getHours() / 4)));
+    weekdayCounts[wi]++;
+    slotCounts[wi][ti]++;
+  });
+  const weekdayLabels = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+  const slotLabels = ['0–4 点', '4–8 点', '8–12 点', '12–16 点', '16–20 点', '20–24 点'];
+  let topWeekday = '', topWeekdayN = 0, topSlot = '', topSlotN = 0;
+  weekdayCounts.forEach(function (c, i) { if (c > topWeekdayN) { topWeekdayN = c; topWeekday = weekdayLabels[i]; } });
+  const flatSlots = [0, 0, 0, 0, 0, 0];
+  slotCounts.forEach(function (row) { row.forEach(function (c, i) { flatSlots[i] += c; }); });
+  flatSlots.forEach(function (c, i) { if (c > topSlotN) { topSlotN = c; topSlot = slotLabels[i]; } });
+
+  // 标题
+  const titleAvgLen = recent.length ? recent.reduce(function (a, v) { return a + cleanTitleLen(v.title); }, 0) / recent.length : 0;
+  const topWords = extractTitleWords(recent);
+
+  // 播放与互动
+  const plays = recent.map(function (v) { return v.play || 0; });
+  const sumPlay = plays.reduce(function (a, b) { return a + b; }, 0);
+  const medPlay = median(plays);
+  const avgPlay = recent.length ? sumPlay / recent.length : 0;
+  const maxPlay = recent.length ? Math.max.apply(null, plays) : 0;
+  const hitCount = medPlay > 0 ? recent.filter(function (v) { return v.play > 0 && v.play >= medPlay * 2; }).length : 0;
+  let sumDm = 0, sumCm = 0;
+  recent.forEach(function (v) { sumDm += v.danmaku || 0; sumCm += v.comment || 0; });
+  const interactRate = sumPlay ? (sumDm + sumCm) / sumPlay * 100 : 0;
+
+  // 近 30 天投稿日历（按本地自然日）
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const byDay = {};
+  recent.forEach(function (v) {
+    const key = localDateKey(new Date(v.created * 1000));
+    (byDay[key] = byDay[key] || []).push(v);
+  });
+  const calendar = [];
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
+    const key = localDateKey(d);
+    const vids = (byDay[key] || []).slice().sort(function (a, b) { return (b.play || 0) - (a.play || 0); });
+    calendar.push({
+      key: key, label: (d.getMonth() + 1) + '/' + d.getDate(),
+      count: vids.length, titles: vids.map(function (v) { return v.title; }),
+    });
+  }
+
+  // 近 30 天代表视频
+  const byPlayDesc = recent.slice().sort(function (a, b) { return (b.play || 0) - (a.play || 0) || b.created - a.created; });
+  const topVideos = byPlayDesc.slice(0, 5);
+  const lowVideos = recent.length > 3 ? recent.slice().sort(function (a, b) { return (a.play || 0) - (b.play || 0) || b.created - a.created; }).slice(0, 3) : [];
+
+  const prevComplete = !!meta.prevComplete;
+  const count30 = recent.length, countPrev = prev.length;
+  const momPct = prevComplete && countPrev > 0 ? (count30 - countPrev) / countPrev * 100 : null;
+
+  state.monthStats = {
+    nowSec: nowSec,
+    count30: count30, countPrev: countPrev, prevComplete: prevComplete, momPct: momPct,
+    avgPlay: Math.round(avgPlay), medianPlay: Math.round(medPlay), maxPlay: maxPlay,
+    hitCount: hitCount, interactRate: interactRate,
+    totalDur: Math.round(totalDur), avgDur: avgDur, medDur: medDur, p90Dur: p90Dur, durCount: durVids.length,
+    buckets: buckets, weekdayCounts: weekdayCounts, slotCounts: slotCounts,
+    weekdayLabels: weekdayLabels, slotLabels: slotLabels,
+    topWeekday: topWeekday, topWeekdayN: topWeekdayN, topSlot: topSlot, topSlotN: topSlotN,
+    avgGap: avgGap, medGap: medGap, maxGap: maxGap, lastVideo: lastVideo, lastAgeDays: lastAgeDays,
+    titleAvgLen: titleAvgLen, topWords: topWords, calendar: calendar, topVideos: topVideos, lowVideos: lowVideos,
+    meta: meta,
+  };
   state.profileStats = {
-    basisN: n,
-    avgPlay: n ? Math.round(sumPlay / n) : 0,
-    medianPlay: Math.round(med),
-    maxPlay: n ? Math.max.apply(null, plays) : 0,
+    basisN: count30,
+    avgPlay: Math.round(avgPlay),
+    medianPlay: Math.round(medPlay),
+    maxPlay: maxPlay,
     hitCount: hitCount,
-    interactRate: sumPlay ? (sumDm + sumCm) / sumPlay * 100 : 0,
-    spanDays: Math.round(spanDays),
-    perMonth: perMonth,
+    interactRate: interactRate,
+    spanDays: 30,
+    perMonth: count30,
+    count30: count30,
+    countPrev: countPrev,
+    prevComplete: prevComplete,
+    momPct: momPct,
+    avgDur: avgDur,
+    medDur: medDur,
+    p90Dur: p90Dur,
+    totalDur: totalDur,
+    lastAgeDays: lastAgeDays,
   };
 }
 
 function delta(n) { return '<span class="delta">' + n + '</span>'; }
 
 function renderProfile() {
-  const p = state.profile, s = state.profileStats;
+  const p = state.profile, s = state.profileStats, ms = state.monthStats;
   if (!p || !s) return;
   const official = p.official ? '<span class="pf-badge official" title="' + esc(p.official) + '">✓ ' + esc(p.official.length > 12 ? p.official.slice(0, 12) + '…' : p.official) + '</span>' : '';
+  const meta = (ms && ms.meta) || state.fetchMeta || {};
+  const truncated = !!meta.truncated;
   const html = ''
     + '<div class="profile-top">'
     +   '<img class="pf-avatar" src="' + esc(p.face) + '" referrerpolicy="no-referrer" alt="">'
@@ -706,14 +1078,134 @@ function renderProfile() {
     + '<div class="kpi-grid">'
     +   kpi('粉丝数', fmtNum(p.fans), '', 'B 站实时')
     +   kpi('投稿总数', fmtExact(state.videoTotal), '条', '')
-    +   kpi('近期均播放', fmtNum(s.avgPlay), '', '基于最近 ' + s.basisN + ' 条')
-    +   kpi('播放中位数', fmtNum(s.medianPlay), '', '一半视频低于此值')
-    +   kpi('爆款条数', String(s.hitCount), '条', '播放 ≥ 中位数 2 倍')
-    +   kpi('互动率', s.interactRate.toFixed(1), '%', '（弹幕+评论）/ 播放')
-    +   kpi('更新频率', s.perMonth ? s.perMonth.toFixed(1) : '—', s.perMonth ? '条/月' : '', '近 ' + s.basisN + ' 条跨度 ' + s.spanDays + ' 天')
+    +   kpi('近 30 天投稿', String(s.count30), '条', momDesc(ms || s))
+    +   kpi('近 30 天均播放', s.count30 ? fmtNum(s.avgPlay) : '—', '', s.count30 ? '基于 ' + s.count30 + ' 条投稿' : '近 30 天暂无投稿')
+    +   kpi('近 30 天中位播放', s.count30 ? fmtNum(s.medianPlay) : '—', '', s.count30 ? '最高 ' + fmtNum(s.maxPlay) : '')
+    +   kpi('近 30 天爆款', String(s.hitCount), '条', '播放 ≥ 近 30 天中位数 2 倍')
+    +   kpi('近 30 天互动率', s.interactRate.toFixed(1), '%', '（弹幕+评论）/ 播放')
+    +   kpi('更新频率', s.count30 ? (s.count30 / 30 * 7).toFixed(1) : '0', '条/周', s.count30 ? '近 30 天折算' : '近 30 天暂无投稿')
     + '</div>'
-    + '<div class="basis-note">* 以上统计基于最近 ' + s.basisN + ' 条投稿（最多取最近 60 条）；播放量最高的一条：' + fmtNum(s.maxPlay) + '。B 站暂未提供全量视频的公开播放总和，故“近期均播放”不是账号历史总播放。</div>';
+    + '<div class="basis-note">* 以上均按滚动近 30 天统计，基于已拉取 ' + fmtExact((meta.fetched || state.videos.length)) + ' 条投稿（' + (meta.pages || 1) + ' 页' + (meta.coveredDays ? '，覆盖约 ' + Math.round(meta.coveredDays) + ' 天' : '') + '）' + (truncated ? '，已达 ' + FETCH_MAX_PAGES + ' 页拉取上限，更早数据未完整覆盖' : '') + '；置顶老视频不计入 30 天窗口。B 站不提供账号历史总播放，故均播放只代表该窗口。</div>';
   $('profileCard').innerHTML = html;
+}
+
+function renderMonthCard() {
+  const box = $('monthBody');
+  const countEl = $('monthCount');
+  const ms = state.monthStats;
+  if (!box) return;
+  if (!ms) { box.innerHTML = '<div class="empty-note">暂无投稿数据</div>'; if (countEl) countEl.textContent = ''; return; }
+  if (countEl) countEl.textContent = '近 30 天 ' + ms.count30 + ' 条';
+
+  const kpiHtml = '<div class="kpi-grid">'
+    + kpi('更新间隔', ms.medGap != null ? fmtDays(ms.medGap) : '—', '', ms.avgGap != null ? '中位 · 平均 ' + fmtDays(ms.avgGap) + ' · 最长断更 ' + fmtDays(ms.maxGap) : (ms.count30 === 1 ? '仅 1 条投稿，无法计算间隔' : '近 30 天暂无投稿'))
+    + kpi('最近更新', ms.lastAgeDays != null ? (ms.lastAgeDays < 1 ? '今天' : Math.floor(ms.lastAgeDays) + ' 天前') : '—', '', ms.lastVideo ? fmtDate(ms.lastVideo.created) : '暂无投稿')
+    + kpi('平均时长', ms.avgDur ? fmtDuration(ms.avgDur) : '—', '', ms.durCount ? '中位 ' + fmtDuration(ms.medDur) + ' · ' + ms.durCount + ' 条有效时长' : '暂无有效时长')
+    + kpi('P90 时长', ms.p90Dur ? fmtDuration(ms.p90Dur) : '—', '', '90% 的视频短于此')
+    + kpi('30 天总时长', ms.totalDur ? fmtDuration(ms.totalDur) : '—', '', ms.durCount ? ms.durCount + ' 条合计' : '')
+    + kpi('平均标题字数', ms.count30 ? ms.titleAvgLen.toFixed(1) : '—', '字', ms.count30 ? '近 30 天 ' + ms.count30 + ' 条标题' : '')
+    + '</div>';
+
+  let html = kpiHtml;
+
+  if (!ms.count30) {
+    html += '<div class="empty-note">近 30 天没有投稿，时长分布和发布热力为空；可到下方「近期投稿」切到近 60 天或全部已拉取查看历史数据。</div>';
+  } else {
+    const maxB = Math.max.apply(null, ms.buckets.map(function (b) { return b.count; })) || 1;
+    const durHtml = '<div class="dist-list">' + ms.buckets.map(function (b) {
+      const w = Math.round(b.count / maxB * 100);
+      const val = b.count ? b.count + ' 条 · ' + Math.round(b.pct) + '%' : '0 条';
+      return '<div class="dist-row dur-row"><span class="dist-label">' + esc(b.label) + '</span><span class="dist-bar"><i style="width:' + w + '%"></i></span><span class="dist-val">' + esc(val) + '</span></div>';
+    }).join('') + '</div>';
+    const playHtml = '<div class="bucket-list">' + ms.buckets.map(function (b) {
+      const val = b.count ? '中位 ' + fmtNum(b.medPlay) + (b.count < 3 ? '（样本少）' : '') : '—';
+      return '<div class="bucket-row"><span>' + esc(b.label) + '</span><span class="bucket-count">' + b.count + ' 条</span><span class="bucket-val">' + esc(val) + '</span></div>';
+    }).join('') + '</div>';
+    html += '<div class="month-grid-2">'
+      + '<div><div class="month-block-title">时长分布 <span class="hint">近 30 天每条投稿的时长分档</span></div>' + durHtml + '</div>'
+      + '<div><div class="month-block-title">各时长档播放中位 <span class="hint">哪种长度更吃香</span></div>' + playHtml + '</div>'
+      + '</div>';
+  }
+
+  // 30 天投稿日历
+  const maxCal = Math.max.apply(null, ms.calendar.map(function (d) { return d.count; })) || 1;
+  let calTrack = '<div class="cal-track">';
+  ms.calendar.forEach(function (d) {
+    if (d.count) {
+      const ratio = d.count / maxCal;
+      const alpha = (0.22 + ratio * 0.68).toFixed(2);
+      const color = ratio > 0.58 ? '#fff' : 'var(--text)';
+      const tip = d.key + '：' + d.count + ' 条 · ' + d.titles.slice(0, 3).join(' / ');
+      calTrack += '<div class="cal-cell has" style="background:rgba(251,114,153,' + alpha + ');color:' + color + '" title="' + esc(tip) + '">' + d.count + '</div>';
+    } else {
+      calTrack += '<div class="cal-cell" title="' + esc(d.key + '：无投稿') + '"></div>';
+    }
+  });
+  calTrack += '</div>';
+  const firstCal = ms.calendar[0] ? ms.calendar[0].label : '';
+  const lastCal = ms.calendar[ms.calendar.length - 1] ? ms.calendar[ms.calendar.length - 1].label : '';
+  html += '<div class="month-block"><div class="month-block-title">近 30 天投稿日历 <span class="hint">颜色越深当天投稿越多 · 悬停看标题</span></div>'
+    + '<div class="cal-scroll">' + calTrack + '<div class="cal-axis"><span>' + esc(firstCal) + '（30 天前）</span><span>20 天前</span><span>10 天前</span><span>' + esc(lastCal) + '（今天）</span></div></div></div>';
+
+  // 发布热力 + 标题词
+  let maxSlot = 0;
+  ms.slotCounts.forEach(function (row) { row.forEach(function (c) { if (c > maxSlot) maxSlot = c; }); });
+  let heatHtml = '<div class="heat-grid"><div></div>';
+  ms.slotLabels.forEach(function (lb) { heatHtml += '<div class="heat-col">' + esc(lb) + '</div>'; });
+  ms.weekdayLabels.forEach(function (wl, wi) {
+    heatHtml += '<div class="heat-rowlabel">' + esc(wl) + '</div>';
+    for (let ti = 0; ti < 6; ti++) {
+      const c = ms.slotCounts[wi][ti];
+      const ratio = maxSlot ? c / maxSlot : 0;
+      if (c) {
+        const alpha = (0.2 + ratio * 0.7).toFixed(2);
+        const color = ratio > 0.58 ? '#fff' : 'var(--text)';
+        heatHtml += '<div class="heat-cell has" style="background:rgba(251,114,153,' + alpha + ');color:' + color + '" title="' + esc(wl + ' ' + ms.slotLabels[ti] + '：' + c + ' 条') + '">' + c + '</div>';
+      } else {
+        heatHtml += '<div class="heat-cell" title="' + esc(wl + ' ' + ms.slotLabels[ti] + '：0 条') + '"></div>';
+      }
+    }
+  });
+  heatHtml += '</div>';
+
+  const wordHtml = ms.topWords.length
+    ? '<div class="word-chips">' + ms.topWords.map(function (w) { return '<span class="word-chip">' + esc(w.word) + '<small>×' + w.count + '</small></span>'; }).join('') + '</div>'
+    : '<div class="empty-note" style="padding:4px 0">近 30 天标题词较分散，暂无重复出现的高频词。</div>';
+  const facts = '<div class="month-facts">平均标题字数 <b>' + (ms.count30 ? ms.titleAvgLen.toFixed(1) : '—') + '</b> 字'
+    + (ms.topWeekday ? ' · 最常发布：<b>' + esc(ms.topWeekday) + '</b>（' + ms.topWeekdayN + ' 条）' : '')
+    + (ms.topSlot ? ' · 高频时段：<b>' + esc(ms.topSlot) + '</b>（' + ms.topSlotN + ' 条）' : '')
+    + '</div>';
+  html += '<div class="month-grid-2">'
+    + '<div><div class="month-block-title">发布时间热力 <span class="hint">周几 × 时段 · 悬停看条数</span></div><div class="heat-scroll">' + heatHtml + '</div></div>'
+    + '<div><div class="month-block-title">标题高频词 <span class="hint">近 30 天出现 ≥2 次</span></div>' + wordHtml + facts + '</div>'
+    + '</div>';
+
+  // Top / 低播放
+  if (ms.count30) {
+    function miniRank(list) {
+      return '<div class="mini-rank-list">' + list.map(function (v, i) {
+        return '<div class="mini-rank-row"><span class="mini-rank-no">' + (i + 1) + '</span>'
+          + '<div class="mini-rank-main"><a class="mini-rank-title" target="_blank" rel="noopener" href="https://www.bilibili.com/video/' + esc(v.bvid) + '">' + esc(v.title) + '</a>'
+          + '<div class="mini-rank-meta">' + fmtDate(v.created) + ' · 时长 ' + fmtSec(v.length) + ' · 弹幕 ' + fmtNum(v.danmaku) + ' · 评论 ' + fmtNum(v.comment) + '</div></div>'
+          + '<span class="mini-rank-val">▶ ' + fmtNum(v.play) + '</span></div>';
+      }).join('') + '</div>';
+    }
+    html += '<div class="month-grid-2">'
+      + '<div><div class="month-block-title">近 30 天播放 Top 5 <span class="hint">可复制的爆款</span></div>' + miniRank(ms.topVideos) + '</div>'
+      + '<div><div class="month-block-title">近 30 天播放较低的 3 条 <span class="hint">反向排查选题与标题</span></div>'
+      + (ms.lowVideos.length ? miniRank(ms.lowVideos) : '<div class="empty-note">近 30 天投稿不超过 3 条，暂不做低播放对比。</div>') + '</div>'
+      + '</div>';
+  }
+
+  const meta = ms.meta || state.fetchMeta || {};
+  let note = '* 近 30 天按滚动 30 天统计（截至 ' + fmtDate(ms.nowSec) + '），基于已拉取 ' + fmtExact(meta.fetched || state.videos.length) + ' 条投稿、' + (meta.pages || '—') + ' 页'
+    + (meta.coveredDays ? '，覆盖约 ' + Math.round(meta.coveredDays) + ' 天' : '') + '；置顶老视频不计入 30 天窗口。';
+  if (meta.truncated) note += '该 UP 主投稿量较大，已达最多 ' + FETCH_MAX_PAGES + ' 页上限，前 30 天对比可能不完整。';
+  if (!ms.prevComplete) note += '前 30 天区间未完整覆盖，环比仅供参考。';
+  note += '点赞/投币/收藏/分享需逐条额外请求，本卡暂未计入。';
+  html += '<div class="month-note">' + esc(note) + '</div>';
+
+  box.innerHTML = html;
 }
 
 function kpi(label, val, unit, sub) {
@@ -809,9 +1301,11 @@ function renderCollDetail() {
   }
   const items = d.items;
   const totalPlay = items.reduce(function (a, b) { return a + (b.play || 0); }, 0);
+  const totalDur = items.reduce(function (a, b) { return a + (b.duration || 0); }, 0);
+  const avgDur = items.length ? totalDur / items.length : 0;
   const head = '<div class="coll-detail-head">'
     + '<h3>' + (d.type === 'season' ? '合集' : '系列') + ' · ' + esc(d.name) + '</h3>'
-    + '<span class="count">共 ' + items.length + ' 集 · 合计播放 ' + fmtNum(totalPlay) + ' · 平均 ' + fmtNum(items.length ? Math.round(totalPlay / items.length) : 0) + '</span>'
+    + '<span class="count">共 ' + items.length + ' 集 · 合计时长 ' + fmtDuration(totalDur) + ' · 平均单集 ' + fmtDuration(avgDur) + ' · 合计播放 ' + fmtNum(totalPlay) + ' · 平均 ' + fmtNum(items.length ? Math.round(totalPlay / items.length) : 0) + '</span>'
     + '<span class="sec-tools"><button class="btn sm" onclick="useCollectionForSub()">用该合集做字幕分析</button><button class="btn ghost sm" onclick="closeCollection()">收起</button></span>'
     + '</div>';
   const rows = items.map(function (a) {
@@ -844,36 +1338,91 @@ function useCollectionForSub() {
 
 /* ================= 近期投稿表格 ================= */
 
+function windowVideos(days) {
+  const cutoff = Date.now() / 1000 - days * 86400;
+  return state.videos.filter(function (v) { return v.created >= cutoff; });
+}
+
+function videoPool() {
+  if (state.videoWindow === '30') return windowVideos(30);
+  if (state.videoWindow === '60') return windowVideos(60);
+  return state.videos.slice();
+}
+
+function videoInteractRate(v) {
+  return v.play > 0 ? ((v.danmaku || 0) + (v.comment || 0)) / v.play * 100 : 0;
+}
+
 function sortedVideos() {
-  const arr = state.videos.slice();
-  if (state.videoSort === 'play') arr.sort(function (a, b) { return b.play - a.play; });
-  else if (state.videoSort === 'danmaku') arr.sort(function (a, b) { return b.danmaku - a.danmaku; });
-  else if (state.videoSort === 'comment') arr.sort(function (a, b) { return b.comment - a.comment; });
-  else arr.sort(function (a, b) { return b.created - a.created; });
+  let arr = videoPool();
+  const q = String(state.videoQuery || '').trim().toLowerCase();
+  if (q) {
+    arr = arr.filter(function (v) {
+      return (String(v.title || '') + ' ' + String(v.bvid || '')).toLowerCase().indexOf(q) >= 0;
+    });
+  }
+  if (state.videoSort === 'play') arr.sort(function (a, b) { return (b.play || 0) - (a.play || 0); });
+  else if (state.videoSort === 'danmaku') arr.sort(function (a, b) { return (b.danmaku || 0) - (a.danmaku || 0); });
+  else if (state.videoSort === 'comment') arr.sort(function (a, b) { return (b.comment || 0) - (a.comment || 0); });
+  else if (state.videoSort === 'duration') arr.sort(function (a, b) { return (b.length || 0) - (a.length || 0); });
+  else if (state.videoSort === 'interact') arr.sort(function (a, b) { return videoInteractRate(b) - videoInteractRate(a) || (b.play || 0) - (a.play || 0); });
+  else arr.sort(function (a, b) { return (b.created || 0) - (a.created || 0); });
   return arr;
 }
 
 function renderVideos() {
   const wrap = $('videoTableWrap');
+  const filtersEl = $('videoFilters');
   const vs = sortedVideos();
-  const med = median(state.videos.map(function (v) { return v.play; }));
-  $('videoCount').textContent = '最近 ' + state.videos.length + ' 条 / 共 ' + fmtExact(state.videoTotal) + ' 条投稿';
-  if (!vs.length) { wrap.innerHTML = '<div class="empty-note">暂无投稿数据</div>'; return; }
+  const pool = videoPool();
+  const med = median(pool.map(function (v) { return v.play || 0; }));
+  const allCount = state.videos.length;
+  const c30 = windowVideos(30).length;
+  const c60 = windowVideos(60).length;
+  $('videoCount').textContent = '近 30 天 ' + c30 + ' 条 · 已拉取 ' + allCount + ' 条 / 共 ' + fmtExact(state.videoTotal) + ' 条投稿';
+
+  if (filtersEl) {
+    const defs = [
+      ['30', '近 30 天（' + c30 + '）'],
+      ['60', '近 60 天（' + c60 + '）'],
+      ['all', '全部已拉取（' + allCount + '）'],
+    ];
+    filtersEl.innerHTML = defs.map(function (o) {
+      return '<button type="button" class="vfilter' + (state.videoWindow === o[0] ? ' active' : '') + '" data-win="' + o[0] + '">' + esc(o[1]) + '</button>';
+    }).join('');
+    filtersEl.querySelectorAll('.vfilter').forEach(function (b) {
+      b.addEventListener('click', function () { state.videoWindow = b.getAttribute('data-win'); renderVideos(); });
+    });
+  }
+
+  const q = String(state.videoQuery || '').trim();
+  if (!vs.length) {
+    let msg;
+    if (q) msg = '没有找到匹配「' + q + '」的投稿，换个关键词试试。';
+    else if (state.videoWindow === '30') msg = '近 30 天没有投稿，可切到「近 60 天」或「全部已拉取」查看历史投稿。';
+    else msg = '暂无投稿数据';
+    wrap.innerHTML = '<div class="empty-note">' + esc(msg) + '</div>';
+    return;
+  }
+
   const rows = vs.map(function (v, i) {
-    const hit = v.play > 0 && v.play >= med * 2 ? '<span class="hit-tag">爆款</span>' : '';
+    const hit = med > 0 && v.play > 0 && v.play >= med * 2 ? '<span class="hit-tag">爆款</span>' : '';
+    const ir = videoInteractRate(v);
+    const bLabel = v.length > 0 ? durBucketLabel(v.length) : '';
     return '<tr>'
       + '<td class="num hide-sm">' + (i + 1) + '</td>'
       + '<td><a target="_blank" rel="noopener" href="https://www.bilibili.com/video/' + esc(v.bvid) + '"><img class="thumb" loading="lazy" referrerpolicy="no-referrer" src="' + esc(v.pic) + '" alt=""></a></td>'
       + '<td><a class="v-title" target="_blank" rel="noopener" href="https://www.bilibili.com/video/' + esc(v.bvid) + '">' + esc(v.title) + '</a>' + hit + '<div class="v-sub">' + esc(v.bvid) + '</div></td>'
       + '<td class="hide-sm">' + fmtDate(v.created) + '</td>'
-      + '<td class="hide-sm">' + fmtSec(v.length) + '</td>'
+      + '<td class="hide-sm">' + fmtSec(v.length) + (bLabel ? '<div class="v-sub">' + esc(bLabel) + '</div>' : '') + '</td>'
       + '<td class="num"><b>' + fmtNum(v.play) + '</b></td>'
       + '<td class="num">' + fmtNum(v.danmaku) + '</td>'
       + '<td class="num hide-sm">' + fmtNum(v.comment) + '</td>'
+      + '<td class="num hide-sm">' + (v.play ? ir.toFixed(1) + '%' : '—') + '</td>'
       + '</tr>';
   }).join('');
-  wrap.innerHTML = '<table class="vtable"><thead><tr>'
-    + '<th class="num hide-sm">#</th><th>封面</th><th>标题（点击跳转 B 站）</th><th class="hide-sm">发布</th><th class="hide-sm">时长</th><th class="num">播放</th><th class="num">弹幕</th><th class="num hide-sm">评论</th>'
+  wrap.innerHTML = '<table class="vtable video-vtable"><thead><tr>'
+    + '<th class="num hide-sm">#</th><th>封面</th><th>标题（点击跳转 B 站）</th><th class="hide-sm">发布</th><th class="hide-sm">时长</th><th class="num">播放</th><th class="num">弹幕</th><th class="num hide-sm">评论</th><th class="num hide-sm">互动率</th>'
     + '</tr></thead><tbody>' + rows + '</tbody></table>';
 }
 
@@ -1231,9 +1780,10 @@ function renderAnalysisHtml(A) {
 /* ================= AI 借鉴数据包 ================= */
 
 function buildPack() {
-  const p = state.profile, s = state.profileStats;
+  const p = state.profile, s = state.profileStats, ms = state.monthStats;
   if (!p || !s) return '';
   const L = [];
+  const meta = (ms && ms.meta) || state.fetchMeta || {};
   L.push('# B站 UP 主拆解：' + p.name + '（UID ' + p.mid + '）');
   L.push('');
   L.push('> 来源：https://space.bilibili.com/' + p.mid + ' · 生成时间：' + new Date().toLocaleString('zh-CN') + ' · 工具：UP主解析 https://jingw-ui.github.io/tools/bili-benchmark/');
@@ -1242,11 +1792,39 @@ function buildPack() {
   L.push('- 昵称：' + p.name + (p.official ? '（' + p.official + '）' : ''));
   L.push('- 签名：' + (p.sign || '—'));
   L.push('- 粉丝：' + fmtExact(p.fans) + ' · 投稿总数：' + state.videoTotal + ' · 等级：LV' + p.level);
-  L.push('- 近期表现（基于最近 ' + s.basisN + ' 条投稿）：平均播放 ' + fmtExact(s.avgPlay) + '，播放中位数 ' + fmtExact(s.medianPlay) + '，最高 ' + fmtExact(s.maxPlay) + '，爆款 ' + s.hitCount + ' 条（播放 ≥ 中位数 2 倍）');
-  L.push('- 互动：互动率 ' + s.interactRate.toFixed(1) + '%（（弹幕+评论）/ 播放）· 更新频率约 ' + (s.perMonth ? s.perMonth.toFixed(1) : '—') + ' 条/月');
+  L.push('- 近 30 天表现（滚动 30 天，已拉取 ' + fmtExact(meta.fetched || state.videos.length) + ' 条投稿）：投稿 ' + s.count30 + ' 条'
+    + (ms && ms.prevComplete ? '（前 30 天 ' + s.countPrev + ' 条' + (s.momPct != null ? '，环比 ' + (s.momPct > 0 ? '+' : '') + s.momPct.toFixed(0) + '%' : '') + '）' : '')
+    + '，平均播放 ' + (s.count30 ? fmtExact(s.avgPlay) : '—') + '，播放中位数 ' + (s.count30 ? fmtExact(s.medianPlay) : '—') + '，最高 ' + (s.count30 ? fmtExact(s.maxPlay) : '—')
+    + '，爆款 ' + s.hitCount + ' 条（播放 ≥ 近 30 天中位数 2 倍）');
+  L.push('- 互动与节奏：互动率 ' + s.interactRate.toFixed(1) + '%（（弹幕+评论）/ 播放）· 周均更新 ' + (s.count30 ? (s.count30 / 30 * 7).toFixed(1) : '0') + ' 条/周');
+  if (meta.truncated) L.push('- 注意：该 UP 主投稿量较大，已拉取上限 ' + FETCH_MAX_PAGES + ' 页 / ' + FETCH_MAX_PAGES * FETCH_PAGE_SIZE + ' 条，更早数据未完整覆盖。');
   L.push('');
 
-  L.push('## 二、合集与系列（' + state.collections.length + ' 个）');
+  if (ms) {
+    L.push('## 二、近 30 天创作画像');
+    L.push('- 更新节奏：近 30 天投稿 ' + ms.count30 + ' 条；最近一次更新 ' + (ms.lastAgeDays != null ? (ms.lastAgeDays < 1 ? '今天' : Math.floor(ms.lastAgeDays) + ' 天前') : '—')
+      + (ms.medGap != null ? '；中位更新间隔 ' + fmtDays(ms.medGap) + '，平均 ' + fmtDays(ms.avgGap) + '，最长断更 ' + fmtDays(ms.maxGap) : ''));
+    L.push('- 时长结构：平均 ' + (ms.avgDur ? fmtDuration(ms.avgDur) : '—') + '，中位 ' + (ms.medDur ? fmtDuration(ms.medDur) : '—') + '，P90 ' + (ms.p90Dur ? fmtDuration(ms.p90Dur) : '—')
+      + '，30 天总时长 ' + (ms.totalDur ? fmtDuration(ms.totalDur) : '—') + '（' + ms.durCount + ' 条有效时长）');
+    const bTxt = ms.buckets.filter(function (b) { return b.count > 0; }).map(function (b) { return b.label + ' ' + b.count + ' 条（' + Math.round(b.pct) + '%）'; }).join('，');
+    if (bTxt) L.push('- 时长档分布：' + bTxt);
+    const playB = ms.buckets.filter(function (b) { return b.count > 0; }).map(function (b) { return b.label + '：中位播放 ' + fmtExact(b.medPlay) + (b.count < 3 ? '（样本少）' : ''); }).join('；');
+    if (playB) L.push('- 各时长档播放中位：' + playB);
+    const pref = [];
+    if (ms.topWeekday) pref.push('最常在 ' + ms.topWeekday + ' 发布（' + ms.topWeekdayN + ' 条）');
+    if (ms.topSlot) pref.push('高频时段 ' + ms.topSlot + '（' + ms.topSlotN + ' 条）');
+    if (pref.length) L.push('- 发布时间偏好：' + pref.join('；'));
+    L.push('- 标题：平均 ' + (ms.count30 ? ms.titleAvgLen.toFixed(1) : '—') + ' 字' + (ms.topWords.length ? '；高频词：' + ms.topWords.slice(0, 10).map(function (w) { return w.word + '（' + w.count + '）'; }).join('、') : '；暂无重复高频词'));
+    if (ms.topVideos.length) {
+      L.push('- 近 30 天播放 Top 5：');
+      ms.topVideos.forEach(function (v, i) {
+        L.push('  ' + (i + 1) + '. 《' + v.title + '》 — 播放 ' + fmtExact(v.play) + ' · 时长 ' + fmtSec(v.length) + ' · ' + fmtDate(v.created) + ' · https://www.bilibili.com/video/' + v.bvid);
+      });
+    }
+    L.push('');
+  }
+
+  L.push('## 三、合集与系列（' + state.collections.length + ' 个）');
   if (state.collections.length) {
     state.collections.forEach(function (c) {
       L.push('- [' + (c.type === 'season' ? '合集' : '系列') + '] 《' + c.name + '》 共 ' + c.total + ' 集' + (c.updated ? '，更新至 ' + fmtDate(c.updated) : ''));
@@ -1254,8 +1832,8 @@ function buildPack() {
   } else L.push('- 无公开合集或系列');
   L.push('');
 
-  L.push('## 三、近期代表作（按播放量 Top 8）');
-  const top = state.videos.slice().sort(function (a, b) { return b.play - a.play; }).slice(0, 8);
+  L.push('## 四、近期代表作（按已拉取投稿播放量 Top 8）');
+  const top = state.videos.slice().sort(function (a, b) { return (b.play || 0) - (a.play || 0); }).slice(0, 8);
   top.forEach(function (v, i) {
     L.push((i + 1) + '. 《' + v.title + '》 — 播放 ' + fmtExact(v.play) + ' · 弹幕 ' + fmtExact(v.danmaku) + ' · 评论 ' + fmtExact(v.comment) + ' · 时长 ' + fmtSec(v.length) + ' · ' + fmtDate(v.created) + ' · https://www.bilibili.com/video/' + v.bvid);
   });
@@ -1266,7 +1844,7 @@ function buildPack() {
     const agg = A.agg;
     const labels = ['≤5 字', '6–10 字', '11–15 字', '16–20 字', '21–25 字', '>25 字'];
     const total = agg.buckets.reduce(function (a, b) { return a + b; }, 0) || 1;
-    L.push('## 四、字幕风格（范围：' + A.scopeName + '；' + agg.hasSubVideos + '/' + agg.total + ' 条视频有字幕，共 ' + agg.totalCues + ' 条字幕）');
+    L.push('## 五、字幕风格（范围：' + A.scopeName + '；' + agg.hasSubVideos + '/' + agg.total + ' 条视频有字幕，共 ' + agg.totalCues + ' 条字幕）');
     L.push('- 字幕长短：平均每条 ' + agg.avgChars.toFixed(1) + ' 字，中位数 ' + agg.medianChars + ' 字，P90 为 ' + agg.p90Chars + ' 字');
     L.push('- 字数分布：' + labels.map(function (lb, i) { return lb + ' ' + Math.round((agg.buckets[i] || 0) / total * 100) + '%'; }).join('，'));
     L.push('- 节奏：语速 ' + agg.cps.toFixed(2) + ' 字/秒（约 ' + Math.round(agg.cps * 60) + ' 字/分钟），字幕密度 ' + agg.cuesPerMin.toFixed(1) + ' 条/分钟，每条平均 ' + agg.avgCueDur.toFixed(2) + ' 秒，相邻字幕平均停顿 ' + agg.avgGap.toFixed(2) + ' 秒');
@@ -1279,20 +1857,21 @@ function buildPack() {
       L.push((i + 1) + '. 《' + r.title + '》（播放 ' + fmtNum(r.play) + '）：' + txt);
     });
   } else {
-    L.push('## 四、字幕风格');
+    L.push('## 五、字幕风格');
     L.push('- 尚未运行「字幕风格分析」。请先在网页中选择范围并点击「开始分析字幕」，再重新复制本数据包。');
   }
   L.push('');
-  L.push('## 五、给 AI 的借鉴指令');
-  L.push('你是一名 B 站视频编导。请参考上面这位 UP 主的账号定位、合集选题、标题风格、字幕节奏和开场白句式，为我创作一期新视频的脚本：');
-  L.push('1. 给出 5 个有网感的标题备选（参考其标题句式与长度）；');
+  L.push('## 六、给 AI 的借鉴指令');
+  L.push('你是一名 B 站视频编导。请参考上面这位 UP 主的账号定位、近 30 天更新节奏、时长结构、合集选题、标题风格、字幕节奏和开场白句式，为我创作一期新视频的脚本：');
+  L.push('1. 给出 5 个有网感的标题备选（参考其标题句式、平均字数与高频词）；');
   L.push('2. 写 3 个开场钩子，每个不超过 2 句，参考「开场白样本」的句式；');
   if (A && A.agg && A.agg.hasSubVideos > 0) {
     L.push('3. 按上面的字幕节奏（平均每条约 ' + A.agg.avgChars.toFixed(1) + ' 字、语速约 ' + A.agg.cps.toFixed(1) + ' 字/秒、每秒停顿约 ' + A.agg.avgGap.toFixed(2) + ' 秒）写一段 60 秒口播稿，每条字幕单独一行，尽量短句；');
   } else {
     L.push('3. 按参考 UP 主的节奏写一段 60 秒口播稿，每条字幕单独一行；');
   }
-  L.push('4. 我的主题是：【在这里填写你的主题】');
+  L.push('4. 参考其近 30 天时长结构（' + (ms && ms.medDur ? '中位约 ' + fmtDuration(ms.medDur) + '、平均约 ' + fmtDuration(ms.avgDur) : '以参考 UP 主常见时长为准') + '），给出适合的成片时长与结构建议；');
+  L.push('5. 我的主题是：【在这里填写你的主题】');
   return L.join('\n');
 }
 
@@ -1407,11 +1986,23 @@ function renderFeatured() {
     return '<button type="button" class="feat-tab' + (t === state.featTag ? ' active' : '') + '" data-tag="' + esc(t) + '">' + esc(t) + '</button>';
   }).join('');
   tabsEl.querySelectorAll('.feat-tab').forEach(function (b) {
-    b.addEventListener('click', function () { state.featTag = b.getAttribute('data-tag'); renderFeatured(); });
+    b.addEventListener('click', function () {
+      state.featTag = b.getAttribute('data-tag');
+      state.featExpanded = false;
+      renderFeatured();
+    });
   });
-  const list = ups.filter(function (u) { return state.featTag === '全部' || u.tag === state.featTag; });
-  $('featCount').textContent = list.length + ' 位';
-  grid.innerHTML = list.map(function (u) {
+  const isAll = state.featTag === '全部';
+  const list = ups.filter(function (u) { return isAll || u.tag === state.featTag; });
+  const folded = isAll && !state.featExpanded && list.length > FEAT_PREVIEW;
+  const shown = folded ? list.slice(0, FEAT_PREVIEW) : list;
+  $('featCount').textContent = folded ? (shown.length + ' / ' + list.length + ' 位') : (list.length + ' 位');
+  const moreBtn = $('featMoreBtn');
+  if (moreBtn) {
+    moreBtn.style.display = isAll && list.length > FEAT_PREVIEW ? '' : 'none';
+    moreBtn.textContent = state.featExpanded ? '收起' : ('展开全部 ' + list.length + ' 位');
+  }
+  grid.innerHTML = shown.map(function (u) {
     const face = picUrl(u.face || '');
     const initial = esc(initialChar(u.name));
     return '<button type="button" class="feat-item" data-mid="' + esc(u.mid) + '" data-name="' + esc(u.name) + '" data-face="' + esc(face) + '">'
@@ -1532,6 +2123,9 @@ function bindEvents() {
     if (state.sub.running) { toast('正在分析字幕，请稍候…'); return; }
     showLanding();
   });
+  $('refreshUpBtn').addEventListener('click', refreshUp);
+  var featMoreBtn = $('featMoreBtn');
+  if (featMoreBtn) featMoreBtn.addEventListener('click', function () { state.featExpanded = !state.featExpanded; renderFeatured(); });
   window.addEventListener('popstate', function () {
     if (state.sub.running) return;
     const mid = getUrlMid();
@@ -1548,6 +2142,7 @@ function bindEvents() {
   $('copyPackBtn').addEventListener('click', copyPack);
   $('downloadPackBtn').addEventListener('click', downloadPack);
   $('videoSort').addEventListener('change', function (e) { state.videoSort = e.target.value; renderVideos(); });
+  $('videoSearch').addEventListener('input', function (e) { state.videoQuery = e.target.value.trim(); renderVideos(); });
   $('upAvatar').addEventListener('error', function () { $('upAvatar').style.display = 'none'; });
   window.addEventListener('scroll', function () {
     const b = $('backTop');
