@@ -15,6 +15,7 @@
     announcedDead: {}, // 'r1' -> [seat]
     announcedOut: {},
     liveLine: '',      // 旁白正在播报时的临时字幕
+    nightIntroDone: true, // 本夜是否已经按过「天黑请闭眼」（发牌/重新发牌后为 false）
   };
 
   /* ---------------- 小工具 ---------------- */
@@ -105,6 +106,67 @@
     if (r.status === 'lobby') { pill.textContent = r.locked ? '已锁定' : '等待入座'; pill.classList.toggle('on', !!r.locked); }
     else if (r.status === 'playing') { pill.textContent = '游戏中'; pill.classList.add('on'); }
     else { pill.textContent = '已结束'; pill.classList.add('on'); }
+    // 开局后收起二维码面板，把宽度让给座位区；房间号移到顶栏常驻显示
+    var collapsed = r.status !== 'lobby';
+    var layout = $('mainScreen').querySelector('.host-layout');
+    if (layout) layout.classList.toggle('qr-collapsed', collapsed);
+    var qp = $('qrPanel'); if (qp) qp.classList.toggle('hidden', collapsed);
+    var trc = $('topRoomCode');
+    if (trc) { trc.textContent = collapsed ? '房间 ' + H.roomId : ''; trc.classList.toggle('hidden', !collapsed); }
+  }
+
+  /* 根据当前阶段与字幕，推导「下一步该按哪个流程按钮」的 key，用于把唯一一个按钮点亮成白底 */
+  function suggestedFlow(r, counts) {
+    if (!r || r.status === 'lobby') return '';
+    if (r.status === 'finished') return 'reveal';
+    var line = r.line || '';
+    if (r.phase === 'night') {
+      var steps = WW.nightSteps(counts || {});
+      if (line === '天黑请闭眼') {
+        if (H.nightIntroDone === false) return 'night_close';
+        return steps.length ? 'open:' + steps[0].role : 'day_break';
+      }
+      for (var i = 0; i < steps.length; i++) {
+        var s = steps[i]; var nm = s.label || WW.ROLES[s.role].name;
+        if (line === nm + '请睁眼') return 'close:' + s.role;
+        if (line === nm + '请闭眼') return i + 1 < steps.length ? 'open:' + steps[i + 1].role : 'day_break';
+      }
+      // 刚发牌 / 刚进入新一夜还没按「天黑请闭眼」：下一步就是天黑请闭眼
+      return 'night_close';
+    }
+    if (r.phase === 'day') {
+      var key = 'r' + (r.round || 1);
+      var doneDead = H.announcedDead[key] || [];
+      var doneOut = H.announcedOut[key] || [];
+      var newDead = (r.players || []).filter(function (p) {
+        return !p.alive && doneDead.indexOf(p.seat) < 0 && doneOut.indexOf(p.seat) < 0;
+      });
+      if (line === '天亮了') return newDead.length ? 'announce_dead' : 'speak';
+      if (line.indexOf('昨晚倒牌') === 0 || line === '昨晚是平安夜') return 'speak';
+      if (line === '请发言') return 'vote';
+      if (line === '请投票') return newDead.length ? 'announce_out' : '';
+      if (line.indexOf('投票出局') === 0) return 'next_night';
+    }
+    return '';
+  }
+
+  /* 夜晚步骤条：狼人 → 预言家 → 女巫，当前步骤高亮 */
+  function nightStepsHtml(r, counts) {
+    var steps = WW.nightSteps(counts || {});
+    if (!steps.length) return '';
+    var line = r.line || '';
+    var cur = -1, allDone = false;
+    for (var i = 0; i < steps.length; i++) {
+      var s = steps[i]; var nm = s.label || WW.ROLES[s.role].name;
+      if (line === nm + '请睁眼') { cur = i; break; }
+      if (line === nm + '请闭眼') { cur = i + 1; break; } // 该角色闭眼后，高亮下一个要睁眼的角色
+    }
+    if (cur >= steps.length) { cur = -1; allDone = true; }
+    return steps.map(function (s, idx) {
+      var nm = s.label || WW.ROLES[s.role].name;
+      var cls = 'step' + (idx === cur ? ' current' : ((allDone || (cur > idx)) ? ' done' : ''));
+      return '<span class="' + cls + '">' + esc(nm) + '</span>';
+    }).join('<span class="step-arrow">→</span>');
   }
 
   function renderStage() {
@@ -128,6 +190,17 @@
     lineEl.classList.toggle('live', !!H.liveLine);
     $('stageNarr').textContent = H.liveLine ? '播报中' : '';
 
+    var stepsEl = $('stageSteps');
+    if (stepsEl) {
+      if (r.status === 'playing' && r.phase === 'night') {
+        stepsEl.innerHTML = nightStepsHtml(r, (r.board && r.board.counts) || currentBoard().counts || {});
+        stepsEl.classList.remove('hidden');
+      } else {
+        stepsEl.innerHTML = '';
+        stepsEl.classList.add('hidden');
+      }
+    }
+
     var isLobby = r.status === 'lobby';
     $('lobbyActions').classList.toggle('hidden', !isLobby);
     if (isLobby) {
@@ -149,7 +222,6 @@
       var p = bySeat[s];
       if (!p) {
         html += '<div class="seat empty"><span class="seat-no">' + s + '</span>' +
-          '<div class="seat-thumb"><img src="assets/cards/back.webp" alt=""></div>' +
           '<span class="seat-empty-label">空位</span></div>';
         continue;
       }
@@ -186,36 +258,47 @@
 
     var counts = (r.board && r.board.counts) || currentBoard().counts || {};
     var playing = r.status === 'playing';
+    var sug = suggestedFlow(r, counts);
     var html = '';
     if (playing) {
       var steps = WW.nightSteps(counts);
       html += '<div class="flow-group"><div class="flow-group-title">夜晚 · 第 ' + (r.round || 1) + ' 轮</div><div class="flow-grid">';
-      html += '<button class="flow-btn wide primary" data-flow="night_close">天黑请闭眼</button>';
+      html += '<button class="flow-btn wide' + (sug === 'night_close' ? ' primary' : '') + '" data-flow="night_close">天黑请闭眼</button>';
       steps.forEach(function (s) {
         var nm = s.label || WW.ROLES[s.role].name;
-        html += '<button class="flow-btn night" data-flow="open" data-role="' + s.role + '" data-narr="' + s.open + '" data-name="' + esc(nm) + '">' + esc(nm) + '请睁眼</button>';
-        html += '<button class="flow-btn night" data-flow="close" data-role="' + s.role + '" data-narr="' + s.close + '" data-name="' + esc(nm) + '">' + esc(nm) + '请闭眼</button>';
+        html += '<button class="flow-btn' + (sug === 'open:' + s.role ? ' primary' : '') + '" data-flow="open" data-role="' + s.role + '" data-narr="' + s.open + '" data-name="' + esc(nm) + '">' + esc(nm) + '请睁眼</button>';
+        html += '<button class="flow-btn' + (sug === 'close:' + s.role ? ' primary' : '') + '" data-flow="close" data-role="' + s.role + '" data-narr="' + s.close + '" data-name="' + esc(nm) + '">' + esc(nm) + '请闭眼</button>';
       });
       html += '</div></div>';
 
+      var pf = function (key) { return sug === key ? ' primary' : ''; };
       html += '<div class="flow-group"><div class="flow-group-title">白天</div><div class="flow-grid">';
-      html += '<button class="flow-btn wide" data-flow="day_break">天亮了</button>';
-      html += '<button class="flow-btn" data-flow="peaceful">平安夜</button>';
-      html += '<button class="flow-btn" data-flow="announce_dead">宣布倒牌</button>';
-      html += '<button class="flow-btn" data-flow="speak">请发言</button>';
-      html += '<button class="flow-btn" data-flow="vote">请投票</button>';
-      html += '<button class="flow-btn wide" data-flow="announce_out">宣布投票出局</button>';
-      html += '<button class="flow-btn wide" data-flow="next_night">进入第 ' + ((r.round || 1) + 1) + ' 夜</button>';
+      html += '<button class="flow-btn wide' + pf('day_break') + '" data-flow="day_break">天亮了</button>';
+      html += '<button class="flow-btn' + pf('peaceful') + '" data-flow="peaceful">平安夜</button>';
+      html += '<button class="flow-btn' + pf('announce_dead') + '" data-flow="announce_dead">宣布倒牌</button>';
+      html += '<button class="flow-btn' + pf('speak') + '" data-flow="speak">请发言</button>';
+      html += '<button class="flow-btn' + pf('vote') + '" data-flow="vote">请投票</button>';
+      html += '<button class="flow-btn wide' + pf('announce_out') + '" data-flow="announce_out">宣布投票出局</button>';
+      html += '<button class="flow-btn wide' + pf('next_night') + '" data-flow="next_night">进入第 ' + ((r.round || 1) + 1) + ' 夜</button>';
       html += '</div></div>';
     }
 
     html += '<div class="flow-group"><div class="flow-group-title">结算</div><div class="flow-grid">';
     html += '<button class="flow-btn" data-flow="finish_wolf">狼人胜利</button>';
     html += '<button class="flow-btn" data-flow="finish_good">好人胜利</button>';
-    html += '<button class="flow-btn" data-flow="reveal">亮出身份牌</button>';
-    if (playing) html += '<button class="flow-btn" data-flow="restart">重新发牌</button>';
-    html += '<button class="flow-btn wide small" data-flow="reset">重置房间</button>';
+    html += '<button class="flow-btn' + (sug === 'reveal' ? ' primary' : '') + '" data-flow="reveal">亮出身份牌</button>';
     html += '</div></div>';
+
+    if (playing) {
+      html += '<div class="flow-group flow-manage"><div class="flow-group-title">管理</div><div class="flow-grid">';
+      html += '<button class="flow-btn small" data-flow="restart">重新发牌</button>';
+      html += '<button class="flow-btn small" data-flow="reset">重置房间</button>';
+      html += '</div></div>';
+    } else if (r.status === 'finished') {
+      html += '<div class="flow-group flow-manage"><div class="flow-grid">';
+      html += '<button class="flow-btn small wide" data-flow="reset">重置房间</button>';
+      html += '</div></div>';
+    }
     el.innerHTML = html;
   }
 
@@ -352,6 +435,7 @@
     WWAudio.sfx('deal', 0.85);
     action('start', { roles: chk.roles }).then(function (j) {
       if (j && j.ok) {
+        H.nightIntroDone = false;
         renderAll();
         toast('已发牌');
         setTimeout(function () { say([{ narr: 'game_start', text: '游戏开始' }]); }, 900);
@@ -361,6 +445,7 @@
 
   function doNightClose() {
     var round = (H.room && H.room.round) || 1;
+    H.nightIntroDone = true;
     WWAudio.unlock();
     WWAudio.ambientStart('night_ambience', 0.2);
     say([
@@ -373,6 +458,7 @@
 
   function doNextNight() {
     var round = ((H.room && H.room.round) || 1) + 1;
+    H.nightIntroDone = true;
     WWAudio.unlock();
     WWAudio.ambientStart('night_ambience', 0.2);
     say([
@@ -490,6 +576,7 @@
     WWAudio.sfx('deal', 0.85);
     action('start', { roles: roles.slice() }).then(function (j) {
       if (j && j.ok) {
+        H.nightIntroDone = false;
         toast('已重新发牌');
         setTimeout(function () { say([{ narr: 'game_start', text: '游戏开始' }]); }, 900);
       }
@@ -500,6 +587,7 @@
     if (!window.confirm('重置房间？')) return;
     WWAudio.stopSeq(); WWAudio.ambientStop(); H.liveLine = '';
     H.announcedDead = {}; H.announcedOut = {};
+    H.nightIntroDone = true;
     action('reset').then(function (j) { if (j && j.ok) { renderAll(); toast('已回到大厅'); } });
   }
 

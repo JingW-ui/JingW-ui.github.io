@@ -15,6 +15,7 @@
     autoTimer: null,
     flipSoundArmed: false,
     shownRoleKey: '',  // 已写入 DOM 的正面图
+    lastDead: false,
   };
 
   function lsKey() { return 'ww_player_v1_' + P.roomId; }
@@ -30,10 +31,32 @@
     else if (state === 'warn') { el.classList.add('warn'); el.textContent = '网络较慢…'; }
     else { el.classList.add('off'); el.textContent = '连接中断 · 重试中'; }
   }
+  function vibrate(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+
+  /* 身份牌页保持屏幕常亮（Wake Lock，不支持的环境静默跳过） */
+  var wakeLock = null, wantWake = false;
+  function updateWakeLock(want) {
+    wantWake = !!want;
+    try {
+      if (want && !wakeLock && navigator.wakeLock && navigator.wakeLock.request) {
+        navigator.wakeLock.request('screen').then(function (wl) {
+          wakeLock = wl;
+          wl.addEventListener('release', function () { wakeLock = null; });
+          if (!wantWake) { try { wl.release(); } catch (e) {} wakeLock = null; }
+        }).catch(function () {});
+      } else if (!want && wakeLock) {
+        try { wakeLock.release(); } catch (e) {}
+        wakeLock = null;
+      }
+    } catch (e) {}
+  }
+
   function showScreen(name) {
     $('joinScreen').classList.toggle('hidden', name !== 'join');
     $('waitScreen').classList.toggle('hidden', name !== 'wait');
     $('cardScreen').classList.toggle('hidden', name !== 'card');
+    document.body.classList.toggle('in-card', name === 'card');
+    updateWakeLock(name === 'card');
   }
   function setJoinError(msg) {
     var el = $('joinError');
@@ -153,7 +176,7 @@
       // 回大厅（可能是重置）：清掉旧牌
       P.lastRoleKey = ''; P.shownRoleKey = '';
       if (P.autoTimer) { clearTimeout(P.autoTimer); P.autoTimer = null; }
-      P.flipped = false;
+      P.flipped = false; P.lastDead = false;
       $('idCard').classList.remove('show-front', 'is-dead');
       $('deadStamp').classList.add('hidden');
       $('waitSeat').textContent = (P.seat || s.seat || '-') + ' 号';
@@ -186,8 +209,9 @@
       flashFront();
     }
 
-    // 出局印章
+    // 出局标记
     var dead = s.alive === false;
+    if (dead !== P.lastDead) { P.lastDead = dead; if (dead) vibrate([30, 60, 30]); }
     $('deadStamp').classList.toggle('hidden', !dead);
     $('idCard').classList.toggle('is-dead', dead);
 
@@ -221,6 +245,7 @@
     if (withSound) { try { WWAudio.sfx('flip', 0.45); } catch (e) {} }
   }
   function flashFront() {
+    vibrate(60);
     setFlipped(true, false);
     if (P.autoTimer) clearTimeout(P.autoTimer);
     P.autoTimer = setTimeout(function () {
@@ -235,6 +260,7 @@
       try { WWAudio.unlock(); } catch (e) {}
     }
     if (P.autoTimer) { clearTimeout(P.autoTimer); P.autoTimer = null; }
+    vibrate(15);
     setFlipped(!P.flipped, true);
   }
 
@@ -248,7 +274,12 @@
     $('idCard').addEventListener('keydown', function (ev) {
       if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); tapCard(); }
     });
-    document.addEventListener('visibilitychange', function () { if (!document.hidden) pollOnce(); });
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) {
+        pollOnce();
+        if (wantWake && !wakeLock && $('cardScreen') && !$('cardScreen').classList.contains('hidden')) updateWakeLock(true);
+      }
+    });
     window.addEventListener('pageshow', function () { pollOnce(); });
   }
 
