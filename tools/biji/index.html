@@ -103,6 +103,9 @@
     .md ul, .md ol { margin: .6em 0; padding-left: 1.6em; }
     .md li { margin: .3em 0; }
     .md hr { border: none; border-top: 1px solid var(--line-soft); margin: 2em 0; }
+    .md .table-fold { margin: 1em 0; }
+    .md .table-fold .table-wrap { margin: 0; }
+    .md .table-toggle { display: none; }
     .md .table-wrap { overflow-x: auto; margin: 1em 0; border: 1px solid var(--line-soft); }
     .md table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
     .md thead th { text-align: left; padding: 9px 12px; font-weight: 700; border-bottom: 2px solid var(--line); white-space: nowrap; }
@@ -122,7 +125,38 @@
       .list { flex-direction: row; overflow-x: auto; padding: 0 14px 12px; }
       .item { flex: 0 0 auto; max-width: 220px; }
       .main { height: auto; min-height: 70vh; }
+
+      /* 标题独占一行，操作按钮排在第二行，避免“编辑”等按钮挤压标题 */
+      .topbar {
+        display: grid; grid-template-columns: minmax(0, 1fr) auto auto;
+        gap: 8px; align-items: center; padding: 10px 14px;
+      }
+      .title-input {
+        grid-column: 1 / -1; width: 100%; min-width: 0;
+        font-size: 18px; line-height: 1.45; padding: 2px 0;
+      }
+      #modeSeg { grid-column: 1; justify-self: stretch; }
+      #modeSeg button { padding: 7px 10px; font-size: 13px; }
+      .topbar .txt-btn { padding: 7px 12px; font-size: 13px; white-space: nowrap; }
+
       #editor, #preview { padding: 18px 16px 60px; }
+
+      /* 移动端表格默认收起，展开后横向滚动 */
+      .md .table-toggle {
+        display: flex; align-items: center; justify-content: space-between;
+        width: 100%; margin: 0; padding: 10px 12px;
+        border: 1px solid var(--line-soft); background: var(--bg); color: var(--fg);
+        font-size: 13px; line-height: 1.4; text-align: left; cursor: pointer;
+      }
+      .md .table-toggle::after { content: '展开'; font-size: 12px; opacity: .65; }
+      .md .table-fold.open .table-toggle::after { content: '收起'; }
+      .md .table-fold.open .table-toggle { border-bottom: none; }
+      .md .table-fold:not(.open) .table-wrap { display: none; }
+      .md .table-fold.open .table-wrap { margin-top: 0; }
+      .md .table-wrap { -webkit-overflow-scrolling: touch; }
+      .md table { min-width: 560px; font-size: 12.5px; }
+      .md thead th { padding: 8px 10px; font-size: 12px; }
+      .md tbody td { padding: 7px 10px; }
     }
   </style>
 </head>
@@ -241,11 +275,13 @@
         i += 2;
         var rows = [];
         while (i < lines.length && lines[i].trim().charAt(0) === '|') { rows.push(splitRow(lines[i])); i++; }
-        out.push('<div class="table-wrap"><table><thead><tr>' +
+        out.push('<div class="table-fold"><button type="button" class="table-toggle" aria-expanded="false">表格 · ' +
+          rows.length + ' 行 × ' + head.length + ' 列</button>' +
+          '<div class="table-wrap"><table><thead><tr>' +
           head.map(function (h) { return '<th>' + inline(h) + '</th>'; }).join('') +
           '</tr></thead><tbody>' +
           rows.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + inline(c) + '</td>'; }).join('') + '</tr>'; }).join('') +
-          '</tbody></table></div>');
+          '</tbody></table></div></div>');
         continue;
       }
 
@@ -392,6 +428,12 @@
   modeSeg.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     setMode(b.dataset.mode);
+  });
+  previewEl.addEventListener('click', function (e) {
+    var btn = e.target.closest('.table-toggle'); if (!btn) return;
+    var fold = btn.parentNode;
+    var open = fold.classList.toggle('open');
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
   });
   $('newBtn').onclick = createNote;
   $('deleteBtn').onclick = deleteNote;
