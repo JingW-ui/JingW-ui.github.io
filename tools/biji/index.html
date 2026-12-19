@@ -2,1172 +2,410 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
-  <title>迷你记事本 · LLM学习笔记</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Skydive 桌面智能体调研报告</title>
   <style>
     :root {
-      --bg-base: #fafaf9;
-      --bg-surface: #ffffff;
-      --bg-sidebar: #ffffff;
-      --bg-hover: #f5f4f2;
-      --bg-input: #f7f6f3;
-      --bg-code: #f6f5f0;
-      --bg-card: #ffffff;
-      --bg-card-hover: #f9f9f6;
-      --bg-tooltip: #1c1c1a;
-      --text-primary: #1a1a17;
-      --text-secondary: #5c5b55;
-      --text-muted: #9a9992;
-      --text-inverse: #ffffff;
-      --border: #e8e6df;
-      --border-light: #f0efe9;
-      --border-focus: #d4d2c8;
-      --accent: #e67e3a;
-      --accent-soft: rgba(230, 126, 58, 0.08);
-      --accent-hover: #cf6f30;
-      --accent-light: #fdf0e8;
-      --accent-text: #b85d1f;
-      --green: #4a9c5d;
-      --green-soft: rgba(74, 156, 93, 0.08);
-      --red: #c44e4e;
-      --red-soft: rgba(196, 78, 78, 0.06);
-      --blue: #4a7eb5;
-      --blue-soft: rgba(74, 126, 181, 0.06);
-      --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.03);
-      --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.05);
-      --shadow: 0 4px 16px rgba(0, 0, 0, 0.07);
-      --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.1);
-      --radius-xs: 4px;
-      --radius-sm: 6px;
-      --radius: 10px;
-      --radius-lg: 14px;
-      --radius-xl: 20px;
-      --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-      --font-sans: 'Noto Sans SC', 'Inter', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
-      --font-mono: 'JetBrains Mono', 'SF Mono', 'Fira Code', 'Consolas', monospace;
-      --sidebar-width: 300px;
-      --toolbar-height: 44px;
+      --bg: #ffffff;
+      --fg: #000000;
+      --muted: #666666;
+      --line: #000000;
+      --line-soft: #d9d9d9;
+      --hover: #f2f2f2;
+      --code-bg: #f7f7f7;
     }
-
-    .dark {
-      --bg-base: #1b1b18;
-      --bg-surface: #22221e;
-      --bg-sidebar: #1e1e1b;
-      --bg-hover: #2a2a24;
-      --bg-input: #282822;
-      --bg-code: #282822;
-      --bg-card: #262620;
-      --bg-card-hover: #2c2c26;
-      --bg-tooltip: #fafaf8;
-      --text-primary: #e8e7e0;
-      --text-secondary: #b0afa6;
-      --text-muted: #737268;
-      --text-inverse: #1a1a17;
-      --border: #3a3a32;
-      --border-light: #2e2e28;
-      --border-focus: #55554a;
-      --accent: rgb(175 167 167 / 0);
-      --accent-soft: rgba(240, 144, 80, 0.1);
-      --accent-hover: #f5a870;
-      --accent-light: #2a2218;
-      --accent-text: #f0b080;
-      --green: #5cb86e;
-      --green-soft: rgba(92, 184, 110, 0.08);
-      --red: #d46666;
-      --red-soft: rgba(212, 102, 102, 0.06);
-      --blue: #5c90c0;
-      --blue-soft: rgba(92, 144, 192, 0.06);
+    html.dark {
+      --bg: #000000;
+      --fg: #ffffff;
+      --muted: #a3a3a3;
+      --line: #ffffff;
+      --line-soft: #333333;
+      --hover: #1a1a1a;
+      --code-bg: #111111;
     }
-
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    html { height: 100%; }
+    html, body { height: 100%; }
     body {
-      font-family: var(--font-sans);
-      background: var(--bg-base);
-      color: var(--text-primary);
-      height: 100vh;
-      overflow: hidden;
-      display: flex;
-      justify-content: center;
-      align-items: center;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', system-ui, sans-serif;
       -webkit-font-smoothing: antialiased;
-      transition: background 0.4s ease;
+      transition: background .2s ease, color .2s ease;
     }
-    .app {
-      display: flex;
-      width: 100%;
-      height: 100vh;
-      max-width: 1440px;
-      background: var(--bg-surface);
-      overflow: hidden;
-      position: relative;
-      box-shadow: var(--shadow-lg);
-      transition: background 0.4s ease;
-    }
-    @media (min-width: 900px) { .app { border-radius: 16px; height: 94vh; margin: 0 12px; } }
+    button, input, textarea { font-family: inherit; color: inherit; }
+    .app { display: flex; height: 100vh; width: 100%; }
 
     /* ===== 侧边栏 ===== */
     .sidebar {
-      width: var(--sidebar-width);
-      height: 100%;
-      background: var(--bg-sidebar);
-      display: flex;
-      flex-direction: column;
-      border-right: 1px solid var(--border);
-      flex-shrink: 0;
-      transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
-      z-index: 20;
+      width: 280px; flex-shrink: 0; height: 100%;
+      border-right: 1px solid var(--line);
+      display: flex; flex-direction: column; overflow: hidden;
     }
-    @media (max-width: 768px) {
-      .sidebar { position: absolute; left: 0; top: 0; bottom: 0; width: 280px; transform: translateX(-100%); box-shadow: var(--shadow-lg); }
-      .sidebar.open { transform: translateX(0); }
+    .side-head { padding: 18px 16px 12px; display: flex; flex-direction: column; gap: 12px; }
+    .brand { font-size: 18px; font-weight: 800; letter-spacing: .02em; }
+    .seg { display: flex; border: 1px solid var(--line); border-radius: 0; overflow: hidden; }
+    .seg button {
+      flex: 1; border: none; background: var(--bg); color: var(--fg);
+      padding: 6px 10px; font-size: 12px; cursor: pointer; white-space: nowrap;
     }
-    .sidebar-header { padding: 16px 18px 8px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
-    .sidebar-header .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; letter-spacing: -0.02em; }
-    .logo .icon { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(135deg, var(--accent) 0%, #d06a28 100%); display: flex; align-items: center; justify-content: center; font-size: 15px; color: #fff; box-shadow: 0 3px 10px rgba(230,126,58,0.35); font-weight: 700; }
-    .header-btns { display: flex; gap: 3px; }
-    .icon-btn { width: 32px; height: 32px; border-radius: 7px; border: none; background: transparent; color: var(--text-secondary); cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center; transition: var(--transition); }
-    .icon-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
-    .primary-action { background: var(--accent); color: #fff; width: 34px; height: 34px; border-radius: 9px; font-size: 20px; font-weight: 300; box-shadow: 0 2px 8px rgba(230,126,58,0.25); line-height: 1; }
-    .primary-action:hover { background: var(--accent-hover); }
-
-    .search-wrap { padding: 6px 14px 8px; }
-    .search-inner { display: flex; align-items: center; background: var(--bg-input); border-radius: 20px; padding: 8px 14px; gap: 8px; border: 1.5px solid transparent; transition: var(--transition); }
-    .search-inner:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); background: var(--bg-surface); }
-    .search-inner svg { flex-shrink: 0; color: var(--text-muted); }
-    .search-wrap input { flex: 1; border: none; background: transparent; font-size: 13px; outline: none; color: var(--text-primary); font-family: var(--font-sans); }
-    .search-wrap input::placeholder { color: var(--text-muted); }
-
-    .tags-row { padding: 4px 14px 8px; display: flex; flex-wrap: wrap; gap: 6px; }
-    .tag-chip { padding: 5px 12px; border-radius: 14px; font-size: 11px; font-weight: 500; cursor: pointer; border: 1px solid transparent; background: var(--bg-hover); color: var(--text-secondary); transition: var(--transition); user-select: none; }
-    .tag-chip:hover { background: var(--bg-card-hover); }
-    .tag-chip.active { background: var(--accent-soft); color: var(--accent-text); border-color: var(--accent); }
-
-    .notes-list { flex: 1; overflow-y: auto; padding: 4px 10px 16px; display: flex; flex-direction: column; gap: 2px; }
-    .note-item { padding: 11px 14px; border-radius: var(--radius); cursor: pointer; border: 1px solid transparent; transition: var(--transition); position: relative; }
-    .note-item:hover { background: var(--bg-card-hover); border-color: var(--border-light); }
-    .note-item.active { background: var(--accent-soft); border-color: var(--accent); }
-    .note-item.active::before { content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent); }
-    .note-item .item-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 4px; }
-    .note-item .item-meta { font-size: 11px; color: var(--text-muted); margin-top: 3px; padding-left: 4px; display: flex; gap: 6px; align-items: center; }
-    .note-item .item-meta .tag-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); display: inline-block; }
-    .note-item .item-rename-input { width: 100%; border: none; border-bottom: 1.5px solid var(--accent); background: var(--bg-input); font-size: 13px; font-weight: 600; outline: none; padding: 2px 4px; border-radius: 3px; font-family: var(--font-sans); color: var(--text-primary); }
-    .empty-list { text-align: center; padding: 32px 16px; color: var(--text-muted); font-size: 13px; }
-
-    /* ===== 右键菜单 ===== */
-    .ctx-menu { position: fixed; z-index: 200; background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-lg); padding: 4px 0; min-width: 140px; animation: ctxIn 0.15s ease; }
-    @keyframes ctxIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
-    .ctx-menu-item { padding: 8px 16px; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 10px; transition: var(--transition); color: var(--text-primary); }
-    .ctx-menu-item:hover { background: var(--bg-hover); }
-    .ctx-menu-item.danger { color: var(--red); }
+    .seg button + button { border-left: 1px solid var(--line); }
+    .seg button.active { background: var(--fg); color: var(--bg); font-weight: 600; }
+    .new-btn {
+      margin: 0 16px 10px; padding: 8px 10px; font-size: 13px; cursor: pointer;
+      background: var(--bg); color: var(--fg); border: 1px solid var(--line); text-align: center;
+    }
+    .new-btn:hover { background: var(--fg); color: var(--bg); }
+    .list { flex: 1; overflow-y: auto; padding: 0 16px 16px; display: flex; flex-direction: column; gap: 8px; }
+    .item { padding: 10px 12px; border: 1px solid var(--line-soft); cursor: pointer; }
+    .item:hover { background: var(--hover); }
+    .item.active { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+    .item .t { font-size: 13px; font-weight: 600; line-height: 1.5; word-break: break-all; }
+    .item .d { font-size: 11px; opacity: .65; margin-top: 4px; }
 
     /* ===== 主面板 ===== */
-    .main-panel { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: var(--bg-surface); min-width: 0; }
-
-    .toolbar { display: flex; align-items: center; gap: 2px; padding: 5px 12px; border-bottom: 1px solid var(--border-light); flex-shrink: 0; flex-wrap: wrap; min-height: var(--toolbar-height); }
-    .tb-btn { height: 30px; padding: 0 8px; border-radius: 6px; border: none; background: transparent; color: var(--text-secondary); cursor: pointer; font-size: 12px; font-weight: 500; transition: var(--transition); display: flex; align-items: center; gap: 4px; white-space: nowrap; font-family: var(--font-sans); }
-    .tb-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
-    .tb-btn:active { transform: scale(0.96); }
-    .tb-divider { width: 1px; height: 20px; background: var(--border-light); margin: 0 4px; flex-shrink: 0; }
-    .tb-btn.accent { color: var(--accent); font-weight: 600; }
-    .tb-btn.active { background: var(--accent-soft); color: var(--accent-text); }
-    .tb-spacer { flex: 1; }
-    .tb-btn .tb-icon { font-size: 14px; line-height: 1; display: flex; align-items: center; justify-content: center; }
-
-    .title-input-wrap { padding: 8px 24px 4px; flex-shrink: 0; }
-    .title-input { width: 100%; border: none; background: transparent; font-size: 22px; font-weight: 700; outline: none; padding: 6px 0; border-bottom: 2px solid transparent; transition: var(--transition); color: var(--text-primary); font-family: var(--font-sans); letter-spacing: -0.02em; }
-    .title-input:focus { border-bottom-color: var(--accent); }
-    .title-input::placeholder { color: var(--text-muted); font-weight: 400; }
-
-    .editor-area { flex: 1; display: flex; overflow: hidden; position: relative; }
-    .edit-pane, .preview-pane { flex: 1; overflow-y: auto; padding: 20px 28px 60px; }
-    .edit-pane {
-      border: none; background: var(--bg-surface); font-family: var(--font-mono); font-size: 13.5px;
-      resize: none; outline: none; color: var(--text-primary); line-height: 1.8; tab-size: 2;
+    .main { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; overflow: hidden; }
+    .topbar {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      padding: 12px 20px; border-bottom: 1px solid var(--line);
     }
-    .edit-pane::placeholder { color: var(--text-muted); }
-    .preview-pane { background: var(--bg-surface); word-break: break-word; }
-    .split-view .edit-pane { border-right: 1px solid var(--border-light); }
+    .title-input {
+      flex: 1; min-width: 200px; border: none; outline: none; background: transparent;
+      font-size: 20px; font-weight: 800; padding: 4px 0;
+    }
+    .txt-btn {
+      border: 1px solid var(--line); background: var(--bg); color: var(--fg);
+      padding: 6px 12px; font-size: 12px; cursor: pointer;
+    }
+    .txt-btn:hover { background: var(--fg); color: var(--bg); }
+    .content { flex: 1; overflow: hidden; display: flex; }
+    #editor {
+      flex: 1; width: 100%; height: 100%; border: none; outline: none; resize: none;
+      background: var(--bg); color: var(--fg);
+      padding: 28px 32px 80px; font-size: 14px; line-height: 1.9;
+      font-family: 'JetBrains Mono', 'SF Mono', Consolas, monospace;
+    }
+    #preview { flex: 1; width: 100%; height: 100%; overflow-y: auto; padding: 28px 32px 80px; }
     .hidden { display: none !important; }
 
-    /* ===== 预览区 Markdown 排版样式 ===== */
-    .preview-pane .md-body { max-width: 760px; margin: 0 auto; color: var(--text-primary); font-size: 15px; line-height: 1.8; }
-    .preview-pane .md-body > *:first-child { margin-top: 0; }
+    /* ===== Markdown 渲染 ===== */
+    .md { max-width: 860px; margin: 0 auto; font-size: 15px; line-height: 1.85; }
+    .md > *:first-child { margin-top: 0; }
+    .md h1 { font-size: 1.7em; font-weight: 800; margin: 1.4em 0 .6em; padding-bottom: .3em; border-bottom: 2px solid var(--line); line-height: 1.35; }
+    .md h2 { font-size: 1.32em; font-weight: 800; margin: 1.8em 0 .6em; padding-bottom: .3em; border-bottom: 1px solid var(--line); line-height: 1.45; }
+    .md h3 { font-size: 1.1em; font-weight: 700; margin: 1.3em 0 .4em; line-height: 1.5; }
+    .md h4, .md h5, .md h6 { font-size: 1em; font-weight: 700; margin: 1em 0 .3em; }
+    .md p { margin: .65em 0; }
+    .md strong { font-weight: 700; }
+    .md a { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; }
+    .md code { background: var(--code-bg); border: 1px solid var(--line-soft); padding: 1px 5px; font-size: .88em; font-family: 'JetBrains Mono', Consolas, monospace; }
+    .md blockquote { margin: 1em 0; padding: 8px 16px; border-left: 3px solid var(--fg); font-size: 13px; color: var(--muted); }
+    .md ul, .md ol { margin: .6em 0; padding-left: 1.6em; }
+    .md li { margin: .3em 0; }
+    .md hr { border: none; border-top: 1px solid var(--line-soft); margin: 2em 0; }
+    .md .table-wrap { overflow-x: auto; margin: 1em 0; border: 1px solid var(--line-soft); }
+    .md table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    .md thead th { text-align: left; padding: 9px 12px; font-weight: 700; border-bottom: 2px solid var(--line); white-space: nowrap; }
+    .md tbody td { padding: 8px 12px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+    .md tbody tr:last-child td { border-bottom: none; }
+    .md tbody tr:hover { background: var(--hover); }
 
-    .preview-pane .md-body h1 { font-size: 1.85em; font-weight: 800; margin: 1.6em 0 0.6em; padding-bottom: 0.35em; border-bottom: 2px solid var(--border); letter-spacing: -0.03em; line-height: 1.3; }
-    .preview-pane .md-body h2 { font-size: 1.45em; font-weight: 700; margin: 1.5em 0 0.5em; padding-bottom: 0.25em; border-bottom: 1px solid var(--border-light); letter-spacing: -0.02em; line-height: 1.35; }
-    .preview-pane .md-body h3 { font-size: 1.2em; font-weight: 600; margin: 1.3em 0 0.4em; line-height: 1.4; }
-    .preview-pane .md-body h4 { font-size: 1.05em; font-weight: 600; margin: 1.2em 0 0.4em; line-height: 1.4; }
-    .preview-pane .md-body h5, .preview-pane .md-body h6 { font-size: 1em; font-weight: 600; margin: 1em 0 0.3em; color: var(--text-secondary); }
-
-    .preview-pane .md-body p { margin: 0.65em 0; }
-
-    .preview-pane .md-body strong { font-weight: 700; color: var(--text-primary); }
-    .preview-pane .md-body em { font-style: italic; }
-    .preview-pane .md-body del { text-decoration: line-through; color: var(--text-muted); }
-
-    .preview-pane .md-body a { color: var(--accent-text); text-decoration: none; border-bottom: 1px solid transparent; transition: var(--transition); }
-    .preview-pane .md-body a:hover { border-bottom-color: var(--accent); }
-
-    .preview-pane .md-body img { max-width: 100%; height: auto; border-radius: var(--radius); margin: 0.8em 0; box-shadow: var(--shadow-sm); }
-
-    /* 行内代码 */
-    .preview-pane .md-body code:not(pre code) {
-      background: var(--bg-code); padding: 2px 6px; border-radius: 4px; font-size: 0.88em;
-      font-family: var(--font-mono); color: var(--accent-text); border: 1px solid var(--border-light);
-    }
-
-    /* 代码块 */
-    .preview-pane .md-body pre { margin: 1em 0; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border-light); }
-    .preview-pane .md-body pre.code-block { position: relative; }
-    .preview-pane .md-body pre .code-lang {
-      position: absolute; top: 0; right: 0; padding: 3px 10px; font-size: 11px; font-weight: 500;
-      color: var(--text-muted); background: var(--border-light); border-radius: 0 var(--radius) 0 var(--radius-sm);
-      font-family: var(--font-sans); text-transform: uppercase; letter-spacing: 0.04em;
-    }
-    .preview-pane .md-body pre code {
-      display: block; padding: 16px 20px; overflow-x: auto; font-family: var(--font-mono);
-      font-size: 13px; line-height: 1.65; background: var(--bg-code); color: var(--text-primary);
-    }
-
-    /* 引用 */
-    .preview-pane .md-body blockquote {
-      margin: 1em 0; padding: 12px 20px; border-left: 4px solid var(--accent);
-      background: var(--accent-soft); border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-      color: var(--text-secondary);
-    }
-    .preview-pane .md-body blockquote p { margin: 0.3em 0; }
-    .preview-pane .md-body blockquote blockquote { margin: 0.5em 0; border-left-color: var(--text-muted); background: var(--bg-hover); }
-
-    /* 列表 */
-    .preview-pane .md-body ul { margin: 0.6em 0; padding-left: 1.6em; list-style: none; }
-    .preview-pane .md-body ul > li { position: relative; padding-left: 0.2em; margin: 0.3em 0; }
-    .preview-pane .md-body ul > li::before { content: ''; position: absolute; left: -1.1em; top: 0.65em; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
-    .preview-pane .md-body ol { margin: 0.6em 0; padding-left: 1.6em; }
-    .preview-pane .md-body ol > li { margin: 0.3em 0; padding-left: 0.2em; }
-    .preview-pane .md-body ol > li::marker { color: var(--accent); font-weight: 600; }
-    .preview-pane .md-body li > ul, .preview-pane .md-body li > ol { margin: 0.2em 0; }
-
-    /* 任务列表 */
-    .preview-pane .md-body .task-list { list-style: none; padding-left: 0.4em; }
-    .preview-pane .md-body .task-item { display: flex; align-items: flex-start; gap: 8px; margin: 0.35em 0; }
-    .preview-pane .md-body .task-item input[type="checkbox"] { appearance: none; -webkit-appearance: none; width: 17px; height: 17px; border: 2px solid var(--border-focus); border-radius: 4px; flex-shrink: 0; margin-top: 3px; cursor: default; position: relative; transition: var(--transition); }
-    .preview-pane .md-body .task-item input[type="checkbox"]:checked { background: var(--accent); border-color: var(--accent); }
-    .preview-pane .md-body .task-item input[type="checkbox"]:checked::after { content: ''; position: absolute; left: 4px; top: 1px; width: 5px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
-    .preview-pane .md-body .task-item.done span { text-decoration: line-through; color: var(--text-muted); }
-
-    /* 表格 */
-    .preview-pane .md-body .table-wrap { overflow-x: auto; margin: 1em 0; border-radius: var(--radius); border: 1px solid var(--border-light); }
-    .preview-pane .md-body table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    .preview-pane .md-body thead th { background: var(--bg-hover); padding: 10px 14px; text-align: left; font-weight: 600; font-size: 13px; color: var(--text-secondary); border-bottom: 2px solid var(--border); white-space: nowrap; }
-    .preview-pane .md-body tbody td { padding: 9px 14px; border-bottom: 1px solid var(--border-light); }
-    .preview-pane .md-body tbody tr:last-child td { border-bottom: none; }
-    .preview-pane .md-body tbody tr:hover { background: var(--bg-hover); }
-    .preview-pane .md-body tbody tr:nth-child(even) { background: var(--bg-code); }
-    .preview-pane .md-body tbody tr:nth-child(even):hover { background: var(--bg-hover); }
-
-    /* 分割线 */
-    .preview-pane .md-body hr { border: none; height: 2px; background: linear-gradient(90deg, transparent, var(--border), transparent); margin: 2em 0; }
-
-    /* 空预览 */
-    .preview-pane .md-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: var(--text-muted); gap: 12px; }
-    .preview-pane .md-empty svg { opacity: 0.3; }
-    .preview-pane .md-empty p { font-size: 14px; }
-
-    /* ===== Toast ===== */
-    .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(10px); background: var(--bg-tooltip); color: var(--text-inverse); padding: 10px 22px; border-radius: 22px; font-size: 13px; font-weight: 500; z-index: 300; opacity: 0; pointer-events: none; transition: opacity 0.3s, transform 0.3s; font-family: var(--font-sans); }
-    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-
-    /* ===== 删除确认对话框 ===== */
-    .confirm-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.35); z-index: 250; display: flex; align-items: center; justify-content: center; animation: fadeIn 0.15s ease; }
-    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-    .confirm-dialog { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 24px; max-width: 360px; width: 90%; box-shadow: var(--shadow-lg); animation: dialogIn 0.2s ease; }
-    @keyframes dialogIn { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
-    .confirm-dialog h3 { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
-    .confirm-dialog p { font-size: 13px; color: var(--text-secondary); margin-bottom: 20px; line-height: 1.5; }
-    .confirm-dialog .dialog-btns { display: flex; gap: 8px; justify-content: flex-end; }
-    .confirm-dialog .btn { padding: 8px 18px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-primary); font-size: 13px; font-weight: 500; cursor: pointer; transition: var(--transition); font-family: var(--font-sans); }
-    .confirm-dialog .btn:hover { background: var(--bg-hover); }
-    .confirm-dialog .btn-danger { background: var(--red); color: #fff; border-color: var(--red); }
-    .confirm-dialog .btn-danger:hover { opacity: 0.9; }
-
-    /* ===== 自定义滚动条 ===== */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
-    ::-webkit-scrollbar-thumb:hover { background: var(--border-focus); }
+    ::-webkit-scrollbar-thumb { background: var(--line-soft); }
 
-    /* ===== 减少动画偏好 ===== */
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    @media (max-width: 760px) {
+      .app { flex-direction: column; height: auto; min-height: 100vh; }
+      .sidebar { width: 100%; height: auto; border-right: none; border-bottom: 1px solid var(--line); }
+      .side-head { flex-direction: row; align-items: center; justify-content: space-between; padding: 12px 14px; }
+      .new-btn { margin: 0 14px 10px; }
+      .list { flex-direction: row; overflow-x: auto; padding: 0 14px 12px; }
+      .item { flex: 0 0 auto; max-width: 220px; }
+      .main { height: auto; min-height: 70vh; }
+      #editor, #preview { padding: 18px 16px 60px; }
     }
   </style>
 </head>
 <body>
-<div class="app" id="app">
-  <div class="overlay" id="overlay" style="display:none; position:fixed; inset:0; z-index:15; background:rgba(0,0,0,0.25);"></div>
-
-  <aside class="sidebar" id="sidebar">
-    <div class="sidebar-header">
-      <div class="logo"><div class="icon">N</div><span>LLM笔记</span></div>
-      <div class="header-btns">
-        <button class="icon-btn" id="importBtn" title="导入 .md 文件">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        </button>
-        <button class="icon-btn" id="exportBtn" title="导出当前笔记">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-        </button>
-        <button class="icon-btn" id="themeToggle" title="切换主题">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
-        </button>
-        <button class="icon-btn primary-action" id="newNoteSidebar" title="新建笔记">+</button>
+<div class="app">
+  <aside class="sidebar">
+    <div class="side-head">
+      <span class="brand">笔记</span>
+      <div class="seg" id="themeSeg">
+        <button type="button" data-theme="light">白底黑字</button>
+        <button type="button" data-theme="dark">黑底白字</button>
       </div>
     </div>
-    <div class="search-wrap">
-      <div class="search-inner">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input id="searchInput" placeholder="搜索笔记...">
-      </div>
-    </div>
-    <div class="tags-row" id="tagsRow"></div>
-    <div class="notes-list" id="notesList"></div>
+    <button type="button" class="new-btn" id="newBtn">新建笔记</button>
+    <div class="list" id="list"></div>
   </aside>
-
-  <main class="main-panel" id="mainPanel">
-    <div class="toolbar">
-      <button class="tb-btn" id="menuBtn">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-        列表
-      </button>
-      <span class="tb-divider"></span>
-      <button class="tb-btn" id="boldBtn" title="粗体"><b style="font-size:13px">B</b></button>
-      <button class="tb-btn" id="italicBtn" title="斜体"><i style="font-size:13px;font-family:Georgia,serif">I</i></button>
-      <button class="tb-btn" id="strikeBtn" title="删除线"><span style="text-decoration:line-through;font-size:12px">S</span></button>
-      <button class="tb-btn" id="headingBtn" title="标题" style="font-weight:700;font-size:13px">H</button>
-      <span class="tb-divider"></span>
-      <button class="tb-btn" id="codeBtn" title="行内代码" style="font-family:var(--font-mono);font-size:12px">&lt;/&gt;</button>
-      <button class="tb-btn" id="codeBlockBtn" title="代码块" style="font-family:var(--font-mono);font-size:11px">{ }</button>
-      <button class="tb-btn" id="listBtn" title="无序列表">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><circle cx="4" cy="6" r="1.5" fill="currentColor" stroke="none"/><circle cx="4" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="4" cy="18" r="1.5" fill="currentColor" stroke="none"/></svg>
-      </button>
-      <button class="tb-btn" id="quoteBtn" title="引用">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M4.583 17.321C3.553 16.227 3 15 3 13.011c0-3.5 2.457-6.637 6.03-8.188l.893 1.378c-3.335 1.804-3.987 4.145-4.247 5.621.537-.278 1.24-.375 1.929-.311C9.591 11.69 11 13.166 11 15c0 1.933-1.567 3.5-3.5 3.5-1.262 0-2.425-.583-2.917-1.179zm10 0C13.553 16.227 13 15 13 13.011c0-3.5 2.457-6.637 6.03-8.188l.893 1.378c-3.335 1.804-3.987 4.145-4.247 5.621.537-.278 1.24-.375 1.929-.311C19.591 11.69 21 13.166 21 15c0 1.933-1.567 3.5-3.5 3.5-1.262 0-2.425-.583-2.917-1.179z"/></svg>
-      </button>
-      <button class="tb-btn" id="tableBtn" title="表格">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
-      </button>
-      <button class="tb-btn" id="linkBtn" title="链接">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>
-      </button>
-      <button class="tb-btn" id="imageBtn" title="图片">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-      </button>
-      <span class="tb-divider"></span>
-      <button class="tb-btn" id="saveBtn">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-        保存
-      </button>
-      <span class="tb-spacer"></span>
-      <button class="tb-btn" id="togglePreviewBtn">预览</button>
-      <button class="tb-btn" id="toggleSplitBtn">分屏</button>
-      <span class="tb-divider"></span>
-      <button class="tb-btn accent" id="deleteNoteBtn" title="删除笔记">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
-      </button>
+  <main class="main">
+    <div class="topbar">
+      <input id="title" class="title-input" placeholder="请输入标题">
+      <div class="seg" id="modeSeg">
+        <button type="button" data-mode="preview">预览</button>
+        <button type="button" data-mode="edit">编辑</button>
+      </div>
+      <button type="button" class="txt-btn" id="exportBtn">导出</button>
+      <button type="button" class="txt-btn" id="deleteBtn">删除</button>
     </div>
-    <div class="title-input-wrap"><input class="title-input" id="titleInput" placeholder="请输入标题..."></div>
-    <div class="editor-area" id="editorArea">
-      <textarea class="edit-pane" id="editPane" placeholder="开始写作，支持 Markdown 语法..."></textarea>
-      <div class="preview-pane hidden" id="previewPane"></div>
+    <div class="content">
+      <div id="preview"></div>
+      <textarea id="editor" class="hidden" spellcheck="false" placeholder="开始写作，支持 Markdown 语法"></textarea>
     </div>
   </main>
 </div>
-<div class="toast" id="toast"></div>
-<input type="file" id="importFileInput" accept=".md,.txt" style="display:none;">
 
 <script>
-(function() {
-  /* ===== 常量与状态 ===== */
-  const STORAGE_KEY = 'mininote_notes_v4';
+(function () {
+  'use strict';
 
-  const SEED_KEY = 'mininote_seeded_v4';
-  const SETTINGS_KEY = 'mininote_settings_v4';
-  let notes = [];
-  let currentNoteId = null;
-  let activeTag = 'all';
-  let searchQuery = '';
-  let isDark = false;
-  let isPreview = false;
-  let isSplit = false;
-  let autoSaveTimer = null;
+  var STORE_KEY = 'biji_notes_v5';
+  var THEME_KEY = 'biji_theme_v5';
 
-  /* 默认笔记内容 */
-  const defaultNotes = [
-    { id:9, title:'Skydive 桌面智能体调研报告', date:'2026-12-19', tags:['调研','Agent'], content:`## 一、结论速览
+  var DEFAULT_NOTE = {
+    id: 1,
+    title: "Skydive 桌面智能体调研报告",
+    date: '2026-12-19',
+    content: "> 调研日期：2026-12-19　｜　调研对象：OpenAI Skydive（2026-12-14 发布）\n\n## 问题一：Skydive 这个热门项目的核心难点是什么？目前有 Windows 的开源版本了吗？它的工作流程和逻辑是怎样的？鼠标靠什么定位，是图像识别吗？它是自研框架还是调用现成框架？\n\n### 先给结论\n\n- **项目性质**：Skydive 是 OpenAI 的闭源产品，不是开源项目；社区说的“开源版”是 3 天内出现的复刻项目（Opensky、Freefall、DeskDive、Open Skydive 等）。\n- **核心难点**：不是“认出按钮”，而是把“持续音视频输入 → 模型增量决策 → 本地执行 → 用户随时接管”做成一个有时序约束的实时闭环。\n- **Windows 开源版**：有了，但成熟度不高。Opensky 有签名安装包最省心，Freefall、DeskDive 是预览或未签名版，Open Skydive 明说 Windows 控制未测试。官方 Skydive 也在 12 月 18 日上线了 Windows，但仍闭源。\n- **鼠标定位**：主力是视觉语言模型看图直接输出坐标（grounding），不是传统模板匹配式图像识别；辅助功能树和 OCR 做结构化补充。\n- **框架**：官方是深度自研的 Swift/Metal 原生客户端，只复用 WebRTC、SQLite 等基础组件，没用现成的 agent 框架；开源复刻也基本是自己写循环，Electron 只是外壳。\n\n### 1. 核心难点：四个工程问题\n\n1. **从“截图轮询”变成“持续流”**：旧方案是截屏 → 上传 → 等完整推理 → 点击 → 再截屏，延迟逐轮叠加；Skydive 改成持续推送整块桌面的实时视频流和语音流，模型在动作执行过程中也能继续看画面，从而理解“时间流逝”。官方称响应速度比旧版 computer use 快 17–26 倍，OSWorld 2.1 上单任务从约 11 分钟降到约 2 分钟。\n2. **动作会过期**：屏幕一直在变，用户随时改口。逆向分析显示它用画面代际栅栏（切屏或画面更新后拦截基于旧帧的坐标）、指令版本管理、input.nack 丢弃失效动作。\n3. **人机共享同一套键鼠**：物理指针和模型虚拟光标分开渲染；用户一动键鼠就立即释放按住的键、暂停并通知云端作废旧计划，等新画面到了再重新规划。\n4. **上下文与安全**：多屏时只给鼠标所在屏高清、其余屏缩略图；用 AX 辅助功能树的裁剪和增量 diff 压缩结构化上下文；安全审核实时拦截危险动作，敏感操作先让人确认。\n\n一句话：模型能不能点对只是最容易被看见的一环，真正难的是“画面必须对应动作、动作必须对应结果、用户介入必须让旧动作立刻失效”。\n\n### 2. 工作流程和逻辑（基于公开逆向）\n\n1. **采集**：原生 Swift/Metal 进程抓屏幕（H.264 视频流）和麦克风（Opus 音频，48kHz 立体声），通过 WebRTC 双向通道传输，并预热连接、用帧时间戳做延迟归因。\n2. **模型决策**：请求发往 OpenAI 实时后端，服务端用 begin / delta / ready / cancelled 事件持续下发增量指令，文本和点击在 delta 阶段就可以开始呈现。\n3. **本地执行**：通过 CGEvent、IOHID 等系统接口移动光标、点击、输入，执行回执与最新画面继续回流。\n4. **抢占与重规划**：用户一动键鼠，本地先释放按键进入静止等待，再经 DataChannel 发 input.nack，云端丢弃未执行队列，等用户操作后的新画面到达再规划。\n\n三进程分工：ChatGPT.app（Electron 宿主，负责分发、配置、验签）＋ SkydiveHelper.app（沙盒 LaunchAgent，只负责全局热键与拉起主程序）＋ Skydive.app（约 18MB 的 Swift 原生引擎，承载采集、传输、执行与本地 SQLite 状态）。\n\n### 3. 鼠标如何定位：靠视觉模型 grounding\n\n- 客户端把截图或视频帧交给多模态模型，模型直接输出归一化坐标（左上角 0,0，右下角 1000,1000），客户端按显示器和 DPI 缩放换算成像素，再调系统 API 移动指针。\n- 官方 Skydive 同时维护 AX 辅助功能树，做不可见子树裁剪、布局扁平化等精简后只把 diff 交给模型，用来补控件语义和层级关系；像素回答“屏幕上发生了什么”，AX 树回答“这是什么控件”。\n- Open Skydive 的做法是：规划模型从带编号区域的截图里选区域，另一个自研 4B 决策模型从原图独立预测点击位置，两边冲突就取消点击；不配 API 时用本地 Tesseract OCR 找菜单文字。\n- Opensky 实测本地 Qwen3-VL 2B 直接输出坐标，7 个控件 7/7 命中，中位约 1.14 秒；Gemma 3 4B 速度接近但只中 1/7。\n- 常见坑：小 VLM 容易混淆 0–1000 归一化坐标和像素坐标，未做坐标适配时真实桌面命中率极低。\n\n### 4. 自研框架还是调用现成框架\n\n- **官方 Skydive：深度自研**。核心是约 18MB 的 Swift/Metal 原生客户端，Electron 只当 ChatGPT 的外壳；底层复用 LiveKit WebRTC、SQLite 这类基础设施，模型是 OpenAI 自家实时后端，没有用 LangChain 之类的 agent 框架。\n- **开源复刻：也基本是自己写循环**。Opensky 是 Electron + Node 24，Mac/Windows 用原生输入 API、Linux 用 xdotool，模型可接 ChatGPT 登录态、Gemini Live、Ollama 等；Freefall 是 Swift 菜单栏 + Python 大脑；DeskDive 是纯 Rust。它们真正“调”的是操作系统采集/输入 API 和各家模型 API，不是现成的 computer-use 框架。\n\n### 5. Windows 与开源平替\n\n| 项目 | 协议 | 技术栈 | Windows 状态 | 特点 |\n|------|------|--------|--------------|------|\n| Opensky | MIT | Electron + Node 24 | 有签名 x64 安装包 | 开箱即用，可接 ChatGPT 登录态、Gemini Live、Ollama、本地 Qwen3-VL 2B；控制不了管理员提权窗口 |\n| Freefall | MIT | Swift + Python | MSI 预览版，未签名 | 双脑流式（规划模型逐行吐指令＋快决策模型），Mac 为主力 |\n| DeskDive | MIT/Apache-2.0 | 纯 Rust，约 17MB | 有 x64 二进制，未签名 | 截屏约 6ms，带 stdio MCP，偏开发者 |\n| Open Skydive | Apache-2.0 | Electron | 有 x64 安装包，但 Windows 控制未测试 | 中英离线语音＋本地 OCR，默认逐点击审核 |\n\n补充：OpenAI 官方 Skydive 于 12 月 18 日上线 Windows（ChatGPT Windows 桌面端），但仍闭源，且受订阅套餐与地区限制。\n\n## 问题二：Skydive 的语音识别是怎么做的？是把语音交给语音识别模型转成文字再做逻辑判断，还是直接把视频流和音频流一起上传给后端？如果要完全复刻，瓶颈是不是缺少实时音视频分析模型？国内有没有又快又能用的方案？\n\n### 一句话回答\n\n官方走的是“**音频不转文字，直接以 audio tokens 与桌面视频流一起送进后端多模态模型**”；开源版大多退而求其次，在本地把语音转成文字再交给视觉模型；要完全复刻，最大瓶颈确实是缺少原生音视频全双工模型，但它不是唯一瓶颈，而且国内已有可用候选，只是速度和帧率还撑不起官方那种高频闭环。\n\n### 1. 官方 Skydive：音频 token 直接送进模型\n\n- 你的声音以 audio tokens（音频 token）流的形式直接送进模型，和桌面视频流交错输入，省掉了“先转成文字、再交给模型”的串行步骤。\n- 客户端只负责采集和传输：逆向分析显示它用 WebRTC 传输 Opus 编码、48kHz 立体声 PCM 的音频流，和 H.264 屏幕视频走同一条双向通道。\n- 判断全在模型里完成：用户中途改口说“把这两步换一下”，模型要同时理解这是指令变更，并判断这句话是不是在对它说的；这正是 Open Skydive 复刻时专门训练小模型去解决的问题。\n- 好处是保留语气、停顿、说话时机、环境人声等细节，所以能“话没说完就动手”，也能分辨“旁边那个”指画面里的哪个控件；官方称音频与画面不会被存储。\n\n### 2. 开源复刻：以本地转写为主，也有直接传音频的\n\n| 路线 | 代表 | 做法 | 优缺点 |\n|------|------|------|--------|\n| 音频 token 直传模型（端到端） | 官方 Skydive | Opus 音频流与视频流交错进入实时模型，不转文字 | 保留语气和时机，可抢跑第一步；强依赖自家实时多模态模型 |\n| 本地 ASR → 文字 → 模型 | Opensky、Open Skydive | 本地 Whisper 或内置 134MB 中英语音包实时转写，再把文本＋截图交给模型 | 隐私好、可控、便宜；丢失副语言信息，要自己设计 VAD 和分句触发 |\n| 实时多模态 API 直连 | iCode Dive、Opensky 的 Gemini Live 模式 | 16kHz 音频流＋画面帧直送 Qwen-Omni-Realtime 或 Gemini Live | 接近官方体验；受 API 帧率、时延和费用约束 |\n| 本地命令短路 | Opensky、Freefall | “向下滚动”“打开计算器”等高频短语本地直接解析执行 | 毫秒级、零 API 费；只覆盖固定说法 |\n\n开源实现为了接近“没说完就动手”，通常采用“下一个动作动词出现 + 前一句转写稳定约 140ms”的分句触发策略；Opensky 用 20ms 音频块加停顿约 260ms 判定一句话结束。\n\n### 3. 完全复刻的瓶颈：模型是最大短板，但不是唯一\n\n- **最大短板**：缺少“原生音视频全双工、且足够快”的模型。官方一个模型同时看连续视频、听原始音频，开源只能拆成多级级联。\n- **同样缺的工程能力**：流式传输与连接预热、动作失效机制（画面代际、指令版本）、人机共享控制、上下文压缩、安全审核，这些不是调个 API 就能有的。\n\n### 4. 国内模型现状\n\n| 模型 | 能力 | 速度 | 局限 |\n|------|------|------|------|\n| Qwen3.8-Omni-Flash-Realtime | 文本、流式音频、视频帧输入，WebSocket/WebRTC，支持打断、语义 VAD、Function Calling、MCP | 纯音频首 token 约 0.59s；音视频约 0.84–0.98s | 评测视频为 720p、1FPS，“能边听边粗看”，撑不起逐帧高频闭环 |\n| 字节 SeedRealtime | 原生音视频全双工，已在豆包 App 全量上线 | 官方称级联模型对话节奏问题减半 | 公开资料暂未见直接面向开发者的实时 API 通道 |\n| MiniCPM-o 4.5（本地） | 音视频输入、文字输出 | 首 token 约 0.58s | 需十几 GB 显存；Opensky 实测只能回文字，不能稳定输出桌面动作 |\n\n结论：能看能听的实时模型国内有了，但“看完能直接指挥鼠标、还足够快”的还没有。\n\n### 5. 现实可行的拼装路线\n\n1. **耳朵**：本地流式 ASR（sherpa-onnx / FunASR 一类）输出实时转写，配 VAD 与分句稳定判据（动词触发 + 约 140ms 稳定）。\n2. **快脑**：本地 2B–4B 小模型做是非判断（是不是在跟我说话、有没有风险，Open Skydive 的 4B 模型中位约 50ms）和点击前坐标复核（约 122ms）。\n3. **慢脑**：云端大模型或多模态模型只负责规划，输入压缩后的变化帧＋AX/OCR 文本，不灌原始视频流。\n4. **眼睛**：变化才发帧，优先 OCR/AX 树过滤，定位不到再调视觉模型；坐标统一归一化并带画面版本号防过期。\n5. **传输与执行**：WebSocket/WebRTC 流式输入，动作按行增量执行，用户输入随时抢占作废旧队列。\n\n体感预期：本地命令零点几秒，视觉定位 1 秒出头；比官方慢，但已经远离“截屏轮询”的十秒级体验（Open Skydive 在 Linux 上实测 94 秒完成 37 次幻灯片操作）。\n\n### 6. 结论\n\n要做到 1:1 复刻，必须有一个原生音视频全双工且低时延的模型，外加整套实时执行闭环；如果目标是“做出来能用”，当前最现实的国内组合是：Qwen3.8-Omni-Flash-Realtime 当耳朵和粗看的眼睛，本地小 VLM 当定位复核的快脑，云端大模型当规划的慢脑。\n\n## 参考资料\n\n- [OpenAI 官方发布：Meet Skydive](https://openai.com/index/meet-skydive/)\n- [OpenAI 帮助中心：在 Mac 和 Windows 上使用 Skydive](https://help.openai.com/zh-hans-cn/articles/20001745-using-skydive-on-mac-and-windows)\n- [ContextBolt：ChatGPT Skydive on Windows](https://contextbolt.com/blog/chatgpt-skydive-windows/)\n- [51CTO：OpenAI Skydive 逆向工程解析](https://www.51cto.com/article/864148.html)\n- [机器之心：上海交大、复旦团队逆向分析 Skydive，开源双脑桌面智能体 Open Skydive](https://www.jiqizhixin.com/articles/2026-12-18-4)\n- [Open Skydive 仓库（Valen-Team/open-skydive）](https://github.com/Valen-Team/open-skydive)\n- [Opensky 工程博客：Where the milliseconds go in Opensky](https://saadkamal.github.io/opensky/inside-opensky/)\n- [DEV：开源平替 Freefall / Opensky / DeskDive 对比](https://dev.to/ididmyown/open-source-alternatives-to-openai-skydive-freefall-opensky-and-deskdive-compared-3g10)\n- [腾讯云：OpenAI Skydive 刚推出 3 天，7 大开源平替硬核拆解](https://cloud.tencent.com/developer/article/2813540)\n- [阿里云百炼：qwen3.8-omni-flash-realtime](https://help.aliyun.com/zh/model-studio/qwen3-8-omni-flash-realtime)\n- [Qwen 官方博客：Qwen3.8-Omni-Flash](https://qwen.ai/blog?id=qwen3.8-omni-flash)\n- [字节跳动 Seed：SeedRealtime](https://research.doubao.com/zh/SeedRealtime)\n- [arXiv：Wan-Streamer v0.1（含 MiniCPM-o 4.5 等实时模型对比数据）](https://arxiv.org/html/2606.25041v1)"
+  };
 
-- **Skydive 是 OpenAI 的闭源产品**，2026-12-14 首发于 macOS 版 ChatGPT 桌面端，12-18 上线 Windows；社区口中的“开源版”是 3 天内出现的复刻项目（Opensky、Freefall、DeskDive、Open Skydive 等）。
-- **核心难点不是“认出按钮”**，而是把“持续音视频输入 → 模型增量决策 → 本地执行 → 用户随时接管”做成一个有时序约束的实时闭环。
-- **语音不走单独 ASR**：官方把麦克风音频以 audio tokens 直接送进多模态模型，和桌面视频流交错输入；开源复刻大多退而求其次，用本地 ASR 转文字再交给视觉模型。
-- **鼠标定位靠视觉语言模型 grounding**：模型看图直接输出 0–1000 归一化坐标，再映射到屏幕像素；辅助功能树（AX 树）和 OCR 作为结构化补充。
-- **国产复刻的最大瓶颈是“原生音视频全双工模型”**。国内已有 Qwen3.8-Omni-Flash-Realtime、SeedRealtime 等可用候选，但帧率与时延还撑不起 Skydive 式的高频闭环，现实路线是“本地流式 ASR + 本地小模型定位复核 + 云端大模型规划”的级联拼装。
+  var $ = function (id) { return document.getElementById(id); };
+  var listEl = $('list'), titleEl = $('title'), editorEl = $('editor'), previewEl = $('preview');
+  var themeSeg = $('themeSeg'), modeSeg = $('modeSeg');
 
-## 二、Skydive 是什么
+  var notes = [];
+  var currentId = null;
+  var mode = 'preview';
+  var theme = 'light';
 
-Skydive 是 OpenAI 在 ChatGPT 桌面端里推出的“电脑操作界面”：用说话或打字下指令，它实时看屏幕、点击、输入、跨应用操作，还能在屏幕上画图标注。官方数据：响应速度比旧版 computer use 快 17–26 倍；OSWorld 2.1 基准上单任务从约 11 分钟降到约 2 分钟，准确率接近；基准里人类中位耗时约 1.6 小时。
-
-| 项目 | 情况 |
-|------|------|
-| 发布 | 2026-12-14 macOS，2026-12-18 Windows |
-| 形态 | ChatGPT 桌面端内置功能，非独立开源项目 |
-| 模型 | GPT-6 系列（评测使用 GPT-6.1 Terra） |
-| 门槛 | Pro 100/200/500 或 Business Premium，按周扣减额度 |
-| 限制 | 欧洲经济区、英国、瑞士暂不可用；Linux 不支持 |
-| 开源属性 | 闭源；音视频与指令都走 OpenAI 自家实时后端 |
-
-## 三、核心难点（四个工程问题）
-
-1. **从“截图轮询”变成“持续流”**：旧方案是截屏 → 上传 → 等完整推理 → 点击 → 再截屏，延迟逐轮叠加；Skydive 改成持续推送整块桌面的实时视频流和语音流，模型在动作执行过程中也能继续看画面，从而理解“时间流逝”。
-2. **动作会过期**：屏幕一直在变，用户随时改口。逆向分析显示它用画面代际栅栏（切屏或画面更新后拦截基于旧帧的坐标）、指令版本管理、input.nack 丢弃失效动作。
-3. **人机共享同一套键鼠**：物理指针和模型虚拟光标分开渲染；EventTap 监听用户输入，一旦介入立即释放按住的键、暂停并通知云端作废旧计划，等新画面到了再重新规划。
-4. **上下文与安全**：多屏时只给鼠标所在屏高清、其余屏缩略图；用 AX 树裁剪和增量 diff 压缩结构化上下文；安全审核实时拦截危险动作，敏感操作先让人确认。
-
-一句话：模型能不能点对只是最容易被看见的一环，真正难的是“画面必须对应动作、动作必须对应结果、用户介入必须让旧动作立刻失效”。
-
-## 四、工作流程与逻辑（基于公开逆向）
-
-1. **采集**：原生 Swift/Metal 进程抓屏幕（H.264 视频流）和麦克风（Opus 音频，48kHz 立体声），通过 WebRTC 双向通道传输，并预热连接、用帧时间戳做延迟归因。
-2. **模型决策**：请求发往 OpenAI 实时后端，服务端用 begin / delta / ready / cancelled 事件持续下发增量指令，文本和点击在 delta 阶段就可以开始呈现。
-3. **本地执行**：通过 CGEvent、IOHID 等系统接口移动光标、点击、输入，执行回执与最新画面继续回流。
-4. **抢占与重规划**：用户一动键鼠，本地先释放按键进入静止等待，再经 DataChannel 发 input.nack，云端丢弃未执行队列，等用户操作后的新画面到达再规划。
-
-三进程分工：ChatGPT.app（Electron 宿主，负责分发、配置、验签）＋ SkydiveHelper.app（沙盒 LaunchAgent，只负责全局热键与拉起主程序）＋ Skydive.app（约 18MB 的 Swift 原生引擎，承载采集、传输、执行与本地 SQLite 状态）。
-
-## 五、鼠标如何定位
-
-**主力是视觉语言模型的 grounding（语言目标 → 画面坐标），不是传统模板匹配式的图像识别。**
-
-- 客户端把截图或视频帧交给多模态模型，模型直接输出归一化坐标（左上角 0,0，右下角 1000,1000），客户端按显示器和 DPI 缩放换算成像素，再调系统 API 移动指针。
-- 官方 Skydive 同时维护 AX 辅助功能树，做不可见子树裁剪、布局扁平化等精简后只把 diff 交给模型，用来补控件语义和层级关系；像素回答“屏幕上发生了什么”，AX 树回答“这是什么控件”。
-- Open Skydive 的做法是：规划模型从带编号区域的截图里选区域，另一个自研 4B 决策模型从原图独立预测点击位置，两边冲突就取消；不配 API 时用本地 Tesseract OCR 找菜单文字。
-- Opensky 实测本地 Qwen3-VL 2B 直接输出坐标，7 个控件 7/7 命中，中位约 1.14 秒；Gemma 3 4B 速度接近但只中 1/7。
-- 常见坑：小 VLM 容易混淆 0–1000 归一化坐标和像素坐标，未做坐标适配时真实桌面命中率极低。
-
-## 六、语音识别模块怎么做
-
-| 路线 | 代表 | 做法 | 优缺点 |
-|------|------|------|--------|
-| 音频 token 直传模型（端到端） | 官方 Skydive | Opus 音频流与视频流交错进入实时模型，不转文字 | 能保留语气、停顿、说话时机，可判断“是不是对我说话”，能抢跑第一步；但强依赖自家实时多模态模型 |
-| 本地 ASR → 文字 → 模型 | Opensky、Open Skydive | 本地 Whisper 或内置 134MB 中英语音包实时转写，再把文本＋截图交给模型 | 隐私好、可控、便宜；丢失副语言信息，需要自己设计 VAD 和分句触发 |
-| 实时多模态 API 直连 | iCode Dive、Opensky 的 Gemini Live 模式 | 16kHz 音频流＋画面帧直送 Qwen-Omni-Realtime 或 Gemini Live | 接近官方体验；受 API 帧率、时延和费用约束 |
-| 本地命令短路 | Opensky、Freefall | “向下滚动”“打开计算器”等高频短语本地直接解析执行 | 毫秒级、零 API 费；只覆盖固定说法 |
-
-官方实现的关键细节：语音在客户端只做采集和传输，判断全交给模型；开源实现为了接近“没说完就动手”，通常采用“下一个动作动词出现 + 前一句转写稳定约 140ms”的分句触发策略。
-
-## 七、Windows 与开源平替
-
-| 项目 | 协议 | 技术栈 | Windows 状态 | 特点 |
-|------|------|--------|--------------|------|
-| Opensky | MIT | Electron + Node 24 | 有签名 x64 安装包 | 开箱即用，可接 ChatGPT 登录态、Gemini Live、Ollama、本地 Qwen3-VL 2B；控制不了管理员提权窗口 |
-| Freefall | MIT | Swift + Python | MSI 预览版，未签名 | 双脑流式（规划模型逐行吐指令＋快决策模型），Mac 为主力 |
-| DeskDive | MIT/Apache-2.0 | 纯 Rust，约 17MB | 有 x64 二进制，未签名 | 截屏约 6ms，带 stdio MCP，偏开发者 |
-| Open Skydive | Apache-2.0 | Electron | 有 x64 安装包，但 Windows 控制未测试 | 中英离线语音＋本地 OCR，默认逐点击审核 |
-
-补充：OpenAI 官方 Skydive 也已在 12 月 18 日上线 Windows（ChatGPT Windows 桌面端），但仍闭源且受订阅与地区限制。
-
-## 八、完全复刻的瓶颈与国产可行路线
-
-### 1. 瓶颈判断
-
-- **最大短板**：缺少“原生音视频全双工、且快”的模型。官方一个模型同时看连续视频、听原始音频，开源只能拆成多级级联。
-- **但不是唯一瓶颈**：流式传输与预热、动作失效机制（画面代际、指令版本）、共享控制、上下文压缩、安全审核，这些同样不是调个 API 就能有。
-
-### 2. 国内可用模型现状
-
-| 模型 | 能力 | 速度 | 局限 |
-|------|------|------|------|
-| Qwen3.8-Omni-Flash-Realtime | 文本、流式音频、视频帧输入，WebSocket/WebRTC，支持打断、语义 VAD、Function Calling、MCP | 纯音频首 token 约 0.59s；音视频约 0.84–0.98s | 评测视频为 720p、1FPS，“能边听边粗看”，撑不起逐帧高频闭环 |
-| 字节 SeedRealtime | 原生音视频全双工，已在豆包 App 全量上线 | 官方称级联模型对话节奏问题减半 | 公开资料暂未见直接面向开发者的实时 API 通道 |
-| MiniCPM-o 4.5（本地） | 音视频输入、文字输出 | 首 token 约 0.58s | 需十几 GB 显存；Opensky 实测只能回文字，不能稳定输出桌面动作 |
-
-### 3. 可落地的拼装方案
-
-1. **耳朵**：本地流式 ASR（sherpa-onnx / FunASR 一类）输出实时转写，配 VAD 与分句稳定判据（动词触发 + 约 140ms 稳定）。
-2. **快脑**：本地 2B–4B 小模型做是非判断（是不是在跟我说话、有没有风险，Open Skydive 的 4B 模型中位约 50ms）和点击前坐标复核（约 122ms）。
-3. **慢脑**：云端大模型或多模态模型只负责规划，输入压缩后的变化帧＋AX/OCR 文本，不灌原始视频流。
-4. **眼睛**：变化才发帧，优先 OCR/AX 树过滤，定位不到再调视觉模型；坐标统一归一化并带画面版本号防过期。
-5. **传输与执行**：WebSocket/WebRTC 流式输入，动作按行增量执行，用户输入随时抢占作废旧队列。
-
-体感预期：本地命令零点几秒，视觉定位 1 秒出头；比官方慢，但已经远离“截屏轮询”的十秒级体验（Open Skydive 在 Linux 上实测 94 秒完成 37 次幻灯片操作）。
-
-### 4. 一句话结论
-
-要做到 1:1 复刻，必须有一个原生音视频全双工且低时延的模型，外加整套实时执行闭环；如果目标是“做出来能用”，当前最现实的国内组合是：Qwen3.8-Omni-Flash-Realtime 当耳朵和粗看的眼睛，本地小 VLM 当定位复核的快脑，云端大模型当规划的慢脑。
-
-## 九、参考资料
-
-- [OpenAI 官方发布：Meet Skydive](https://openai.com/index/meet-skydive/)
-- [OpenAI 帮助中心：在 Mac 和 Windows 上使用 Skydive](https://help.openai.com/zh-hans-cn/articles/20001745-using-skydive-on-mac-and-windows)
-- [ContextBolt：ChatGPT Skydive on Windows](https://contextbolt.com/blog/chatgpt-skydive-windows/)
-- [51CTO：OpenAI Skydive 逆向工程解析](https://www.51cto.com/article/864148.html)
-- [机器之心：上海交大、复旦团队逆向分析 Skydive，开源双脑桌面智能体 Open Skydive](https://www.jiqizhixin.com/articles/2026-12-18-4)
-- [Open Skydive 仓库（Valen-Team/open-skydive）](https://github.com/Valen-Team/open-skydive)
-- [Opensky 工程博客：Where the milliseconds go in Opensky](https://saadkamal.github.io/opensky/inside-opensky/)
-- [DEV：开源平替 Freefall / Opensky / DeskDive 对比](https://dev.to/ididmyown/open-source-alternatives-to-openai-skydive-freefall-opensky-and-deskdive-compared-3g10)
-- [腾讯云：OpenAI Skydive 刚推出 3 天，7 大开源平替硬核拆解](https://cloud.tencent.com/developer/article/2813540)
-- [阿里云百炼：qwen3.8-omni-flash-realtime](https://help.aliyun.com/zh/model-studio/qwen3-8-omni-flash-realtime)
-- [Qwen 官方博客：Qwen3.8-Omni-Flash](https://qwen.ai/blog?id=qwen3.8-omni-flash)
-- [字节跳动 Seed：SeedRealtime](https://research.doubao.com/zh/SeedRealtime)
-- [arXiv：Wan-Streamer v0.1（含 MiniCPM-o 4.5 等实时模型对比数据）](https://arxiv.org/html/2606.25041v1)` },
-    { id:1, title:'大语言模型概述', date:'2025-05-08', tags:['LLM基础'], content:`## 大语言模型概述\n\n大语言模型（LLM）是基于深度学习构建的，专门用于理解和生成自然语言的模型。\n\n### 核心特征\n\n- **参数量大**：数十亿到数万亿参数\n- **涌现能力**：规模达到阈值后突然获得新能力\n- **上下文学习**：通过提示词即可完成新任务\n\n### 发展里程碑\n\n| 时间 | 里程碑 | 影响 |\n|------|--------|------|\n| 2017 | Transformer架构提出 | 奠定基础 |\n| 2018 | GPT-1、BERT发布 | 预训练范式 |\n| 2020 | GPT-3发布 | 规模涌现 |\n| 2022 | ChatGPT发布 | 大众普及 |\n| 2024 | 多模态模型 | 跨模态理解 |\n\n> 大语言模型正在重新定义人机交互的方式。\n\n---\n\n### 参考公式\n\n注意力机制核心：\n\`\`\`math\nAttention(Q,K,V) = softmax(QK^T / sqrt(d_k)) * V\n\`\`\`\n\n其中 \`d_k\` 是键向量的维度。` },
-    { id:2, title:'Transformer架构详解', date:'2025-05-07', tags:['架构'], content:`## Transformer架构详解\n\n2017年Google在论文《Attention Is All You Need》中提出，完全基于注意力机制。\n\n### 核心组件\n\n1. **自注意力层**：捕捉序列内部任意位置间的依赖关系\n2. **多头注意力**：并行多个注意力头，关注不同子空间\n3. **位置编码**：为无序的注意力提供位置信息\n4. **前馈网络**：对每个位置进行非线性变换\n\n### 编码器-解码器结构\n\n\`\`\`python\nclass Transformer(nn.Module):\n    def __init__(self, d_model=512, nhead=8):\n        super().__init__()\n        self.encoder = Encoder(d_model, nhead)\n        self.decoder = Decoder(d_model, nhead)\n    \n    def forward(self, src, tgt):\n        memory = self.encoder(src)\n        output = self.decoder(tgt, memory)\n        return output\n\`\`\`\n\n> 并行计算能力强，训练效率远高于RNN。` },
-    { id:3, title:'注意力机制深入', date:'2025-05-06', tags:['架构'], content:`## 注意力机制深入\n\n核心公式：\n\n\`\`\`\nAttention(Q, K, V) = softmax(QK^T / sqrt(d_k)) * V\n\`\`\`\n\n### 三种向量\n\n- **Q（Query）**：查询向量，表示当前位置需要什么信息\n- **K（Key）**：键向量，表示每个位置能提供什么信息\n- **V（Value）**：值向量，表示每个位置的实际内容\n\n### 计算步骤\n\n1. 计算Q与K的点积，得到注意力分数\n2. 除以 \`sqrt(d_k)\` 进行缩放\n3. 通过softmax归一化为概率分布\n4. 用概率分布对V进行加权求和\n\n### 变体\n\n| 类型 | 特点 |\n|------|------|\n| 自注意力 | Q=K=V来自同一输入 |\n| 交叉注意力 | Q来自解码器，K=V来自编码器 |\n| 多头注意力 | 多组QKV并行计算 |\n| 稀疏注意力 | 只关注部分位置，降低复杂度 |` },
-    { id:4, title:'预训练与微调策略', date:'2025-05-05', tags:['技术'], content:`## 预训练与微调策略\n\n### 预训练阶段\n\n在海量无标注数据上进行自监督学习：\n\n- **语言建模**：预测下一个token\n- **掩码语言模型**：预测被遮盖的token\n- **去噪自编码**：恢复被噪声扰动的文本\n\n### 微调方法\n\n1. **全量微调**：更新所有参数，效果最好但成本高\n2. **冻结底层**：只微调顶层，保留通用知识\n3. **LoRA**：注入低秩矩阵，参数高效\n4. **QLoRA**：量化+LoRA，极致节省显存\n\n### 任务清单\n\n- [x] 完成预训练数据准备\n- [x] 实现分布式训练框架\n- [ ] 完成LoRA微调实验\n- [ ] 对比不同微调策略的效果\n- [ ] 撰写实验报告` },
-    { id:5, title:'提示工程实践', date:'2025-05-04', tags:['应用'], content:`## 提示工程实践\n\n设计有效的提示词，引导LLM生成高质量输出。\n\n### 核心技巧\n\n1. **角色设定**：给模型一个明确的身份\n   \n   > 你是一位资深的Python开发者，擅长代码优化。\n\n2. **Few-shot示例**：提供输入输出样例\n\n3. **思维链（CoT）**：引导逐步推理\n\n   不直接给答案，而是说"让我们一步一步思考"\n\n4. **结构化输出**：指定输出格式\n\n\`\`\`\n请按以下格式输出：\n- 结论：一句话总结\n- 理由：列出3个支撑理由\n- 建议：给出行动建议\n\`\`\`\n\n### 注意事项\n\n- 提示词要**具体明确**，避免模糊指令\n- 善用**分隔符**区分不同部分\n- 复杂任务可**拆分为多步**` },
-    { id:6, title:'RAG检索增强生成', date:'2025-05-03', tags:['应用'], content:`## RAG检索增强生成\n\nRAG（Retrieval-Augmented Generation）结合外部知识库，提升生成质量。\n\n### 工作流程\n\n1. 用户提出问题\n2. 检索器从知识库中找到相关文档\n3. 将检索结果作为上下文拼入提示词\n4. LLM基于增强的上下文生成回答\n\n### 核心优势\n\n- **减少幻觉**：有事实依据\n- **知识可更新**：无需重新训练\n- **可溯源**：回答可追溯到原文\n- **成本较低**：比微调更经济\n\n### 向量数据库对比\n\n| 数据库 | 特点 | 适用场景 |\n|--------|------|----------|\n| Pinecone | 全托管 | 快速上线 |\n| Milvus | 开源高性能 | 大规模部署 |\n| Chroma | 轻量级 | 原型开发 |\n| Weaviate | 语义搜索 | 复杂查询 |\n\n---\n\n> RAG是当前最实用的LLM应用架构之一。` },
-    { id:7, title:'模型评估体系', date:'2025-05-02', tags:['技术'], content:`## 模型评估体系\n\n### 通用能力评估\n\n- **MMLU**：多任务语言理解，涵盖57个学科\n- **HellaSwag**：常识推理\n- **ARC**：科学推理\n\n### 专业能力评估\n\n| 基准 | 领域 | 说明 |\n|------|------|------|\n| HumanEval | 代码生成 | 函数级Python编程 |\n| GSM8K | 数学推理 | 小学应用题 |\n| MATH | 数学推理 | 竞赛级数学 |\n| MT-Bench | 对话质量 | 多轮对话评估 |\n\n### 评估挑战\n\n- 数据污染：测试集可能出现在训练数据中\n- 评估偏差：单一指标无法全面衡量\n- 人工评估：成本高、一致性差\n\n### 任务追踪\n\n- [x] 搭建评估框架\n- [ ] 跑通MMLU评测\n- [ ] 对比Llama与Qwen表现` },
-    { id:8, title:'深度学习基础回顾', date:'2025-05-01', tags:['基础'], content:`## 深度学习基础回顾\n\n### 核心概念\n\n**反向传播**：通过链式法则计算损失函数对每个参数的梯度。\n\n\`\`\`python\n# 梯度下降的简化实现\nfor epoch in range(num_epochs):\n    predictions = model(inputs)\n    loss = criterion(predictions, targets)\n    loss.backward()        # 反向传播\n    optimizer.step()       # 更新参数\n    optimizer.zero_grad()  # 清零梯度\n\`\`\`\n\n### 常用优化器\n\n- **SGD**：随机梯度下降，简单但收敛慢\n- **Adam**：自适应学习率，最常用\n- **AdamW**：解耦权重衰减的Adam\n\n### 正则化技术\n\n1. **Dropout**：随机丢弃神经元防止过拟合\n2. **BatchNorm**：归一化层输入加速训练\n3. **Weight Decay**：L2正则化约束参数\n4. **Early Stopping**：验证集性能不再提升时停止\n\n> 深度学习三要素：**数据、算力、算法**。` }
-  ];
-
-  /* ===== DOM 引用 ===== */
-  const $ = id => document.getElementById(id);
-  const sidebar = $('sidebar'), overlay = $('overlay'), notesList = $('notesList'), tagsRow = $('tagsRow');
-  const searchInput = $('searchInput'), titleInput = $('titleInput'), editPane = $('editPane');
-  const previewPane = $('previewPane'), editorArea = $('editorArea');
-  const togglePreviewBtn = $('togglePreviewBtn'), toggleSplitBtn = $('toggleSplitBtn');
-  const toast = $('toast'), importFileInput = $('importFileInput'), mainPanel = $('mainPanel');
-  const menuBtn = $('menuBtn');
-
-  /* ===== 持久化 ===== */
-  function loadNotes() {
-    const raw = localStorage.getItem(STORAGE_KEY);
+  /* ===== 存储 ===== */
+  function load() {
+    var raw = null;
+    try { raw = localStorage.getItem(STORE_KEY); } catch (e) {}
     if (raw) {
-      notes = JSON.parse(raw);
-      // 版本新增的默认笔记合并进已有数据：每条只投递一次，用户删除后不会被重新加回
-      let seeded = null;
-      try { seeded = JSON.parse(localStorage.getItem(SEED_KEY) || 'null'); } catch(e) {}
-      if (!Array.isArray(seeded)) seeded = [1,2,3,4,5,6,7,8]; // 旧版已内置的默认笔记
-      const fresh = defaultNotes.filter(n => !seeded.includes(n.id) && !notes.some(x => x.id === n.id));
-      if (fresh.length) notes = [...fresh.map(n => ({...n})), ...notes];
-    } else {
-      notes = defaultNotes.map(n => ({...n}));
+      try {
+        var arr = JSON.parse(raw);
+        if (Array.isArray(arr) && arr.length) { notes = arr; return; }
+      } catch (e) {}
     }
-    localStorage.setItem(SEED_KEY, JSON.stringify(defaultNotes.map(n => n.id)));
-    saveNotes();
+    notes = [JSON.parse(JSON.stringify(DEFAULT_NOTE))];
+    save();
   }
-  function saveNotes() { localStorage.setItem(STORAGE_KEY, JSON.stringify(notes)); }
-  function loadSettings() {
-    const s = localStorage.getItem(SETTINGS_KEY);
-    if(s) try { const o = JSON.parse(s); isDark = !!o.isDark; isPreview = !!o.isPreview; isSplit = !!o.isSplit; } catch(e){}
-  }
-  function saveSettings() { localStorage.setItem(SETTINGS_KEY, JSON.stringify({isDark, isPreview, isSplit})); }
-
-  /* ===== Toast ===== */
-  function showToast(msg) {
-    clearTimeout(window._toastTimer);
-    toast.textContent = msg; toast.classList.add('show');
-    window._toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+  function save() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(notes)); } catch (e) {}
   }
 
-  /* ===== 主题 ===== */
-  function applyTheme() { document.documentElement.classList.toggle('dark', isDark); }
-  function toggleTheme() { isDark = !isDark; applyTheme(); saveSettings(); showToast(isDark ? '已切换深色模式' : '已切换浅色模式'); }
-
-  /* ===== 删除确认对话框 ===== */
-  function showConfirm(title, message, onConfirm) {
-    const existing = document.querySelector('.confirm-overlay');
-    if (existing) existing.remove();
-    const el = document.createElement('div');
-    el.className = 'confirm-overlay';
-    el.innerHTML = `<div class="confirm-dialog"><h3>${title}</h3><p>${message}</p><div class="dialog-btns"><button class="btn" id="confirmCancel">取消</button><button class="btn btn-danger" id="confirmOk">删除</button></div></div>`;
-    document.body.appendChild(el);
-    el.querySelector('#confirmCancel').onclick = () => el.remove();
-    el.querySelector('#confirmOk').onclick = () => { el.remove(); onConfirm(); };
-    el.onclick = (e) => { if (e.target === el) el.remove(); };
-  }
-
-  /* ========================================================================
-     Markdown 解析器 — 支持代码块、嵌套列表、引用、表格、任务列表、图片等
-     ======================================================================== */
-  function escapeHtml(str) {
-    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-  }
-
-  /* 行内格式化 */
-  function inlineFormat(text) {
-    // 图片（在链接之前处理，因为 ![...](...) 包含 [...](...) 模式）
-    text = text.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1" loading="lazy">');
-    // 链接
-    text = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
-    // 加粗+斜体
-    text = text.replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>');
-    // 加粗
-    text = text.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-    // 斜体
-    text = text.replace(/\*(.+?)\*/g, '<em>$1</em>');
-    // 删除线
-    text = text.replace(/~~(.+?)~~/g, '<del>$1</del>');
-    // 行内代码（需先保护，避免内部被格式化）
-    return text;
-  }
-
-  /* 处理行内代码，在其它格式化之前提取保护 */
-  function processInline(text) {
-    // 先提取行内代码，替换为占位符
-    const codes = [];
-    text = text.replace(/`([^`]+)`/g, (m, c) => {
-      codes.push('<code>' + escapeHtml(c) + '</code>');
-      return `\x00CODE${codes.length - 1}\x00`;
+  /* ===== 主题：仅白底黑字 / 黑底白字 ===== */
+  function applyTheme() {
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+    Array.prototype.forEach.call(themeSeg.children, function (b) {
+      b.classList.toggle('active', b.dataset.theme === theme);
     });
-    // 执行其它行内格式化
-    text = inlineFormat(text);
-    // 还原行内代码
-    text = text.replace(/\x00CODE(\d+)\x00/g, (m, i) => codes[parseInt(i)]);
-    return text;
+  }
+  function setTheme(t) {
+    theme = t;
+    try { localStorage.setItem(THEME_KEY, t); } catch (e) {}
+    applyTheme();
   }
 
-  function parseMarkdown(md) {
-    if (!md) return '<div class="md-empty"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg><p>暂无内容</p></div>';
+  /* ===== Markdown 渲染（足够覆盖本笔记用到的语法） ===== */
+  function esc(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function inline(text) {
+    var s = esc(text);
+    s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+    s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    return s;
+  }
+  function renderMarkdown(md) {
+    var lines = md.replace(/\r\n/g, '\n').split('\n');
+    var out = [], i = 0, listType = null, listItems = [];
 
-    const lines = md.split('\n');
-    let html = '';
-    let i = 0;
+    function flushList() {
+      if (!listType) return;
+      out.push(listType === 'ul' ? '<ul>' + listItems.join('') + '</ul>' : '<ol>' + listItems.join('') + '</ol>');
+      listType = null; listItems = [];
+    }
 
     while (i < lines.length) {
-      const line = lines[i];
+      var line = lines[i];
 
-      /* --- 围栏代码块 --- */
-      if (line.trimStart().startsWith('```')) {
-        const lang = line.trimStart().slice(3).trim();
-        let codeLines = [];
-        i++;
-        while (i < lines.length && !lines[i].trimStart().startsWith('```')) {
-          codeLines.push(lines[i]);
-          i++;
-        }
-        i++; // 跳过结束的 ```
-        const codeContent = escapeHtml(codeLines.join('\n'));
-        const langLabel = lang ? `<span class="code-lang">${escapeHtml(lang)}</span>` : '';
-        html += `<pre class="code-block">${langLabel}<code>${codeContent}</code></pre>`;
+      if (!line.trim()) { flushList(); i++; continue; }
+
+      /* 表格 */
+      if (line.trim().charAt(0) === '|' && i + 1 < lines.length && /^\s*\|[\s:|-]+\|\s*$/.test(lines[i + 1])) {
+        flushList();
+        var splitRow = function (r) {
+          return r.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(function (c) { return c.trim(); });
+        };
+        var head = splitRow(line);
+        i += 2;
+        var rows = [];
+        while (i < lines.length && lines[i].trim().charAt(0) === '|') { rows.push(splitRow(lines[i])); i++; }
+        out.push('<div class="table-wrap"><table><thead><tr>' +
+          head.map(function (h) { return '<th>' + inline(h) + '</th>'; }).join('') +
+          '</tr></thead><tbody>' +
+          rows.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + inline(c) + '</td>'; }).join('') + '</tr>'; }).join('') +
+          '</tbody></table></div>');
         continue;
       }
 
-      /* --- 表格 --- */
-      if (line.trim().startsWith('|') && line.trim().endsWith('|')) {
-        const tableRows = [];
-        while (i < lines.length && lines[i].trim().startsWith('|') && lines[i].trim().endsWith('|')) {
-          const cells = lines[i].split('|').slice(1, -1).map(c => c.trim());
-          tableRows.push(cells);
-          i++;
-        }
-        if (tableRows.length >= 2) {
-          html += '<div class="table-wrap"><table><thead><tr>';
-          tableRows[0].forEach(c => { html += `<th>${processInline(c)}</th>`; });
-          html += '</tr></thead><tbody>';
-          for (let r = 1; r < tableRows.length; r++) {
-            // 跳过分隔行
-            if (tableRows[r].every(c => /^[-:]+$/.test(c))) continue;
-            html += '<tr>';
-            tableRows[r].forEach(c => { html += `<td>${processInline(c)}</td>`; });
-            html += '</tr>';
-          }
-          html += '</tbody></table></div>';
-        }
+      /* 标题 */
+      var m = line.match(/^(#{1,6})\s+(.*)$/);
+      if (m) {
+        flushList();
+        var lv = m[1].length;
+        out.push('<h' + lv + '>' + inline(m[2]) + '</h' + lv + '>');
+        i++; continue;
+      }
+
+      /* 分割线 */
+      if (/^\s*(---+|\*\*\*+)\s*$/.test(line)) { flushList(); out.push('<hr>'); i++; continue; }
+
+      /* 引用 */
+      if (/^\s*>\s?/.test(line)) {
+        flushList();
+        var buf = [];
+        while (i < lines.length && /^\s*>\s?/.test(lines[i])) { buf.push(lines[i].replace(/^\s*>\s?/, '')); i++; }
+        out.push('<blockquote>' + inline(buf.join(' ')) + '</blockquote>');
         continue;
       }
 
-      /* --- 标题 --- */
-      const headingMatch = line.match(/^(#{1,6})\s+(.+)/);
-      if (headingMatch) {
-        const level = headingMatch[1].length;
-        html += `<h${level}>${processInline(headingMatch[2])}</h${level}>`;
-        i++;
-        continue;
+      /* 无序列表 */
+      m = line.match(/^\s*[-*]\s+(.*)$/);
+      if (m) {
+        if (listType !== 'ul') { flushList(); listType = 'ul'; }
+        listItems.push('<li>' + inline(m[1]) + '</li>');
+        i++; continue;
       }
 
-      /* --- 分割线 --- */
-      if (/^(-{3,}|_{3,}|\*{3,})\s*$/.test(line.trim())) {
-        html += '<hr>';
-        i++;
-        continue;
+      /* 有序列表 */
+      m = line.match(/^\s*\d+\.\s+(.*)$/);
+      if (m) {
+        if (listType !== 'ol') { flushList(); listType = 'ol'; }
+        listItems.push('<li>' + inline(m[1]) + '</li>');
+        i++; continue;
       }
 
-      /* --- 引用块 --- */
-      if (line.startsWith('> ')) {
-        const quoteLines = [];
-        while (i < lines.length && lines[i].startsWith('> ')) {
-          quoteLines.push(lines[i].slice(2));
-          i++;
-        }
-        const inner = parseMarkdown(quoteLines.join('\n'));
-        html += `<blockquote>${inner}</blockquote>`;
-        continue;
+      /* 段落 */
+      flushList();
+      var para = [line.trim()];
+      i++;
+      while (i < lines.length && lines[i].trim() &&
+             !/^(#{1,6}\s|\s*[-*]\s|\s*\d+\.\s|\s*>|\s*\|)/.test(lines[i]) &&
+             !/^\s*(---+|\*\*\*+)\s*$/.test(lines[i])) {
+        para.push(lines[i].trim()); i++;
       }
-
-      /* --- 任务列表 --- */
-      if (/^[\-\*]\s+\[[ xX]\]/.test(line)) {
-        const items = [];
-        while (i < lines.length && /^[\-\*]\s+\[[ xX]\]/.test(lines[i])) {
-          const checked = /[xX]/.test(lines[i].match(/\[([ xX])\]/)[1]);
-          const text = lines[i].replace(/^[\-\*]\s+\[[ xX]\]\s*/, '');
-          items.push({ checked, text });
-          i++;
-        }
-        html += '<ul class="task-list">';
-        items.forEach(it => {
-          html += `<li class="task-item${it.checked ? ' done' : ''}"><input type="checkbox" ${it.checked ? 'checked' : ''} disabled><span>${processInline(it.text)}</span></li>`;
-        });
-        html += '</ul>';
-        continue;
-      }
-
-      /* --- 无序列表 --- */
-      if (/^[\-\*]\s+/.test(line)) {
-        const items = [];
-        // 收集顶层列表项（支持缩进子项）
-        while (i < lines.length && /^(\s*)[\-\*]\s+/.test(lines[i])) {
-          const indent = lines[i].match(/^(\s*)/)[1].length;
-          const text = lines[i].replace(/^\s*[\-\*]\s+/, '');
-          items.push({ indent, text });
-          i++;
-        }
-        // 渲染嵌套列表
-        html += renderList(items, 0, 'ul');
-        continue;
-      }
-
-      /* --- 有序列表 --- */
-      if (/^\d+\.\s+/.test(line)) {
-        const items = [];
-        while (i < lines.length && /^(\s*)\d+\.\s+/.test(lines[i])) {
-          const indent = lines[i].match(/^(\s*)/)[1].length;
-          const text = lines[i].replace(/^\s*\d+\.\s+/, '');
-          items.push({ indent, text });
-          i++;
-        }
-        html += renderList(items, 0, 'ol');
-        continue;
-      }
-
-      /* --- 空行 --- */
-      if (line.trim() === '') {
-        i++;
-        continue;
-      }
-
-      /* --- 普通段落 --- */
-      const paraLines = [];
-      while (i < lines.length && lines[i].trim() !== '' &&
-             !lines[i].trimStart().startsWith('```') &&
-             !lines[i].trim().startsWith('|') &&
-             !/^#{1,6}\s/.test(lines[i]) &&
-             !/^(-{3,}|_{3,}|\*{3,})\s*$/.test(lines[i].trim()) &&
-             !lines[i].startsWith('> ') &&
-             !/^[\-\*]\s+/.test(lines[i]) &&
-             !/^\d+\.\s+/.test(lines[i])) {
-        paraLines.push(lines[i]);
-        i++;
-      }
-      if (paraLines.length) {
-        html += `<p>${processInline(paraLines.join('<br>'))}</p>`;
-      }
+      out.push('<p>' + inline(para.join(' ')) + '</p>');
     }
-
-    return html;
-  }
-
-  /* 渲染嵌套列表 */
-  function renderList(items, baseIndent, type) {
-    if (!items.length) return '';
-    let html = `<${type}>`;
-    let idx = 0;
-    while (idx < items.length) {
-      const item = items[idx];
-      // 收集子项
-      const children = [];
-      let j = idx + 1;
-      while (j < items.length && items[j].indent > item.indent) {
-        children.push(items[j]);
-        j++;
-      }
-      html += '<li>';
-      html += processInline(item.text);
-      if (children.length) {
-        const childType = type; // 保持相同列表类型
-        html += renderList(children, item.indent, childType);
-      }
-      html += '</li>';
-      idx = j;
-    }
-    html += `</${type}>`;
-    return html;
-  }
-
-  /* ===== 预览更新 ===== */
-  function updatePreview() {
-    if (!currentNoteId) { previewPane.innerHTML = ''; return; }
-    const note = notes.find(n => n.id === currentNoteId);
-    if (note) {
-      const rendered = parseMarkdown(note.content);
-      previewPane.innerHTML = `<div class="md-body">${rendered}</div>`;
-    }
-  }
-
-  /* ===== 视图模式 ===== */
-  function applyViewMode() {
-    editorArea.classList.toggle('split-view', isSplit);
-    editPane.classList.toggle('hidden', !isSplit && isPreview);
-    previewPane.classList.toggle('hidden', !isSplit && !isPreview);
-    if (isSplit) {
-      editPane.classList.remove('hidden');
-      previewPane.classList.remove('hidden');
-    }
-    togglePreviewBtn.textContent = isPreview ? '编辑' : '预览';
-    toggleSplitBtn.classList.toggle('active', isSplit);
-    togglePreviewBtn.classList.toggle('active', isPreview);
-    if (isSplit) togglePreviewBtn.classList.add('hidden');
-    else togglePreviewBtn.classList.remove('hidden');
-  }
-
-  /* ===== 分屏同步滚动 ===== */
-  let syncScrollLock = false;
-  editPane.addEventListener('scroll', () => {
-    if (syncScrollLock || !isSplit) return;
-    syncScrollLock = true;
-    const ratio = editPane.scrollTop / (editPane.scrollHeight - editPane.clientHeight || 1);
-    previewPane.scrollTop = ratio * (previewPane.scrollHeight - previewPane.clientHeight);
-    requestAnimationFrame(() => { syncScrollLock = false; });
-  });
-  previewPane.addEventListener('scroll', () => {
-    if (syncScrollLock || !isSplit) return;
-    syncScrollLock = true;
-    const ratio = previewPane.scrollTop / (previewPane.scrollHeight - previewPane.clientHeight || 1);
-    editPane.scrollTop = ratio * (editPane.scrollHeight - editPane.clientHeight);
-    requestAnimationFrame(() => { syncScrollLock = false; });
-  });
-
-  /* ===== 自动保存 ===== */
-  function autoSave() {
-    clearTimeout(autoSaveTimer);
-    autoSaveTimer = setTimeout(() => {
-      if (!currentNoteId) return;
-      const note = notes.find(n => n.id === currentNoteId);
-      if (note) {
-        const newContent = editPane.value;
-        if (note.content !== newContent || note.title !== titleInput.value) {
-          note.content = newContent;
-          note.title = titleInput.value || (newContent.match(/^#\s+(.+)/m)?.[1] || '未命名笔记');
-          note.date = new Date().toISOString().slice(0,10);
-          saveNotes();
-          renderNotesList();
-          renderTags();
-          if (isSplit || isPreview) updatePreview();
-        }
-      }
-    }, 600);
-  }
-
-  /* ===== 标签 ===== */
-  function getAllTags() { const s = new Set(); notes.forEach(n => n.tags.forEach(t => s.add(t))); return [...s].sort(); }
-  function renderTags() {
-    let html = `<span class="tag-chip${activeTag==='all'?' active':''}" data-tag="all">全部</span>`;
-    getAllTags().forEach(t => html += `<span class="tag-chip${activeTag===t?' active':''}" data-tag="${t}">${t}</span>`);
-    tagsRow.innerHTML = html;
-    tagsRow.querySelectorAll('.tag-chip').forEach(c => c.onclick = () => {
-      activeTag = c.dataset.tag;
-      renderTags();
-      renderNotesList();
-    });
-  }
-
-  /* ===== 笔记列表 ===== */
-  function filterNotes() {
-    let res = notes;
-    if (activeTag !== 'all') res = res.filter(n => n.tags.includes(activeTag));
-    if (searchQuery.trim()) {
-      const q = searchQuery.trim().toLowerCase();
-      res = res.filter(n => n.title.toLowerCase().includes(q) || n.tags.some(t => t.toLowerCase().includes(q)) || n.content.toLowerCase().includes(q));
-    }
-    return res;
-  }
-  function renderNotesList() {
-    const list = filterNotes();
-    if (!list.length) {
-      notesList.innerHTML = '<div class="empty-list">暂无笔记</div>';
-      return;
-    }
-    notesList.innerHTML = list.map(n => {
-      const preview = n.content.replace(/[#*`>\[\]\-|]/g, '').substring(0, 50).trim();
-      return `<div class="note-item${currentNoteId===n.id?' active':''}" data-id="${n.id}">
-        <div class="item-title">${escapeHtml(n.title)}</div>
-        <div class="item-meta"><span>${n.date}</span>${n.tags.length ? '<span class="tag-dot"></span><span>' + n.tags.slice(0,2).join(' / ') + '</span>' : ''}</div>
-      </div>`;
-    }).join('');
-    notesList.querySelectorAll('.note-item').forEach(el => {
-      el.onclick = () => { openNote(parseInt(el.dataset.id)); closeSidebar(); };
-      el.oncontextmenu = (e) => { e.preventDefault(); showCtxMenu(e.clientX, e.clientY, parseInt(el.dataset.id)); };
-    });
-  }
-
-  /* ===== 右键菜单 ===== */
-  let ctxMenuEl = null;
-  function showCtxMenu(x, y, noteId) {
-    removeCtxMenu();
-    ctxMenuEl = document.createElement('div');
-    ctxMenuEl.className = 'ctx-menu';
-    ctxMenuEl.innerHTML = `
-      <div class="ctx-menu-item" data-action="rename">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-        重命名
-      </div>
-      <div class="ctx-menu-item danger" data-action="delete">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
-        删除
-      </div>
-    `;
-    document.body.appendChild(ctxMenuEl);
-    const rect = ctxMenuEl.getBoundingClientRect();
-    if (x + rect.width > window.innerWidth) x = window.innerWidth - rect.width - 8;
-    if (y + rect.height > window.innerHeight) y = window.innerHeight - rect.height - 8;
-    ctxMenuEl.style.left = x + 'px';
-    ctxMenuEl.style.top = y + 'px';
-    ctxMenuEl.onclick = (e) => {
-      const item = e.target.closest('.ctx-menu-item');
-      if (!item) return;
-      const action = item.dataset.action;
-      if (action === 'rename') startRename(noteId);
-      else if (action === 'delete') { deleteNoteById(noteId); }
-      removeCtxMenu();
-    };
-    setTimeout(() => document.addEventListener('click', removeCtxMenu, {once:true}), 0);
-  }
-  function removeCtxMenu() { if (ctxMenuEl) { ctxMenuEl.remove(); ctxMenuEl = null; } }
-
-  function startRename(noteId) {
-    const el = notesList.querySelector(`.note-item[data-id="${noteId}"]`);
-    if (!el) return;
-    const note = notes.find(n => n.id === noteId);
-    if (!note) return;
-    const titleEl = el.querySelector('.item-title');
-    const oldTitle = note.title;
-    titleEl.innerHTML = `<input class="item-rename-input" value="${oldTitle.replace(/"/g,'&quot;')}">`;
-    const input = titleEl.querySelector('input');
-    input.focus(); input.select();
-    function finishRename() {
-      const newTitle = input.value.trim() || oldTitle;
-      note.title = newTitle;
-      saveNotes();
-      if (currentNoteId === noteId) titleInput.value = newTitle;
-      renderNotesList();
-    }
-    input.onblur = finishRename;
-    input.onkeydown = (e) => {
-      if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
-      if (e.key === 'Escape') { input.value = oldTitle; input.blur(); }
-    };
-  }
-
-  /* ===== 侧边栏 ===== */
-  function openSidebar() {
-    if (window.innerWidth < 768) {
-      sidebar.classList.add('open');
-      overlay.style.display = 'block';
-    }
-  }
-  function closeSidebar() {
-    if (window.innerWidth < 768) {
-      sidebar.classList.remove('open');
-      overlay.style.display = 'none';
-    }
-  }
-  function toggleSidebar() {
-    if (window.innerWidth < 768) {
-      if (sidebar.classList.contains('open')) closeSidebar();
-      else openSidebar();
-    }
+    flushList();
+    return out.join('\n');
   }
 
   /* ===== 笔记操作 ===== */
+  function current() {
+    for (var k = 0; k < notes.length; k++) if (notes[k].id === currentId) return notes[k];
+    return null;
+  }
+  function renderList() {
+    listEl.innerHTML = '';
+    notes.forEach(function (n) {
+      var el = document.createElement('div');
+      el.className = 'item' + (n.id === currentId ? ' active' : '');
+      el.innerHTML = '<div class="t"></div><div class="d"></div>';
+      el.querySelector('.t').textContent = n.title || '未命名';
+      el.querySelector('.d').textContent = n.date || '';
+      el.onclick = function () { openNote(n.id); };
+      listEl.appendChild(el);
+    });
+  }
+  function updatePreview() {
+    var n = current();
+    previewEl.innerHTML = '<div class="md">' + (n ? renderMarkdown(n.content || '') : '') + '</div>';
+  }
+  function applyMode() {
+    var editing = mode === 'edit';
+    editorEl.classList.toggle('hidden', !editing);
+    previewEl.classList.toggle('hidden', editing);
+    Array.prototype.forEach.call(modeSeg.children, function (b) {
+      b.classList.toggle('active', b.dataset.mode === mode);
+    });
+    if (!editing) updatePreview();
+  }
   function openNote(id) {
-    const note = notes.find(n => n.id === id);
-    if (!note) return;
-    currentNoteId = id;
-    titleInput.value = note.title;
-    editPane.value = note.content;
-    if (isSplit || isPreview) updatePreview();
-    renderNotesList();
+    currentId = id;
+    var n = current();
+    if (!n) return;
+    titleEl.value = n.title;
+    editorEl.value = n.content;
+    renderList();
+    applyMode();
   }
-  function createNewNote() {
-    const nn = { id: Date.now(), title:'新笔记', date: new Date().toISOString().slice(0,10), tags:[], content:'## 新笔记\n\n' };
-    notes.unshift(nn); saveNotes();
-    openNote(nn.id);
-    renderNotesList(); renderTags();
-    showToast('新笔记已创建');
-    closeSidebar();
-    titleInput.focus();
+  function setMode(m) { mode = m; applyMode(); }
+  function createNote() {
+    var d = new Date();
+    var date = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    var n = { id: Date.now(), title: '新笔记', date: date, content: '' };
+    notes.unshift(n);
+    save();
+    openNote(n.id);
+    setMode('edit');
+    titleEl.focus(); titleEl.select();
   }
-  function deleteCurrentNote() {
-    if (!currentNoteId) return;
-    const note = notes.find(n => n.id === currentNoteId);
-    showConfirm('删除笔记', `确定要删除「${note ? note.title : ''}」吗？此操作不可撤销。`, () => {
-      notes = notes.filter(n => n.id !== currentNoteId);
-      saveNotes();
-      currentNoteId = null; titleInput.value=''; editPane.value=''; previewPane.innerHTML='';
-      renderNotesList(); renderTags();
-      if (notes.length) openNote(notes[0].id);
-    });
+  function deleteNote() {
+    var n = current();
+    if (!n) return;
+    if (!window.confirm('确定删除「' + n.title + '」吗？')) return;
+    notes = notes.filter(function (x) { return x.id !== currentId; });
+    save();
+    if (notes.length) { openNote(notes[0].id); }
+    else {
+      currentId = null; titleEl.value = ''; editorEl.value = '';
+      previewEl.innerHTML = ''; renderList();
+    }
   }
-  function deleteNoteById(noteId) {
-    const note = notes.find(n => n.id === noteId);
-    showConfirm('删除笔记', `确定要删除「${note ? note.title : ''}」吗？此操作不可撤销。`, () => {
-      notes = notes.filter(n => n.id !== noteId);
-      saveNotes();
-      if (currentNoteId === noteId) {
-        currentNoteId = null; titleInput.value=''; editPane.value=''; previewPane.innerHTML='';
-        if (notes.length) openNote(notes[0].id);
-      }
-      renderNotesList(); renderTags();
-    });
-  }
-  function exportCurrentNote() {
-    if (!currentNoteId) return showToast('请先选中笔记');
-    const note = notes.find(n => n.id === currentNoteId);
-    const blob = new Blob([note.content], {type:'text/markdown'});
-    const a = document.createElement('a');
+  function exportNote() {
+    var n = current();
+    if (!n) return;
+    var blob = new Blob([n.content || ''], { type: 'text/markdown;charset=utf-8' });
+    var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = (note.title||'笔记').replace(/[\/:*?"<>|]/g,'') + '.md';
-    a.click(); URL.revokeObjectURL(a.href);
-    showToast('已导出');
-  }
-
-  /* ===== Markdown 插入 ===== */
-  function insertMD(prefix, suffix) {
-    const ta = editPane, start = ta.selectionStart, end = ta.selectionEnd;
-    const sel = ta.value.substring(start, end);
-    const before = ta.value.substring(0, start);
-    const after = ta.value.substring(end);
-    // 如果在行首需要换行对齐
-    const needNewline = prefix.startsWith('\n') || prefix.startsWith('|');
-    const insert = prefix + sel + (suffix || '');
-    ta.value = before + insert + after;
-    ta.focus();
-    const cursorPos = start + prefix.length + sel.length;
-    ta.setSelectionRange(start + prefix.length, cursorPos);
-    autoSave();
+    a.download = (n.title || 'note') + '.md';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
   }
 
   /* ===== 事件绑定 ===== */
-  menuBtn.onclick = toggleSidebar;
-  overlay.onclick = closeSidebar;
-
-  searchInput.oninput = () => { searchQuery = searchInput.value; renderNotesList(); };
-  titleInput.oninput = () => {
-    if(currentNoteId){ const n=notes.find(x=>x.id===currentNoteId); if(n){ n.title=titleInput.value; saveNotes(); renderNotesList(); } }
-  };
-  editPane.oninput = () => { autoSave(); if(isSplit) updatePreview(); };
-  // Tab键支持
-  editPane.onkeydown = e => {
-    if (e.key === 'Tab') {
-      e.preventDefault();
-      const start = editPane.selectionStart, end = editPane.selectionEnd;
-      editPane.value = editPane.value.substring(0, start) + '  ' + editPane.value.substring(end);
-      editPane.selectionStart = editPane.selectionEnd = start + 2;
-      autoSave();
-    }
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      isPreview = true; isSplit = false;
-      applyViewMode(); updatePreview(); saveSettings();
-    }
-  };
-
-  togglePreviewBtn.onclick = () => {
-    if (isSplit) { isSplit = false; isPreview = false; }
-    else { isPreview = !isPreview; }
-    applyViewMode();
-    if (isPreview || isSplit) updatePreview();
-    saveSettings();
-  };
-  toggleSplitBtn.onclick = () => {
-    isSplit = !isSplit;
-    if (isSplit) isPreview = false;
-    applyViewMode();
-    updatePreview();
-    saveSettings();
-  };
-
-  $('themeToggle').onclick = toggleTheme;
-  $('newNoteSidebar').onclick = createNewNote;
-  $('importBtn').onclick = () => importFileInput.click();
-  $('exportBtn').onclick = exportCurrentNote;
-  $('saveBtn').onclick = () => {
-    if(currentNoteId){
-      const n = notes.find(x=>x.id===currentNoteId);
-      if(n){
-        n.content = editPane.value;
-        n.title = titleInput.value || '未命名';
-        n.date = new Date().toISOString().slice(0,10);
-        saveNotes(); renderNotesList(); renderTags();
-        showToast('已保存');
-      }
-    }
-  };
-  $('deleteNoteBtn').onclick = deleteCurrentNote;
-
-  /* 工具栏按钮映射 */
-  const toolbarMap = {
-    boldBtn:     ['**', '**'],
-    italicBtn:   ['*', '*'],
-    strikeBtn:   ['~~', '~~'],
-    headingBtn:  ['### ', ''],
-    codeBtn:     ['`', '`'],
-    codeBlockBtn:['\n```\n', '\n```\n'],
-    listBtn:     ['- ', ''],
-    quoteBtn:    ['> ', ''],
-    tableBtn:    ['\n| 列1 | 列2 | 列3 |\n|------|------|------|\n| 内容 | 内容 | 内容 |\n', ''],
-    linkBtn:     ['[', '](url)'],
-    imageBtn:    ['![alt](', 'url)'],
-  };
-  Object.keys(toolbarMap).forEach(id => {
-    $(id).onclick = () => {
-      const [pre, suf] = toolbarMap[id];
-      insertMD(pre, suf);
-    };
+  titleEl.addEventListener('input', function () {
+    var n = current(); if (!n) return;
+    n.title = titleEl.value;
+    save(); renderList();
   });
-
-  importFileInput.onchange = () => {
-    const file = importFileInput.files[0];
-    if(!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const content = reader.result;
-      const title = file.name.replace(/\.md$|\.txt$/i,'');
-      const nn = { id: Date.now(), title, date: new Date().toISOString().slice(0,10), tags:[], content };
-      notes.unshift(nn); saveNotes();
-      renderNotesList(); renderTags();
-      openNote(nn.id);
-      showToast('已导入: ' + title);
-      closeSidebar();
-    };
-    reader.readAsText(file);
-    importFileInput.value = '';
-  };
-
-  window.addEventListener('resize', () => {
-    if (window.innerWidth >= 768) {
-      sidebar.classList.remove('open');
-      overlay.style.display = 'none';
-      mainPanel.style.transform = '';
-    }
+  editorEl.addEventListener('input', function () {
+    var n = current(); if (!n) return;
+    n.content = editorEl.value;
+    save();
   });
+  themeSeg.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    setTheme(b.dataset.theme);
+  });
+  modeSeg.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    setMode(b.dataset.mode);
+  });
+  $('newBtn').onclick = createNote;
+  $('deleteBtn').onclick = deleteNote;
+  $('exportBtn').onclick = exportNote;
 
   /* ===== 初始化 ===== */
-  loadSettings(); applyTheme();
-  loadNotes(); renderTags(); renderNotesList();
-  if (notes.length && !currentNoteId) openNote(notes[0].id);
-  applyViewMode();
-  if (isSplit || isPreview) updatePreview();
+  try { theme = localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; } catch (e) {}
+  applyTheme();
+  load();
+  if (notes.length) openNote(notes[0].id);
+  applyMode();
 })();
 </script>
 </body>
