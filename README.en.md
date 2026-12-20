@@ -2,7 +2,7 @@
 
 # JingW-ui.github.io
 
-> A fully static personal site: 86 online tools, 15 free apps (Windows / browser extension / Android), and 43 browser games — all free, ad-free, and build-free. **Download the source and run it locally, or host it on your own site as-is.**
+> A fully static personal site: 86 online tools, 16 free apps (Windows / browser extension / Android), and 43 browser games — all free, ad-free, and build-free. **Download the source and run it locally, or host it on your own site as-is.**
 
 **Live site**：<https://jingw-ui.github.io>
 
@@ -12,7 +12,7 @@
   <tr><td align="center"><a href="https://jingw-ui.github.io/"><img src="docs/readme/home.webp" alt="Home" width="100%"></a><br><b>Home</b> · Site-wide navigation + random picks</td></tr>
   <tr><td align="center"><a href="https://jingw-ui.github.io/tools/"><img src="docs/readme/tools.webp" alt="Online Toolbox" width="100%"></a><br><b>Online Toolbox</b> · 86 ready-to-use tools</td></tr>
   <tr><td align="center"><a href="https://jingw-ui.github.io/Games/"><img src="docs/readme/games.webp" alt="Game Center" width="100%"></a><br><b>Game Center</b> · 43 browser games</td></tr>
-  <tr><td align="center"><a href="https://jingw-ui.github.io/softwares/"><img src="docs/readme/softwares.webp" alt="Software Downloads" width="100%"></a><br><b>Software Downloads</b> · 15 apps · Windows / Android / browser extension</td></tr>
+  <tr><td align="center"><a href="https://jingw-ui.github.io/softwares/"><img src="docs/readme/softwares.webp" alt="Software Downloads" width="100%"></a><br><b>Software Downloads</b> · 16 apps · Windows / Android / browser extension</td></tr>
 </table>
 
 ## What's Inside
@@ -20,7 +20,7 @@
 | Module | Count | Description | Stack |
 |--------|-------|-------------|-------|
 | [Online Toolbox](https://jingw-ui.github.io/tools/) | 86 | Ready-to-use browser tools: image processing, format conversion, text & dev utilities. No install, no sign-up. | Vanilla HTML / CSS / JS |
-| [Software Downloads](https://jingw-ui.github.io/softwares/) | 15 | Release pages for Windows desktop apps, a browser extension and an Android app: introductions, source repos, and downloadable releases | Python (PySide6 / PyTorch / YOLOv8) / Tauri / Flutter / JS |
+| [Software Downloads](https://jingw-ui.github.io/softwares/) | 16 | Release pages for Windows desktop apps, a browser extension and Android apps: introductions, source repos, and downloadable releases | Python (PySide6 / PyTorch / YOLOv8) / Tauri / Flutter / JS |
 | [Game Center](https://jingw-ui.github.io/Games/) | 43 | Browser games: casual, puzzle, action — just open and play | Canvas / vanilla JS |
 | [Home](https://jingw-ui.github.io/) | — | Site-wide navigation with randomized recommendations | Vanilla HTML / CSS / JS |
 | [Resume / Videos / Awards / Slides](https://jingw-ui.github.io/resume/) | 4 sections | Static pages: resume, videos, carousel, ppt | HTML / CSS |
@@ -54,7 +54,7 @@ Every tool and game is a ready-to-run static page — most are a single `index.h
 JingW-ui.github.io/
 ├── index.html                              # Home: navigation + random picks
 ├── tools/                                  # 86 online tools (one subdirectory each)
-├── softwares/                              # Download index for 15 apps (Windows / browser extension / Android)
+├── softwares/                              # Download index for 16 apps (Windows / browser extension / Android)
 ├── Games/                                  # 43 browser games (one subdirectory each)
 ├── resume/  cv/  videos/  carousel/  ppt/  # Resume / demo videos / awards gallery / slides
 ├── skills/                                 # AI Agent Skills

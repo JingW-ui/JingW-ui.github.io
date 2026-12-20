@@ -1,8 +1,8 @@
 # softwares/ 软件下载
 
-> 15 free & open-source apps (Windows desktop, browser extension, Android), distributed via GitHub Releases.
+> 16 free & open-source apps (Windows desktop, browser extension, Android), distributed via GitHub Releases.
 
-15 款免费开源软件的发布页：Windows 桌面工具、浏览器扩展与 Android 移动端，全部开源、免费、无广告，安装包经 GitHub Releases 分发。
+16 款免费开源软件的发布页：Windows 桌面工具、浏览器扩展与 Android 移动端，全部开源、免费、无广告，安装包经 GitHub Releases 分发。
 
 **在线下载**：<https://jingw-ui.github.io/softwares/>（介绍卡片与版本直链见该页）
 
@@ -24,6 +24,7 @@
 | FastCutPro | 长视频快速浏览、关键帧打点与批量截取 | [PI-MAPP](https://github.com/JingW-ui/PI-MAPP) |
 | ToLive（Windows） | 把运动相机视频变成手机相册可长按播放的动态照片 | [ToLive](https://github.com/JingW-ui/ToLive) |
 | ToLive（Android） | 同上，Android 10+ 移动端 | [ToLive](https://github.com/JingW-ui/ToLive) |
+| 狼人杀·面杀版 | 面杀专用 Flutter 安卓 App：上帝提词台与玩家身份牌（v1.0.0 预览版） | [werewolf-flutter](https://github.com/JingW-ui/werewolf-flutter) |
 | OpenJobAutofill | AI 辅助、隐私优先的网申表单自动填写浏览器扩展 | [OpenJobAutofill](https://github.com/JingW-ui/OpenJobAutofill) |
 
 本目录只承载介绍卡片与当前版本直链；下载入口统一在各仓库的 **Releases** 页面。
