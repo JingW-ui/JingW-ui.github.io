@@ -11,6 +11,7 @@
 const WORKER_BASE = 'https://bili-subtitle-ovpdktbmmq.cn-hangzhou.fcapp.run';
 
 const LS_LOGIN = 'bili-bench-login-v1';
+const LS_SUB_LOGIN = 'bili-sub-login-v1'; // 同源工具「B站字幕提取」的登录态，保持一致
 const LS_WBI = 'bili-bench-wbi-v1';
 const LS_CACHE = 'bili-bench-stats-cache-v1';
 const LS_RECENT = 'bili-bench-recent-v1';
@@ -94,6 +95,14 @@ function picUrl(u) {
   if (u.indexOf('//') === 0) return 'https:' + u;
   if (u.indexOf('http://') === 0) return 'https://' + u.slice(7);
   return u;
+}
+
+function subtitleUrl(bvid) {
+  return '/tools/bili-subtitle/?bvid=' + encodeURIComponent(bvid || '') + '&from=benchmark';
+}
+
+function subtitleLink(bvid) {
+  return '<a class="sub-link" target="_blank" rel="noopener" href="' + subtitleUrl(bvid) + '" title="去 B站字幕提取 查看这条视频的完整字幕"><span class="sl-ico">CC</span><span class="sl-label">字幕提取</span></a>';
 }
 
 function fmtNum(n) {
@@ -432,6 +441,7 @@ async function verifyLogin(sessdata, dede, silent) {
       state.login.uname = d.uname;
       state.login.face = d.face || '';
       localStorage.setItem(LS_LOGIN, JSON.stringify(state.login));
+      localStorage.setItem(LS_SUB_LOGIN, JSON.stringify(state.login));
       renderBadge();
       return true;
     }
@@ -447,6 +457,7 @@ async function verifyLogin(sessdata, dede, silent) {
 function logout() {
   state.login = null;
   localStorage.removeItem(LS_LOGIN);
+  localStorage.removeItem(LS_SUB_LOGIN);
   const pop = $('userPop');
   if (pop) pop.style.display = 'none';
   renderBadge();
@@ -466,6 +477,7 @@ async function restoreLogin() {
       state.login.uname = d.uname;
       state.login.face = d.face || '';
       localStorage.setItem(LS_LOGIN, JSON.stringify(state.login));
+      localStorage.setItem(LS_SUB_LOGIN, JSON.stringify(state.login));
     } else {
       state.login = null;
       localStorage.removeItem(LS_LOGIN);
@@ -1313,7 +1325,8 @@ function renderCollDetail() {
       + '<img class="cv-cover" loading="lazy" referrerpolicy="no-referrer" src="' + esc(a.pic) + '" alt="">'
       + '<div class="cv-main"><a class="cv-title" target="_blank" rel="noopener" href="https://www.bilibili.com/video/' + esc(a.bvid) + '">' + esc(a.title) + '</a>'
       + '<div class="cv-meta">' + fmtDate(a.pubdate) + ' · 时长 ' + fmtSec(a.duration) + (a.danmaku ? ' · 弹幕 ' + fmtNum(a.danmaku) : '') + '</div></div>'
-      + '<div class="cv-play">▶ ' + fmtNum(a.play) + '</div></div>';
+      + '<div class="cv-play">▶ ' + fmtNum(a.play) + '</div>'
+      + subtitleLink(a.bvid) + '</div>';
   }).join('');
   el.innerHTML = head + '<div class="coll-detail-list">' + rows + '</div>';
 }
@@ -1419,10 +1432,11 @@ function renderVideos() {
       + '<td class="num">' + fmtNum(v.danmaku) + '</td>'
       + '<td class="num hide-sm">' + fmtNum(v.comment) + '</td>'
       + '<td class="num hide-sm">' + (v.play ? ir.toFixed(1) + '%' : '—') + '</td>'
+      + '<td class="sub-col">' + subtitleLink(v.bvid) + '</td>'
       + '</tr>';
   }).join('');
   wrap.innerHTML = '<table class="vtable video-vtable"><thead><tr>'
-    + '<th class="num hide-sm">#</th><th>封面</th><th>标题（点击跳转 B 站）</th><th class="hide-sm">发布</th><th class="hide-sm">时长</th><th class="num">播放</th><th class="num">弹幕</th><th class="num hide-sm">评论</th><th class="num hide-sm">互动率</th>'
+    + '<th class="num hide-sm">#</th><th>封面</th><th>标题（点击跳转 B 站）</th><th class="hide-sm">发布</th><th class="hide-sm">时长</th><th class="num">播放</th><th class="num">弹幕</th><th class="num hide-sm">评论</th><th class="num hide-sm">互动率</th><th class="sub-col">字幕</th>'
     + '</tr></thead><tbody>' + rows + '</tbody></table>';
 }
 
@@ -1758,7 +1772,7 @@ function renderAnalysisHtml(A) {
     }
 
     // 逐条明细
-    html += '<div class="analysis-block"><div class="block-title">逐条字幕数据 <span class="hint">方便对比哪一类视频节奏更快</span></div><div class="video-table-wrap"><table class="vtable sub-vtable"><thead><tr><th>视频</th><th class="num">字幕条数</th><th class="num">平均字数</th><th class="num">语速(字/秒)</th><th class="num">条/分钟</th><th class="hide-sm">首句</th></tr></thead><tbody>';
+    html += '<div class="analysis-block"><div class="block-title">逐条字幕数据 <span class="hint">方便对比哪一类视频节奏更快</span></div><div class="video-table-wrap"><table class="vtable sub-vtable"><thead><tr><th>视频</th><th class="num">字幕条数</th><th class="num">平均字数</th><th class="num">语速(字/秒)</th><th class="num">条/分钟</th><th class="hide-sm">首句</th><th class="sub-col">字幕</th></tr></thead><tbody>';
     A.results.forEach(function (r) {
       let cells;
       if (r.ok && r.hasSub) {
@@ -1767,7 +1781,7 @@ function renderAnalysisHtml(A) {
       } else {
         cells = '<td colspan="5" style="color:var(--tertiary)">' + esc(r.ok ? (r.note || '没有可用字幕') : ('获取失败：' + (r.error || '未知错误'))) + '</td>';
       }
-      html += '<tr><td><a class="v-title" target="_blank" rel="noopener" href="https://www.bilibili.com/video/' + esc(r.bvid) + '">' + esc(r.title) + '</a><div class="v-sub">播放 ' + fmtNum(r.play) + '</div></td>' + cells + '</tr>';
+      html += '<tr><td><a class="v-title" target="_blank" rel="noopener" href="https://www.bilibili.com/video/' + esc(r.bvid) + '">' + esc(r.title) + '</a><div class="v-sub">播放 ' + fmtNum(r.play) + '</div></td>' + cells + '<td class="sub-col">' + subtitleLink(r.bvid) + '</td></tr>';
     });
     html += '</tbody></table></div></div>';
   } else {

@@ -20,6 +20,7 @@
   <button class="up-logout" onclick="logout()">退出登录</button>
 </div>
 <div class="wrap">
+  <div class="bench-back" id="benchBack" style="display:none"><a href="/tools/bili-benchmark/">← 返回 UP 主解析</a></div>
   <div class="hero-pad">
     <header>
       <h1>B站<span class="accent">字幕</span>提取</h1>
@@ -87,6 +88,7 @@
 const WORKER_BASE = 'https://bili-subtitle-ovpdktbmmq.cn-hangzhou.fcapp.run';
 
 const LS_LOGIN = 'bili-sub-login-v1';
+const LS_BENCH_LOGIN = 'bili-bench-login-v1'; // 同源工具「UP 主解析」的登录态，可复用免重复扫码
 const LS_WBI = 'bili-sub-wbi-v1';
 const LS_HIST = 'bili-sub-history-v1';
 const LS_PREFS = 'bili-sub-prefs-v1';
@@ -108,6 +110,8 @@ const state = {
   showTs: true,         // 时间戳显示开关
   token: 0,
 };
+
+let autoQueryPending = false;
 
 /* ================= 基础工具 ================= */
 
@@ -275,6 +279,7 @@ async function parseVideoInput(input) {
 async function startQuery() {
   const input = document.getElementById('videoInput');
   assertWorker();
+  autoQueryPending = false;
 
   document.body.classList.remove('centered');
   const token = ++state.token;
@@ -643,6 +648,7 @@ function showEmpty(msg) {
 }
 
 function showNotLogin() {
+  autoQueryPending = true;
   document.getElementById('resultsHead').style.display = 'none';
   document.getElementById('results').innerHTML =
     '<div class="empty">该视频的字幕需要登录后才能获取<br><br>' +
@@ -824,6 +830,7 @@ async function pollLogin() {
     if (ok) {
       closeLogin();
       showToast('登录成功');
+      maybeAutoStart();
     } else {
       statusEl.textContent = '凭证校验失败，请重试';
     }
@@ -862,6 +869,7 @@ async function verifyLogin(sessdata, dede) {
       state.login.uname = d.uname;
       state.login.face = d.face || '';
       localStorage.setItem(LS_LOGIN, JSON.stringify(state.login));
+      localStorage.setItem(LS_BENCH_LOGIN, JSON.stringify(state.login));
       renderBadge();
       return true;
     }
@@ -876,6 +884,7 @@ async function verifyLogin(sessdata, dede) {
 function logout() {
   state.login = null;
   localStorage.removeItem(LS_LOGIN);
+  localStorage.removeItem(LS_BENCH_LOGIN);
   const pop = document.getElementById('userPop');
   if (pop) pop.style.display = 'none';
   renderBadge();
@@ -883,26 +892,34 @@ function logout() {
 }
 
 async function restoreLogin() {
-  const raw = localStorage.getItem(LS_LOGIN);
-  if (!raw) return;
-  try {
-    const saved = JSON.parse(raw);
-    if (!saved.sessdata) return;
-    state.login = saved;
-    // 校验是否仍有效，顺带刷新昵称头像
-    const j = await biliFetch('api', 'x/web-interface/nav', {}, { auth: true });
-    const d = j.data || {};
-    if (d.isLogin && d.uname) {
-      state.login.uname = d.uname;
-      state.login.face = d.face || '';
-      localStorage.setItem(LS_LOGIN, JSON.stringify(state.login));
-    } else {
+  const ownRaw = localStorage.getItem(LS_LOGIN);
+  const benchRaw = localStorage.getItem(LS_BENCH_LOGIN);
+  const sources = [ownRaw, benchRaw].filter(Boolean);
+  if (!sources.length) return;
+  for (const raw of sources) {
+    try {
+      const saved = JSON.parse(raw);
+      if (!saved.sessdata) continue;
+      state.login = saved;
+      // 校验是否仍有效，顺带刷新昵称头像；如果是 UP 主解析的登录态，校验通过后写入本页 key
+      const j = await biliFetch('api', 'x/web-interface/nav', {}, { auth: true });
+      const d = j.data || {};
+      if (d.isLogin && d.uname) {
+        state.login.uname = d.uname;
+        state.login.face = d.face || '';
+        localStorage.setItem(LS_LOGIN, JSON.stringify(state.login));
+        localStorage.setItem(LS_BENCH_LOGIN, JSON.stringify(state.login));
+        renderBadge();
+        return;
+      }
       state.login = null;
-      localStorage.removeItem(LS_LOGIN);
+      if (raw === ownRaw) localStorage.removeItem(LS_LOGIN);
+    } catch (e) {
+      // 网络失败时保留本地状态，不打断使用
+      if (state.login) { renderBadge(); return; }
     }
-  } catch (e) {
-    // 网络失败时保留本地状态，不打断使用
   }
+  state.login = null;
   renderBadge();
 }
 
@@ -977,6 +994,40 @@ document.getElementById('videoInput').addEventListener('keydown', e => {
   if (e.key === 'Enter') startQuery();
 });
 
+function maybeAutoStart() {
+  if (!autoQueryPending) return;
+  autoQueryPending = false;
+  startQuery();
+}
+
+function applyDeepLink() {
+  const params = new URLSearchParams(location.search);
+  if (params.get('from') === 'benchmark') {
+    document.getElementById('benchBack').style.display = '';
+  }
+  let target = '';
+  const bv = (params.get('bvid') || '').trim();
+  if (/^BV[0-9A-Za-z]{10}$/i.test(bv)) {
+    target = 'https://www.bilibili.com/video/BV' + bv.slice(2);
+  } else {
+    const rawUrl = (params.get('url') || '').trim();
+    if (/^https?:\/\//i.test(rawUrl)) target = rawUrl;
+  }
+  if (!target) return;
+
+  document.getElementById('videoInput').value = target;
+  autoQueryPending = true;
+  if (state.login && state.login.sessdata) {
+    maybeAutoStart();
+  } else {
+    // 已带入视频但未登录：直接弹出扫码，登录成功后自动提取
+    openLogin().catch(e => {
+      document.getElementById('loginMask').style.display = 'none';
+      showToast('自动登录失败：' + (e && e.message || e));
+    });
+  }
+}
+
 (async function init() {
   if (!WORKER_BASE) {
     document.getElementById('loginBadge').textContent = '中继未配置';
@@ -986,6 +1037,7 @@ document.getElementById('videoInput').addEventListener('keydown', e => {
   renderBadge();
   renderHist();
   await restoreLogin();
+  applyDeepLink();
 })();
 </script>
 </body>
