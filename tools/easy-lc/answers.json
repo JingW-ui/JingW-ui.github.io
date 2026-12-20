@@ -271,7 +271,7 @@
     "followups": [
       {
         "q": "还有别的写法吗？",
-        "a": "有。① 从右往左遍历（推荐）：pre 直接取最后一个字符的数值，total 也从它开始；从倒数第二个字符向前扫，当前值 cur 小于 pre 就减 cur，否则加 cur，再用 pre = cur 跟上。不用单独处理边界，完整代码见下方「其他解法 · 从右往左遍历」。② 相邻两字符优先匹配：把 IV、IX、XL、XC、CD、CM 六个减法组合和对应数值放进字典，每次先看 s[i:i+2] 是否命中，命中就加组合值并跳 2 位，否则加 s[i] 并跳 1 位。两种写法都是 O(n) 时间、O(1) 额外空间。"
+        "a": "有。① 从右往左遍历（推荐）：total 从 0 开始，pre 直接取最后一个字符的数值；然后从右往左完整遍历整个字符串，当前值 cur 小于 pre 就减 cur，否则加 cur，再令 pre = cur。不用单独处理边界，完整代码见下方「其他解法 · 从右往左遍历」。② 相邻两字符优先匹配：把 IV、IX、XL、XC、CD、CM 六个减法组合和对应数值放进字典，每次先看 s[i:i+2] 是否命中，命中就加组合值并跳 2 位，否则加 s[i] 并跳 1 位。两种写法都是 O(n) 时间、O(1) 额外空间。"
       },
       {
         "q": "为什么 IV 算 4 而不是 6 或 -4？",
@@ -285,10 +285,10 @@
     "alts": [
       {
         "title": "其他解法 · 从右往左遍历",
-        "note": "pre 记录右边相邻字符的数值：直接取最后一个字符作为初始值，total 也从它开始；从倒数第二个字符向前扫描，当前值小于 pre 就减，否则加，最后用 pre 跟上当前字符。不用像主解那样判断 i + 1 < n。",
+        "note": "total 从 0 开始，pre 直接取最后一个字符的数值；从右往左完整遍历整个字符串，当前值小于 pre 就减，否则加，再用 pre = cur 跟上当前字符。第一个遍历到的是最后一个字符，它与 pre 相等会正常加上，因此不用像主解那样判断 i + 1 < n。",
         "time": "O(n)",
         "space": "O(1)",
-        "code": "class Solution:\n    def romanToInt(self, s: str) -> int:\n        value = {'I': 1, 'V': 5, 'X': 10, 'L': 50, 'C': 100, 'D': 500, 'M': 1000}\n        pre = total = value[s[-1]]\n        for ch in reversed(s[:-1]):\n            cur = value[ch]\n            total += cur if cur >= pre else -cur\n            pre = cur\n        return total"
+        "code": "class Solution:\n    def romanToInt(self, s: str) -> int:\n        value = {'I': 1, 'V': 5, 'X': 10, 'L': 50, 'C': 100, 'D': 500, 'M': 1000}\n        total = 0\n        pre = value[s[-1]]\n        for ch in reversed(s):\n            cur = value[ch]\n            total += cur if cur >= pre else -cur\n            pre = cur\n        return total"
       }
     ]
   },
