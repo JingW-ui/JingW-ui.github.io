@@ -126,6 +126,14 @@
       .item { flex: 0 0 auto; max-width: 220px; }
       .main { height: auto; min-height: 70vh; }
 
+      /* 移动端编辑态：编辑器固定占满剩余视口，避免只显示半屏、下方留白 */
+      body.mode-edit { overflow: hidden; }
+      body.mode-edit .app { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
+      body.mode-edit .sidebar { flex: 0 0 auto; }
+      body.mode-edit .main { flex: 1 1 auto; height: auto; min-height: 0; overflow: hidden; }
+      body.mode-edit .content { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+      body.mode-edit #editor { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; }
+
       /* 标题独占一行，操作按钮排在第二行，避免“编辑”等按钮挤压标题 */
       .topbar {
         display: grid; grid-template-columns: minmax(0, 1fr) auto auto;
@@ -360,6 +368,8 @@
   }
   function applyMode() {
     var editing = mode === 'edit';
+    document.body.classList.toggle('mode-edit', editing);
+    if (editing) window.scrollTo(0, 0);
     editorEl.classList.toggle('hidden', !editing);
     previewEl.classList.toggle('hidden', editing);
     Array.prototype.forEach.call(modeSeg.children, function (b) {
