@@ -117,8 +117,8 @@
         .welcome-stat .stat-label { font-size: 9.5px; color: var(--text-muted); margin-top: 1px; }
 
         /* 全站 PV/UV 徽章：锚定 welcome-card 本体——贴上边缘内侧顶格、头像右侧一点的位置
-           两枚并排小胶囊（访问量 PV / 访客数 UV，只摆数字），数据来自 /stats.json，成功才浮现，
-           hover 弹出玻璃气泡彩蛋（「您是第 N 位」N 取访客数 UV） */
+           两枚并排小胶囊（左 PV 累计访问量 / 右 UV 近 30 天访客数，只摆数字），数据来自 /stats.json，成功才浮现，
+           各自 hover 弹气泡：左仅说明「全站累计访问量」，右才是欢迎彩蛋（「您是第 N 位」N 取访客数 UV） */
         .visit-n-wrap {
             position: absolute;
             top: 0;                     /* 卡片上边缘内侧顶格 */
@@ -132,6 +132,7 @@
         }
         .visit-n-wrap.on { visibility: visible; opacity: 1; }
         .visit-n {
+            position: relative;
             min-width: 30px;
             padding: 0 8px;
             border-radius: 999px;
@@ -147,8 +148,8 @@
             transition: color var(--m-fast) var(--e-std), border-color var(--m-fast) var(--e-std);
         }
         .visit-n:hover { color: var(--accent-teal); border-color: var(--accent-teal); }
-        .visit-n-wrap::after {
-            content: '欢迎，您是近30天第 ' attr(data-n) ' 位光临本站的吴彦祖/迪丽热巴';
+        .visit-n::after {
+            content: attr(data-tip);
             position: absolute;
             top: calc(100% + 7px);
             left: 0;                    /* 玻璃卡 overflow:hidden，气泡向右展开避免被左边缘裁切 */
@@ -170,7 +171,8 @@
             transition: opacity var(--m-fast) var(--e-std), transform var(--m-fast) var(--e-out-expo);
             z-index: 5;
         }
-        .visit-n-wrap:hover::after { opacity: 1; transform: translateY(0); }
+        .visit-n[data-tip=""]::after { display: none; }
+        .visit-n:hover::after { opacity: 1; transform: translateY(0); }
 
         .content-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 18px; }
         .section-card { padding: 22px 24px; }
@@ -391,9 +393,9 @@
                     <!-- 全站流量徽章：读取 Actions 定时聚合的 /stats.json（CF Analytics 口径）。
                          左：累计访问量 total_pv（完整自然天增量并入）；右：近 30 天访客 window_uv。
                          已废弃 VerCount：覆盖页面窄、第三方脚本易漏加载、口径与 CF 边缘数据存在偏差。 -->
-                    <div class="visit-n-wrap" id="visitBadges" data-n="" aria-label="全站累计访问量与近 30 天访客数">
-                        <span class="visit-n" id="site_pv" aria-label="累计访问量">—</span>
-                        <span class="visit-n" id="site_uv" aria-label="近 30 天访客数">—</span>
+                    <div class="visit-n-wrap" id="visitBadges" aria-label="全站累计访问量与近 30 天访客数">
+                        <span class="visit-n" id="site_pv" data-tip="全站累计访问量" aria-label="累计访问量">—</span>
+                        <span class="visit-n" id="site_uv" data-tip="" aria-label="近 30 天访客数">—</span>
                     </div>
                     <div class="welcome-text">
                         <div class="welcome-title-row">
@@ -1069,7 +1071,7 @@
 
         /* ── 全站流量：读取 Actions 定时聚合的 /stats.json（CF Analytics 口径），成功后浮现徽章；
            左=累计 PV（total_pv），右=近 30 天访客（window_uv），失败静默维持 "—"。
-           data-n 取访客数供 hover 气泡展示（UV 缺失回落 PV）。 ── */
+           hover 气泡分挂到各自数字：左边只说明累计访问量（不玩欢迎梗），右边用访客数展示欢迎彩蛋。 ── */
         (function() {
             const wrap = document.getElementById('visitBadges');
             const pv = document.getElementById('site_pv');
@@ -1081,7 +1083,7 @@
                     pv.textContent = Number(s.total_pv ?? 0).toLocaleString();
                     uv.textContent = Number(s.window_uv ?? 0).toLocaleString();
                     wrap.classList.add('on');
-                    wrap.dataset.n = uv.textContent || pv.textContent;
+                    uv.dataset.tip = '欢迎，您是近30天第 ' + uv.textContent + ' 位光临本站的吴彦祖/迪丽热巴';
                 })
                 .catch(() => {});
         })();
