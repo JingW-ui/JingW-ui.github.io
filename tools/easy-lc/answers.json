@@ -1,6 +1,33 @@
 {
   "merge-sorted-array": {
     "idea": "逆向双指针：从两个数组的末尾开始比较，把较大的数从 nums1 的末尾往前填，既不用额外数组，也不会覆盖 nums1 里还没处理的元素。",
+    "basics": [
+      {
+        "title": "下标访问与赋值 nums1[k] = x",
+        "desc": "列表可以按位置读取或原地改写指定元素，下标从 0 开始",
+        "example": "a = [1, 2, 3]; a[0] = 9 -> [9, 2, 3]"
+      },
+      {
+        "title": "循环条件 while i >= 0 and j >= 0",
+        "desc": "两个指针都没有越界时才继续比较，and 表示两个条件同时满足",
+        "example": "while i >= 0 and j >= 0:"
+      },
+      {
+        "title": "切片赋值 nums1[:j + 1] = nums2[:j + 1]",
+        "desc": "把右侧切片复制到左侧等长区间；左侧区间长度要等于右侧，否则会改变列表长度",
+        "example": "a = [1, 2, 3, 4]; a[:2] = [8, 9] -> [8, 9, 3, 4]"
+      },
+      {
+        "title": "切片替换尾部 nums1[m:] = nums2",
+        "desc": "把 nums1 从下标 m 到末尾的部分整体替换成 nums2，快捷写法常用",
+        "example": "a = [1, 0, 0]; a[1:] = [2, 3] -> [1, 2, 3]"
+      },
+      {
+        "title": "list.sort() 原地排序",
+        "desc": "直接修改原列表并返回 None，不会生成新列表",
+        "example": "a = [3, 1, 2]; a.sort() -> a 变成 [1, 2, 3]"
+      }
+    ],
     "steps": [
       "i 指向 nums1 有效部分末尾（m - 1），j 指向 nums2 末尾（n - 1），k 指向写入位置（m + n - 1）。",
       "只要 i >= 0 且 j >= 0：比较 nums1[i] 和 nums2[j]，把较大者写入 nums1[k]，对应指针左移一位，k 左移一位。",
@@ -34,6 +61,23 @@
   },
   "remove-element": {
     "idea": "快慢双指针原地覆盖：slow 指向下一个「不等于 val 的元素」应该放的位置，fast 扫一遍数组，遇到合法元素就写到 slow 并让 slow 后移。",
+    "basics": [
+      {
+        "title": "range(len(nums)) 按下标遍历",
+        "desc": "range(n) 生成 0 到 n-1 的整数序列，len(nums) 是列表长度",
+        "example": "list(range(3)) -> [0, 1, 2]"
+      },
+      {
+        "title": "下标读取与原地覆盖",
+        "desc": "nums[fast] 读取元素，nums[slow] = nums[fast] 把值写到指定位置",
+        "example": "a = [3, 2, 2, 3]; a[0] = a[1] -> [2, 2, 2, 3]"
+      },
+      {
+        "title": "列表长度 len(nums)",
+        "desc": "len 返回元素个数；原地覆盖不会自动删掉尾部多余元素，题目只需要返回有效长度",
+        "example": "len([1, 2, 3]) -> 3"
+      }
+    ],
     "steps": [
       "slow = 0。",
       "fast 从 0 遍历到 n - 1：若 nums[fast] != val，就令 nums[slow] = nums[fast]，slow += 1。",
@@ -59,6 +103,23 @@
   },
   "remove-duplicates-from-sorted-array": {
     "idea": "数组已经有序，所以重复元素一定相邻：快慢双指针原地去重，slow 指向已经去重的最后一个元素。",
+    "basics": [
+      {
+        "title": "下标从 0 开始与 range(1, len(nums))",
+        "desc": "range(1, n) 从第二个元素的下标 1 开始遍历，不包含终点 n",
+        "example": "list(range(1, 4)) -> [1, 2, 3]"
+      },
+      {
+        "title": "原地修改 nums[slow] = nums[fast]",
+        "desc": "用后面的不重复元素覆盖前面的位置，数组长度暂时不变",
+        "example": "a = [1, 1, 2]; a[1] = a[2] -> [1, 2, 2]"
+      },
+      {
+        "title": "空列表判断 if not nums:",
+        "desc": "空列表在条件里当作 False，not nums 对空列表为 True",
+        "example": "not [] -> True；not [1] -> False"
+      }
+    ],
     "steps": [
       "若数组为空直接返回 0（本题 n >= 1，但写上更稳）。",
       "slow = 0；fast 从 1 遍历到末尾。",
@@ -85,6 +146,23 @@
   },
   "majority-element": {
     "idea": "Boyer–Moore 摩尔投票：维护候选人和票数，遇到相同值票数 +1，不同值票数 -1；票数归零就换下一个候选人。多数元素数量超过一半，两两抵消后剩下的候选人一定是它。",
+    "basics": [
+      {
+        "title": "直接遍历元素 for x in nums",
+        "desc": "不需要下标时直接遍历列表中的每个值，比 range 更简洁",
+        "example": "for x in [2, 2, 1]: print(x)"
+      },
+      {
+        "title": "三元表达式 a if cond else b",
+        "desc": "条件为真取前面的值，否则取后面的值，适合写 +1 / -1 的分支",
+        "example": "1 if 3 > 2 else -1 -> 1"
+      },
+      {
+        "title": "sorted(nums) 与整数除法 //",
+        "desc": "sorted 返回排好序的新列表，// 向下取整；中位数下标是 len(nums) // 2",
+        "example": "sorted([3, 1, 2]) -> [1, 2, 3]；5 // 2 -> 2"
+      }
+    ],
     "steps": [
       "candidate = 0，count = 0。",
       "遍历每个数 x：若 count == 0，把 candidate 换成 x；若 x == candidate 则 count += 1，否则 count -= 1。",
@@ -118,6 +196,23 @@
   },
   "best-time-to-buy-and-sell-stock": {
     "idea": "一次遍历：维护「到今天为止出现过的最低价」，每天用今天的价格减去历史最低价更新最大利润。",
+    "basics": [
+      {
+        "title": "列表切片 prices[1:]",
+        "desc": "从下标 1 开始一直取到末尾，返回一个新列表，原列表不变",
+        "example": "[7, 1, 5, 3][1:] -> [1, 5, 3]"
+      },
+      {
+        "title": "max(a, b) 与 min(a, b)",
+        "desc": "内置函数返回两个值中的较大者 / 较小者",
+        "example": "max(3, 5) -> 5；min(3, 5) -> 3"
+      },
+      {
+        "title": "用 prices[0] 初始化最低价",
+        "desc": "先取第一天的价格作为历史最低价，最大利润从 0 开始累加",
+        "example": "[7, 1, 5][0] -> 7"
+      }
+    ],
     "steps": [
       "min_price = prices[0]，max_profit = 0。",
       "从第二天开始遍历价格 p：先用 p - min_price 更新 max_profit，再用 min(min_price, p) 更新最低价。",
@@ -147,6 +242,23 @@
   },
   "roman-to-integer": {
     "idea": "哈希表映射字符到数值，从左到右扫描：正常情况加上当前值；如果当前值比右边一位小（IV、IX、XL 这类减法组合），就减去当前值。",
+    "basics": [
+      {
+        "title": "字典查表 value[ch]",
+        "desc": "用花括号建立「字符 -> 数值」映射，通过键取值",
+        "example": "value = {\"I\": 1}; value[\"I\"] -> 1"
+      },
+      {
+        "title": "enumerate(s) 同时拿下标和字符",
+        "desc": "一次遍历同时得到位置 i 和当前位置的字符 ch",
+        "example": "list(enumerate(\"ab\")) -> [(0, \"a\"), (1, \"b\")]"
+      },
+      {
+        "title": "边界判断 if i + 1 < n else 0",
+        "desc": "访问 s[i + 1] 前先确认没到末尾，否则越界；三元表达式在末尾时取默认值 0",
+        "example": "s[i + 1] if i + 1 < len(s) else 0"
+      }
+    ],
     "steps": [
       "建立映射 value = {I:1, V:5, X:10, L:50, C:100, D:500, M:1000}。",
       "枚举每个下标 i 和字符 ch，取 cur = value[ch]，nxt = value[s[i+1]]（最后一位视为 0）。",
@@ -173,6 +285,23 @@
   },
   "length-of-last-word": {
     "idea": "从字符串末尾向前扫描：先跳过末尾空格，再数最后一个单词的字符数，不依赖 split 产生额外数组，额外空间 O(1)。",
+    "basics": [
+      {
+        "title": "最后一个字符的下标 len(s) - 1",
+        "desc": "字符串下标从 0 开始，最后一个字符的位置是长度减一",
+        "example": "s = \"abc\"; s[len(s) - 1] -> \"c\""
+      },
+      {
+        "title": "循环条件 i >= 0 防越界",
+        "desc": "从后往前扫描时，先判断 i >= 0 再访问 s[i]，避免负下标把末尾字符又读一遍",
+        "example": "while i >= 0 and s[i] == \" \":"
+      },
+      {
+        "title": "split() 按空白切分",
+        "desc": "不带参数的 split() 会自动去掉首尾空白，并按连续空格切分；[-1] 取最后一项",
+        "example": "\"  hello world  \".split() -> [\"hello\", \"world\"]；s.split()[-1]"
+      }
+    ],
     "steps": [
       "i = len(s) - 1；先 while i >= 0 and s[i] == \" \": i -= 1，跳过尾部空格。",
       "end = i；再 while i >= 0 and s[i] != \" \": i -= 1，扫过最后一个单词。",
@@ -202,6 +331,28 @@
   },
   "longest-common-prefix": {
     "idea": "纵向扫描：拿第一个字符串当基准，按列（第 0 位、第 1 位……）同时比较所有字符串，一旦某个字符串长度不够或字符不同，当前列之前的就是公共前缀。",
+    "basics": [
+      {
+        "title": "字符串下标 s[i]",
+        "desc": "取字符串第 i 个字符，下标从 0 开始；访问前要用 i < len(s) 判断是否越界",
+        "example": "\"abc\"[1] -> \"b\""
+      },
+      {
+        "title": "字符串切片 base[:i]",
+        "desc": "左闭右开，取下标 0 到 i-1 的字符，共 i 个",
+        "example": "\"abcd\"[:2] -> \"ab\"；\"abcd\"[:0] -> \"\""
+      },
+      {
+        "title": "列表切片 strs[1:]",
+        "desc": "从第二项取到末尾，返回新列表，用来跳过第一个基准字符串",
+        "example": "[\"flower\", \"flow\", \"flight\"][1:] -> [\"flow\", \"flight\"]"
+      },
+      {
+        "title": "空字符串判断 if not prefix:",
+        "desc": "空字符串 \"\" 在条件里是 False，not prefix 用来提前结束两两比较",
+        "example": "not \"\" -> True"
+      }
+    ],
     "steps": [
       "base = strs[0]。",
       "i 从 0 到 len(base) - 1，记 ch = base[i]。",
@@ -241,6 +392,23 @@
   },
   "find-the-index-of-the-first-occurrence-in-a-string": {
     "idea": "直接枚举 haystack 中每个可能的起始下标 i，用切片 haystack[i:i + n] 取出长度和 needle 相同的子串比较，相等就返回 i；枚举完都没匹配返回 -1。代码短、好写，非常适合面试手写和日常刷题。",
+    "basics": [
+      {
+        "title": "切片取子串 haystack[i:i + n]",
+        "desc": "左闭右开：从下标 i 开始取 n 个字符；如果切片越界会自动截断，不会报错",
+        "example": "\"abcde\"[1:4] -> \"bcd\""
+      },
+      {
+        "title": "range(m - n + 1) 枚举起点",
+        "desc": "最后一个合法起点是 m - n，range 不包含终点，所以写 m - n + 1",
+        "example": "m, n = 5, 2; list(range(m - n + 1)) -> [0, 1, 2, 3]"
+      },
+      {
+        "title": "str.find(sub) 查找子串",
+        "desc": "找到返回第一次出现的起始下标，找不到返回 -1；空串返回 0",
+        "example": "\"abc\".find(\"b\") -> 1；\"abc\".find(\"z\") -> -1"
+      }
+    ],
     "steps": [
       "记 m = len(haystack)，n = len(needle)。",
       "i 从 0 枚举到 m - n（包含），因为再往后剩下的字符不够 n 个。",
@@ -285,6 +453,28 @@
   },
   "valid-palindrome": {
     "idea": "左右双指针原地判断：两个指针向中间靠拢，各自跳过非字母数字字符，统一转小写后比较，不需要额外构造过滤后的字符串。",
+    "basics": [
+      {
+        "title": "str.isalnum() 判断字母或数字",
+        "desc": "字符是字母或数字就返回 True；空格、标点等返回 False。做题时常用 not s[i].isalnum() 跳过非字母数字",
+        "example": "\"a\".isalnum() -> True；\"1\".isalnum() -> True；\" \".isalnum() -> False"
+      },
+      {
+        "title": "str.lower() 统一转小写",
+        "desc": "把大写字母转成小写，比较前先 lower 就能忽略大小写差异",
+        "example": "\"A1\".lower() -> \"a1\""
+      },
+      {
+        "title": "下标访问 s[l] / s[r] 与 len(s)",
+        "desc": "用左右两个下标分别指向首尾，循环中 l 右移、r 左移，直到 l >= r",
+        "example": "s = \"abc\"; s[0] -> \"a\"；s[len(s) - 1] -> \"c\""
+      },
+      {
+        "title": "切片反转 s[::-1] 与 join()",
+        "desc": "s[::-1] 得到反转后的新字符串；\"\".join(...) 把字符逐个拼成字符串，快捷写法常用",
+        "example": "\"abc\"[::-1] -> \"cba\"；\"\".join([\"1\", \"2\"]) -> \"12\""
+      }
+    ],
     "steps": [
       "l = 0，r = len(s) - 1。",
       "当 l < r：l 跳过非 isalnum 字符，r 从右跳过非 isalnum 字符。",
@@ -315,6 +505,23 @@
   },
   "is-subsequence": {
     "idea": "贪心双指针：i 指向 s，j 指向 t；j 在 t 上一直往前走，遇到和 s[i] 相同的字符就同时推进 i。能走完 s 说明 s 是 t 的子序列。",
+    "basics": [
+      {
+        "title": "下标访问 s[i] / t[j] 与 len()",
+        "desc": "两个字符串分别用 i、j 指向当前比较位置，len 用来判断是否走完",
+        "example": "s = \"abc\"; s[0] -> \"a\"；len(s) -> 3"
+      },
+      {
+        "title": "双指针推进循环",
+        "desc": "i < len(s) 且 j < len(t) 时继续：字符相等就 i += 1，j 每次都要 += 1",
+        "example": "while i < len(s) and j < len(t):"
+      },
+      {
+        "title": "iter(t) 迭代器与 ch in it",
+        "desc": "iter() 把字符串变成迭代器，in 会一边查找一边消耗元素，效果类似 j 只前进不回头",
+        "example": "it = iter(\"abc\"); \"b\" in it -> True"
+      }
+    ],
     "steps": [
       "i = 0，j = 0。",
       "当 i < len(s) 且 j < len(t)：若 s[i] == t[j] 则 i += 1；无论是否相等 j 都 += 1。",
@@ -344,6 +551,28 @@
   },
   "ransom-note": {
     "idea": "字符计数：先统计 magazine 里每个字母的可用次数，再遍历 ransomNote 逐个扣除，任何一个字母不够用就返回 False。",
+    "basics": [
+      {
+        "title": "ord(ch) 取字符编码",
+        "desc": "ord 返回字符的 Unicode 码点；ord(ch) - ord(\"a\") 把 a~z 映射成 0~25",
+        "example": "ord(\"a\") -> 97；ord(\"c\") - ord(\"a\") -> 2"
+      },
+      {
+        "title": "[0] * 26 创建计数数组",
+        "desc": "把只含一个 0 的列表重复 26 次，得到 26 个独立计数位置",
+        "example": "[0] * 3 -> [0, 0, 0]"
+      },
+      {
+        "title": "计数数组自增与自减",
+        "desc": "用字符转出的下标访问 cnt[idx]，出现一次就 += 1，用掉一个就 -= 1",
+        "example": "cnt = [0] * 26; cnt[0] += 1 -> [1, 0, ...]"
+      },
+      {
+        "title": "Counter 字符计数与 <=",
+        "desc": "collections.Counter 统计每个字符出现次数；Counter(a) <= Counter(b) 表示 a 中每种字符数量都不超过 b",
+        "example": "Counter(\"aab\") <= Counter(\"ab\") -> False"
+      }
+    ],
     "steps": [
       "cnt = [0] * 26。",
       "遍历 magazine 的每个字符，对应计数 +1。",
@@ -374,6 +603,23 @@
   },
   "isomorphic-strings": {
     "idea": "双向哈希：s 到 t 和 t 到 s 的映射必须同时成立。只检查单向会漏掉「不同字符映射到同一字符」的冲突。",
+    "basics": [
+      {
+        "title": "zip(s, t) 同步遍历",
+        "desc": "把两个序列相同位置的元素两两配对，循环里一次拿到一对",
+        "example": "list(zip(\"ab\", \"xy\")) -> [(\"a\", \"x\"), (\"b\", \"y\")]"
+      },
+      {
+        "title": "字典 in 与键值映射",
+        "desc": "key in d 判断键是否存在；d[key] = value 建立或更新映射",
+        "example": "d = {\"a\": \"x\"}; \"a\" in d -> True"
+      },
+      {
+        "title": "set() 去重",
+        "desc": "set 自动去掉重复元素，len(set(s)) 得到字符串里不同字符的种数",
+        "example": "set(\"aab\") -> {\"a\", \"b\"}；len(set(\"aab\")) -> 2"
+      }
+    ],
     "steps": [
       "准备两个字典 m1（s 字符 → t 字符）和 m2（t 字符 → s 字符）。",
       "用 zip 同时遍历 s 和 t 的字符对 (a, b)：若 a 已有映射且不是 b，或者 b 已有映射且不是 a，返回 False。",
@@ -403,6 +649,23 @@
   },
   "word-pattern": {
     "idea": "和「同构字符串」本质是同一题，只是把「字符」换成按空格切分后的「单词」：pattern 的每个字母与每个单词之间要一一对应。",
+    "basics": [
+      {
+        "title": "str.split() 切成单词列表",
+        "desc": "按空格把字符串拆成单词列表，方便逐个和 pattern 的字符比较",
+        "example": "\"dog cat cat\".split() -> [\"dog\", \"cat\", \"cat\"]"
+      },
+      {
+        "title": "zip(pattern, words) 配对遍历",
+        "desc": "同时遍历字符序列和单词列表，每次拿一个字符和一个单词",
+        "example": "list(zip(\"ab\", [\"dog\", \"cat\"])) -> [(\"a\", \"dog\"), (\"b\", \"cat\")]"
+      },
+      {
+        "title": "首次出现下标 find() / index()",
+        "desc": "str.find(c) 返回字符第一次出现的下标；list.index(w) 返回单词第一次出现的下标，找不到会报错",
+        "example": "\"abac\".find(\"a\") -> 0；[\"x\", \"y\", \"x\"].index(\"x\") -> 0"
+      }
+    ],
     "steps": [
       "words = s.split()；先判断 len(words) == len(pattern)，不等直接返回 False。",
       "准备两个字典 p2w（字母 → 单词）和 w2p（单词 → 字母）。",
@@ -433,6 +696,28 @@
   },
   "valid-anagram": {
     "idea": "字母异位词 ⇔ 两个字符串长度相同，且每个字母出现次数完全相同。用一个 26 长度的计数数组，s 出现一次 +1，t 出现一次 -1，中途变负即可提前返回。",
+    "basics": [
+      {
+        "title": "len(s) 先比较长度",
+        "desc": "长度不同的两个字符串不可能互为字母异位词，可以直接返回 False",
+        "example": "len(\"abc\") -> 3"
+      },
+      {
+        "title": "ord(ch) - ord(\"a\") 映射下标",
+        "desc": "把 a~z 映射成 0~25，作为长度 26 的计数数组下标",
+        "example": "ord(\"b\") - ord(\"a\") -> 1"
+      },
+      {
+        "title": "[0] * 26 计数数组与 +/-1",
+        "desc": "s 中每出现一个字母对应位置加 1，t 中每出现一个减 1，出现负数就说明不够",
+        "example": "cnt = [0] * 26; idx = ord(\"a\") - ord(\"a\"); cnt[idx] += 1"
+      },
+      {
+        "title": "Counter 计数比较",
+        "desc": "collections.Counter 统计每个字符次数，两个 Counter 相等表示每种字符数量完全一致",
+        "example": "Counter(\"aab\") == Counter(\"aba\") -> True"
+      }
+    ],
     "steps": [
       "若 len(s) != len(t) 返回 False。",
       "cnt = [0] * 26。",
@@ -463,6 +748,23 @@
   },
   "two-sum": {
     "idea": "哈希表一次遍历：对当前数 x，先查 target - x 是否已经出现在表里；如果在，直接返回两个下标；否则把 x 的下标存表。这样每个数只处理一次。",
+    "basics": [
+      {
+        "title": "字典存储与查找",
+        "desc": "seen[x] = i 把「数值 -> 下标」存进字典；need in seen 判断是否出现过，平均 O(1)",
+        "example": "seen = {}; seen[3] = 0; 3 in seen -> True"
+      },
+      {
+        "title": "enumerate(nums) 同时拿下标和值",
+        "desc": "循环中一次得到当前位置 i 和元素 x",
+        "example": "list(enumerate([5, 2])) -> [(0, 5), (1, 2)]"
+      },
+      {
+        "title": "先查后存避免重复使用同一元素",
+        "desc": "先检查 target - x 是否在表里，再把 x 存进去；这样不会把当前元素和自己配对",
+        "example": "need = target - x; if need in seen: return [seen[need], i]"
+      }
+    ],
     "steps": [
       "seen = {}，记录「值 → 下标」。",
       "enumerate(nums) 遍历：need = target - x。",
@@ -493,6 +795,28 @@
   },
   "happy-number": {
     "idea": "按题意不断求各位数字平方和，本质是在一个有限函数图上走，结果只有两种：到 1（快乐数）或进入环（不快乐）。用 Floyd 快慢指针判圈，额外空间 O(1)。",
+    "basics": [
+      {
+        "title": "divmod(x, 10) 求商和余数",
+        "desc": "一次得到 x // 10 和 x % 10；余数 d 就是个位数字，商用来继续拆下一位",
+        "example": "divmod(19, 10) -> (1, 9)"
+      },
+      {
+        "title": "while x: 逐位拆数字",
+        "desc": "非零整数在条件里为真，不断取个位并除以 10，直到 x 变成 0",
+        "example": "x = 19; x, d = divmod(x, 10) -> x=1, d=9"
+      },
+      {
+        "title": "定义辅助函数 def next_num(x)",
+        "desc": "把「求各位平方和」封装成函数，主逻辑里可以重复调用",
+        "example": "def next_num(x): return x"
+      },
+      {
+        "title": "str(n) / int(d) 与 sum()",
+        "desc": "数字转字符串后可逐位遍历，int(d) 把字符转回整数；sum 对生成器里的值求和",
+        "example": "n = 19; sum(int(d) ** 2 for d in str(n)) -> 82"
+      }
+    ],
     "steps": [
       "定义 next_num(x)：求 x 各位数字的平方和（用 divmod 逐位拆）。",
       "slow = n，fast = next_num(n)。",
@@ -523,6 +847,23 @@
   },
   "contains-duplicate-ii": {
     "idea": "哈希表记录每个值「上一次出现的下标」。当前下标 i 与上次下标之差 ≤ k 即找到答案；否则用当前下标覆盖旧下标（保留最近的才最有利）。",
+    "basics": [
+      {
+        "title": "字典记录上次下标 last[x] = i",
+        "desc": "键是元素值，值是它最近一次出现的下标；x in last 判断是否出现过",
+        "example": "last = {}; last[5] = 0; 5 in last -> True"
+      },
+      {
+        "title": "enumerate(nums) 同时拿下标和值",
+        "desc": "一次遍历同时得到当前位置 i 和元素 x，直接用于计算下标差",
+        "example": "list(enumerate([1, 2, 1])) -> [(0, 1), (1, 2), (2, 1)]"
+      },
+      {
+        "title": "and 短路保护取值",
+        "desc": "x in last and i - last[x] <= k 会先判断存在性，不存在时不会去访问 last[x] 导致 KeyError",
+        "example": "False and last[99] -> False（不会报错）"
+      }
+    ],
     "steps": [
       "last = {}（值 → 最近一次下标）。",
       "enumerate(nums)：若 x 在 last 中且 i - last[x] <= k，返回 True。",
@@ -549,6 +890,23 @@
   },
   "summary-ranges": {
     "idea": "一次遍历分组：i 指向一个区间的起点，j 从 i 向右扩展直到下一个数不再连续；根据区间长度决定输出 \"a->b\" 还是 \"a\"，然后 i 跳到 j + 1。",
+    "basics": [
+      {
+        "title": "f-string 拼接区间字符串",
+        "desc": "在字符串前加 f，花括号里直接写变量或表达式",
+        "example": "a = 1; b = 3; f\"{a}->{b}\" -> \"1->3\""
+      },
+      {
+        "title": "str(x) 与 res.append()",
+        "desc": "str 把整数转成字符串；append 把元素加到列表末尾",
+        "example": "str(7) -> \"7\"；res = []; res.append(\"1\") -> [\"1\"]"
+      },
+      {
+        "title": "连续判断需先检查越界",
+        "desc": "nums[j + 1] == nums[j] + 1 判断相邻相差 1，访问 j + 1 前要先确认 j + 1 < n",
+        "example": "nums = [1, 2, 3]; nums[1] == nums[0] + 1 -> True"
+      }
+    ],
     "steps": [
       "res = []，i = 0，n = len(nums)。",
       "当 i < n：start = j = i；只要 j + 1 < n 且 nums[j + 1] == nums[j] + 1，j += 1。",
@@ -575,6 +933,28 @@
   },
   "valid-parentheses": {
     "idea": "栈：遇到左括号入栈；遇到右括号时，栈顶必须是对应的左括号，匹配就弹出，否则立即失败。遍历完后栈为空才算有效。",
+    "basics": [
+      {
+        "title": "用列表模拟栈",
+        "desc": "append(ch) 把元素放到栈顶，pop() 弹出并返回栈顶；后进先出",
+        "example": "stack = []; stack.append(\"(\"); stack.append(\"[\"); stack.pop() -> \"[\""
+      },
+      {
+        "title": "取栈顶 stack[-1] 与判空",
+        "desc": "stack[-1] 只查看栈顶不弹出；空列表取 [-1] 会报错，所以先用 if not stack 判断",
+        "example": "stack = [\"(\"]; stack[-1] -> \"(\"；not [] -> True"
+      },
+      {
+        "title": "字典 pairs 与 in 判断右括号",
+        "desc": "用字典把右括号映射到对应的左括号，ch in pairs 判断当前字符是不是右括号",
+        "example": "pairs = {\")\": \"(\"}; \")\" in pairs -> True；\"(\" in pairs -> False"
+      },
+      {
+        "title": "str.replace() 删除子串",
+        "desc": "replace(old, new) 返回替换后的新字符串；replace(\"()\", \"\") 相当于删掉所有 \"()\"",
+        "example": "\"()[]\".replace(\"()\", \"\") -> \"[]\""
+      }
+    ],
     "steps": [
       "pairs = {\")\": \"(\", \"]\": \"[\", \"}\": \"{\"}，stack = []。",
       "遍历字符：若 ch 是右括号：栈空或 stack[-1] != pairs[ch] 返回 False，否则 pop。",
@@ -609,6 +989,28 @@
   },
   "linked-list-cycle": {
     "idea": "Floyd 判圈（快慢指针）：慢指针每次走 1 步，快指针每次走 2 步。如果有环，两者一定在环内相遇；如果没环，快指针会先走到 None。空间 O(1)。",
+    "basics": [
+      {
+        "title": "链表节点与 next 指针",
+        "desc": "node.next 指向下一个节点，链表末尾是 None；空节点用 while node 判断",
+        "example": "node.next -> 下一个节点或 None"
+      },
+      {
+        "title": "比较节点引用 slow == fast",
+        "desc": "两个指针指向同一个节点对象时相等，不是比较节点的值",
+        "example": "a = node; b = node; a == b -> True"
+      },
+      {
+        "title": "循环条件 while fast and fast.next",
+        "desc": "快指针要走两步，必须保证 fast 和 fast.next 都不是 None，否则访问 None.next 会报错",
+        "example": "while fast and fast.next:"
+      },
+      {
+        "title": "set 记录访问过的节点",
+        "desc": "把节点对象放进集合，node in seen 判断是否遇过；快捷写法空间 O(n)",
+        "example": "seen = set(); seen.add(head); head in seen -> True"
+      }
+    ],
     "steps": [
       "slow = fast = head。",
       "当 fast 和 fast.next 都不为空：slow 走一步，fast 走两步。",
@@ -643,6 +1045,28 @@
   },
   "merge-two-sorted-lists": {
     "idea": "迭代 + 哨兵节点（dummy）：用 dummy 指向结果链表头部，tail 指向尾部；每次比较两条链表当前头节点，把较小的接在 tail 后面并推进该链表，最后把剩余链表整体挂上。",
+    "basics": [
+      {
+        "title": "ListNode(0) 创建节点与 .next 串联",
+        "desc": "用 ListNode(val) 构造节点，tail.next = node 把它接到结果链表尾部",
+        "example": "dummy = ListNode(0); dummy.next = ListNode(1); dummy.next.val -> 1"
+      },
+      {
+        "title": "哨兵节点 dummy",
+        "desc": "先建一个不存答案的虚拟头节点，最后返回 dummy.next 就是真正的结果头节点",
+        "example": "dummy = ListNode(0); tail = dummy; return dummy.next"
+      },
+      {
+        "title": "推进链表指针 list1 = list1.next",
+        "desc": "取完当前头节点后，把指针移到下一个节点；while list1 and list2 判断两条链表都非空",
+        "example": "list1 = list1.next"
+      },
+      {
+        "title": "a or b 取非空的那个",
+        "desc": "or 返回第一个为真的值；list1 or list2 在一条链表为空时直接取另一条",
+        "example": "None or 5 -> 5；3 or 5 -> 3"
+      }
+    ],
     "steps": [
       "dummy = ListNode(0)，tail = dummy。",
       "当 list1 和 list2 都非空：若 list1.val <= list2.val，tail.next = list1，list1 = list1.next；否则同理处理 list2。tail = tail.next。",
@@ -669,6 +1093,23 @@
   },
   "maximum-depth-of-binary-tree": {
     "idea": "递归（DFS 后序）：一棵树的最大深度等于「左子树最大深度」和「右子树最大深度」中较大的那个再加 1；空树深度为 0。",
+    "basics": [
+      {
+        "title": "二叉树节点 root.left / root.right",
+        "desc": "每个节点有左孩子、右孩子，缺失的孩子是 None；空树直接用 root 判断",
+        "example": "root.left -> 左子节点或 None"
+      },
+      {
+        "title": "递归与终止条件 if not root:",
+        "desc": "函数调用自身处理左右子树，遇到空节点立刻返回，防止无限递归",
+        "example": "def f(root):\n    if not root: return 0"
+      },
+      {
+        "title": "max(a, b) 合并左右结果",
+        "desc": "左右子树深度取较大值，再加 1 表示当前根节点这一层",
+        "example": "max(2, 3) + 1 -> 4"
+      }
+    ],
     "steps": [
       "若 root 为空，返回 0。",
       "递归求左子树深度 l = maxDepth(root.left)。",
@@ -695,6 +1136,23 @@
   },
   "same-tree": {
     "idea": "同步递归比较两棵树：都为空则相同；只有一个为空则不同；值不同则不同；否则继续递归比较 p.left 与 q.left、p.right 与 q.right。",
+    "basics": [
+      {
+        "title": "二叉树节点 p.val / p.left / p.right",
+        "desc": "节点值用 .val 读取，左右孩子分别用 .left、.right 访问，空树为 None",
+        "example": "p.val -> 当前节点的值"
+      },
+      {
+        "title": "空节点判断的组合写法",
+        "desc": "if not p and not q 表示都为空；if not p or not q 表示只有一个为空，两种情况要分别处理",
+        "example": "p = None; q = None; (not p and not q) -> True"
+      },
+      {
+        "title": "递归 + and 短路",
+        "desc": "左子树不同时 and 后面的右子树递归不会再执行，直接返回 False",
+        "example": "check(p.left, q.left) and check(p.right, q.right)"
+      }
+    ],
     "steps": [
       "若 p 和 q 都为空，返回 True。",
       "若其中只有一个为空，或者 p.val != q.val，返回 False。",
@@ -720,6 +1178,23 @@
   },
   "invert-binary-tree": {
     "idea": "递归：交换当前节点的左右子树，然后递归翻转新的左右子树（先序、后序都可以）。",
+    "basics": [
+      {
+        "title": "访问与修改左右孩子",
+        "desc": "root.left、root.right 保存左右子树根节点，可以直接重新赋值",
+        "example": "root.left = None"
+      },
+      {
+        "title": "元组解包交换两个值",
+        "desc": "等号右边先算出两个值，再同时赋给左边，不需要临时变量",
+        "example": "a, b = 1, 2; a, b = b, a -> a=2, b=1"
+      },
+      {
+        "title": "递归处理左右子树",
+        "desc": "交换当前节点左右孩子后，再对新的左、右子树递归翻转；空节点返回 None",
+        "example": "self.invertTree(root.left)"
+      }
+    ],
     "steps": [
       "若 root 为空，返回 None。",
       "交换 root.left 和 root.right。",
@@ -746,6 +1221,23 @@
   },
   "symmetric-tree": {
     "idea": "对称 ⇔ 左右子树互为镜像：左子树的左孩子要和右子树的右孩子相等，左子树的右孩子要和右子树的左孩子相等。写一个辅助函数 check(a, b) 递归比较处于镜像位置的两棵子树。",
+    "basics": [
+      {
+        "title": "镜像位置对应关系",
+        "desc": "左子树的左孩子要对齐右子树的右孩子，左子树的右孩子要对齐右子树的左孩子",
+        "example": "check(a.left, b.right) 与 check(a.right, b.left)"
+      },
+      {
+        "title": "内部辅助函数 def check(a, b)",
+        "desc": "在方法内部定义函数，直接递归调用自身；它不需要 self，调用时写 check(...)",
+        "example": "def check(a, b):\n    return check(a.left, b.right)"
+      },
+      {
+        "title": "空节点判断与 and 短路",
+        "desc": "都空返回 True，只有一个为空返回 False；左右两边都对称才返回 True",
+        "example": "if not a and not b: return True"
+      }
+    ],
     "steps": [
       "定义 check(a, b)：都空返回 True；只有一个为空返回 False；a.val != b.val 返回 False。",
       "返回 check(a.left, b.right) and check(a.right, b.left)。",
@@ -771,6 +1263,23 @@
   },
   "path-sum": {
     "idea": "递归 DFS，把 targetSum 逐层减去当前节点值：走到叶子节点时，若剩余目标恰好为 0，说明这条根到叶子的路径和为原 targetSum。",
+    "basics": [
+      {
+        "title": "二叉树节点与叶子判断",
+        "desc": "节点值在 root.val，左右孩子是 root.left / root.right；左右孩子都为 None 时才是叶子",
+        "example": "if not root.left and not root.right: -> 叶子节点"
+      },
+      {
+        "title": "递归参数逐层传下去",
+        "desc": "把 targetSum - root.val 作为新的剩余目标传给左右子树，参数是值传递不会互相影响",
+        "example": "self.hasPathSum(root.left, targetSum)"
+      },
+      {
+        "title": "or 短路合并两条路径",
+        "desc": "左子树已经找到路径时，or 后面的右子树递归不会再执行",
+        "example": "left_result or right_result"
+      }
+    ],
     "steps": [
       "若 root 为空，返回 False。",
       "targetSum -= root.val。",
@@ -801,6 +1310,28 @@
   },
   "average-of-levels-in-binary-tree": {
     "idea": "BFS 层序遍历（队列）：每轮先记下当前队列长度 size（即本层节点数），只弹出这 size 个节点并累加它们的值、把非空孩子入队，最后 层和 / size 就是本层平均值。",
+    "basics": [
+      {
+        "title": "deque 队列的基本操作",
+        "desc": "from collections import deque；append 从右侧入队，popleft 从左侧出队，先进先出",
+        "example": "q = deque([1]); q.append(2); q.popleft() -> 1"
+      },
+      {
+        "title": "每层先记录 len(q)",
+        "desc": "进入一层时队列长度就是这一层节点数，先存到 size，循环固定弹出 size 次",
+        "example": "size = len(q); for _ in range(size):"
+      },
+      {
+        "title": "for _ in range(size)",
+        "desc": "下划线 _ 表示用不到的循环变量；range(size) 让循环正好执行 size 次",
+        "example": "for _ in range(2): print(\"x\")"
+      },
+      {
+        "title": "除法 / 得到浮点数",
+        "desc": "Python 3 的 / 总是返回 float，适合求平均值；层和是整数也不影响结果",
+        "example": "6 / 2 -> 3.0"
+      }
+    ],
     "steps": [
       "res = []，q = deque([root])。",
       "当 q 非空：size = len(q)，layer_sum = 0。",
@@ -828,6 +1359,23 @@
   },
   "minimum-absolute-difference-in-bst": {
     "idea": "BST 的中序遍历结果是严格递增序列，任意两节点值的最小绝对差一定出现在中序序列的相邻两个节点之间。遍历时只用 prev 指针记住前一个节点的值，边遍历边更新答案，额外空间只用递归栈。",
+    "basics": [
+      {
+        "title": "BST 中序遍历得到升序序列",
+        "desc": "中序遍历顺序是「左子树 → 根 → 右子树」，二叉搜索树这样遍历出来是从小到大的",
+        "example": "inorder(node.left); 处理 node; inorder(node.right)"
+      },
+      {
+        "title": "nonlocal 修改外层变量",
+        "desc": "嵌套函数里给外层函数的变量重新赋值，要先声明 nonlocal，否则会被当成新的局部变量",
+        "example": "def outer():\n    x = 0\n    def inner():\n        nonlocal x\n        x = 1"
+      },
+      {
+        "title": "float('inf') 表示正无穷",
+        "desc": "任意有限数都比它小，常用作求最小值时的初始值",
+        "example": "min(float('inf'), 5) -> 5"
+      }
+    ],
     "steps": [
       "prev = None，best = float(\"inf\")。",
       "中序递归：先访问左子树。",
@@ -858,6 +1406,28 @@
   },
   "convert-sorted-array-to-binary-search-tree": {
     "idea": "分治：有序数组取中间元素作为根节点，左半段递归建左子树，右半段递归建右子树。每次取中点能让左右子树节点数相差不超过 1，天然平衡。",
+    "basics": [
+      {
+        "title": "TreeNode(val) 构造节点",
+        "desc": "用 TreeNode(nums[mid]) 创建节点，再给 node.left / node.right 赋值挂上左右子树",
+        "example": "node = TreeNode(0); node.left = None"
+      },
+      {
+        "title": "(l + r) // 2 取中点",
+        "desc": "整数除法 // 向下取整；区间长度为正时 mid 落在中间位置，左右子区间大小接近",
+        "example": "(0 + 4) // 2 -> 2"
+      },
+      {
+        "title": "闭区间 [l, r] 与终止条件 l > r",
+        "desc": "当前区间包含 l 和 r；当 l > r 说明区间为空，返回 None。左区间 [l, mid-1]，右区间 [mid+1, r]",
+        "example": "l, r = 0, -1; l > r -> True"
+      },
+      {
+        "title": "递归函数返回子树根节点",
+        "desc": "build(l, r) 返回当前区间建好的子树根节点，父节点用 node.left = build(...) 接住",
+        "example": "return build(0, len(nums) - 1)"
+      }
+    ],
     "steps": [
       "定义 build(l, r)：闭区间 [l, r] 建树。",
       "若 l > r，返回 None。",

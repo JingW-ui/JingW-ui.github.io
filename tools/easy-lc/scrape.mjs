@@ -149,8 +149,12 @@ function injectAnswers() {
     const a = answers[s];
     return !a || !a.idea || !Array.isArray(a.steps) || !a.steps.length || !a.time || !a.space || !a.code;
   });
-  if (missing.length || extra.length || incomplete.length) {
-    console.error(`answers.json 校验失败：缺失 [${missing.join(', ')}]；多余 [${extra.join(', ')}]；字段不全 [${incomplete.join(', ')}]`);
+  const badBasics = Object.keys(answers).filter(s => {
+    const b = answers[s] && answers[s].basics;
+    return !Array.isArray(b) || !b.length || b.some(x => !x || !x.title || !x.desc || !x.example);
+  });
+  if (missing.length || extra.length || incomplete.length || badBasics.length) {
+    console.error(`answers.json 校验失败：缺失 [${missing.join(', ')}]；多余 [${extra.join(', ')}]；字段不全 [${incomplete.join(', ')}]；基础知识不全 [${badBasics.join(', ')}]`);
     process.exit(1);
   }
   // 同样把 `<` 转义成 \u003c，防止答案里的代码/文本出现 `</script>` 提前闭合脚本块
