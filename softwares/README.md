@@ -1,8 +1,8 @@
 # softwares/ 软件下载
 
-> 11 free & open-source Windows desktop apps (PySide6 / PyTorch / YOLOv8), distributed via GitHub Releases.
+> 15 free & open-source apps (Windows desktop, browser extension, Android), distributed via GitHub Releases.
 
-11 款 Windows 桌面软件的发布页：全部开源、免费、无广告，GUI 基于 PySide6，视觉模型基于 YOLOv8 / PyTorch，安装包经 GitHub Releases 分发。
+15 款免费开源软件的发布页：Windows 桌面工具、浏览器扩展与 Android 移动端，全部开源、免费、无广告，安装包经 GitHub Releases 分发。
 
 **在线下载**：<https://jingw-ui.github.io/softwares/>（介绍卡片与版本直链见该页）
 
@@ -21,5 +21,9 @@
 | 自动提交工具 | 自动化任务提交，简化重复流程 | [PI-MAPP](https://github.com/JingW-ui/PI-MAPP) |
 | 抖音爬虫工具 | 抖音视频数据采集与批量下载 | [PI-MAPP](https://github.com/JingW-ui/PI-MAPP) |
 | VIP追剧神器 | 影视资源获取工具 | [PI-MAPP](https://github.com/JingW-ui/PI-MAPP) |
+| FastCutPro | 长视频快速浏览、关键帧打点与批量截取 | [PI-MAPP](https://github.com/JingW-ui/PI-MAPP) |
+| ToLive（Windows） | 把运动相机视频变成手机相册可长按播放的动态照片 | [ToLive](https://github.com/JingW-ui/ToLive) |
+| ToLive（Android） | 同上，Android 10+ 移动端 | [ToLive](https://github.com/JingW-ui/ToLive) |
+| OpenJobAutofill | AI 辅助、隐私优先的网申表单自动填写浏览器扩展 | [OpenJobAutofill](https://github.com/JingW-ui/OpenJobAutofill) |
 
 本目录只承载介绍卡片与当前版本直链；下载入口统一在各仓库的 **Releases** 页面。
