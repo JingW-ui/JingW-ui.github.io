@@ -46,7 +46,7 @@
   - 链接：GitHub https://github.com/JingW-ui/PI-MAPP/tree/main/project/universal_object_detection_plus ｜ 用户群 https://qm.qq.com/q/wZRWYGb78I ｜ B站 https://www.bilibili.com/video/BV1dQedz9EKn
 
 ### 游戏开发（适配游戏测试开发、游戏研发、图形/交互岗）
-- **Games Hub 个人游戏网站（18 款网页游戏）** ｜ 2023-至今
+- **Games Hub 个人游戏网站（43 款网页游戏）** ｜ 2023-至今
   - 技术栈：Three.js · WebGL · JavaScript · HTML5 Canvas · CSS3（3D 渲染、游戏循环、物理与碰撞、交互输入）
   - 角色：独立设计并开发全部游戏，从玩法设定、渲染、交互到性能调优与跨浏览器兼容性自测
   - 成果：覆盖 3D 极速赛车、星空漂流、赛博回廊、霓虹贪吃蛇、数独、扑克、像素物语、赛博木鱼、3D 骰子/地球、交互式蜘蛛、形态工坊等多品类，体验不同类型游戏并持续迭代
