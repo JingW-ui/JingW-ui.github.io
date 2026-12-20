@@ -99,6 +99,45 @@
     .md a { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; }
     .md img { display: block; max-width: min(100%, 660px); height: auto; margin: 1em 0 .5em; border: 1px solid var(--line-soft); }
     .md code { background: var(--code-bg); border: 1px solid var(--line-soft); padding: 1px 5px; font-size: .88em; font-family: 'JetBrains Mono', Consolas, monospace; }
+    /* 行内代码/命令：整段与“复制”提示作为整体排版，避免提示单独掉到下一行；悬停/触屏显示提示，点击即复制 */
+    .md .code-wrap {
+      display: inline-flex; align-items: baseline; max-width: 100%;
+      vertical-align: baseline; cursor: copy; -webkit-tap-highlight-color: transparent;
+    }
+    .md .code-wrap > code.copyable { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+    .md .code-wrap:hover > code.copyable { border-color: var(--fg); }
+    .md .code-wrap::after {
+      content: '复制'; display: none; margin-left: 4px; flex-shrink: 0;
+      font-family: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', system-ui, sans-serif;
+      font-size: 10px; font-weight: 400; color: var(--muted); opacity: .9;
+    }
+    .md .code-wrap:hover::after { display: inline-block; }
+    .md .code-wrap[data-copy-state="ok"]::after { content: '已复制'; display: inline-block; opacity: 1; color: var(--fg); }
+    .md .code-wrap[data-copy-state="fail"]::after { content: '已选中'; display: inline-block; opacity: 1; color: var(--fg); }
+    @media (hover: none) {
+      .md .code-wrap::after { display: inline-block; opacity: .55; }
+      .md .code-wrap[data-copy-state]::after { opacity: 1; }
+    }
+    /* 围栏代码块：右上角常驻复制按钮 */
+    .md .copy-btn {
+      display: inline-block; vertical-align: middle;
+      border: 1px solid var(--line-soft); background: var(--bg); color: var(--muted);
+      padding: 0 5px; height: 19px; line-height: 17px; font-size: 10px;
+      cursor: pointer; opacity: .8; transition: opacity .15s ease, color .15s ease, border-color .15s ease;
+      -webkit-user-select: none; user-select: none; white-space: nowrap;
+    }
+    .md .copy-btn:hover, .md .copy-btn:focus-visible, .md .copy-btn.copied { opacity: 1; color: var(--fg); border-color: var(--fg); }
+    .md .code-block { margin: 1em 0; border: 1px solid var(--line-soft); background: var(--code-bg); overflow: hidden; }
+    .md .code-block-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 6px 10px; border-bottom: 1px solid var(--line-soft);
+      font-size: 12px; color: var(--muted);
+    }
+    .md .code-block pre { margin: 0; padding: 12px 14px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .md .code-block pre code {
+      background: transparent !important; border: none !important; padding: 0 !important;
+      font-size: 12.5px; line-height: 1.7; white-space: pre;
+    }
     .md blockquote { margin: 1em 0; padding: 8px 16px; border-left: 3px solid var(--fg); font-size: 13px; color: var(--muted); }
     .md ul, .md ol { margin: .6em 0; padding-left: 1.6em; }
     .md li { margin: .3em 0; }
@@ -317,7 +356,7 @@
   }
   function inline(text) {
     var s = esc(text);
-    s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+    s = s.replace(/`([^`]+)`/g, '<span class="code-wrap" title="点击复制"><code class="copyable">$1</code></span>');
     s = s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1" loading="lazy">');
     s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
     s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
@@ -337,6 +376,20 @@
       var line = lines[i];
 
       if (!line.trim()) { flushList(); i++; continue; }
+
+      /* 围栏代码块（``` 开头），整块可一键复制 */
+      if (/^\s*```/.test(line)) {
+        flushList();
+        var lang = line.trim().replace(/^```/, '').trim();
+        i++;
+        var codeLines = [];
+        while (i < lines.length && !/^\s*```/.test(lines[i])) { codeLines.push(lines[i]); i++; }
+        if (i < lines.length) i++;
+        out.push('<div class="code-block"><div class="code-block-head"><span>' + esc(lang || '代码') +
+          '</span><button type="button" class="copy-btn" aria-label="复制代码" title="复制">复制</button></div>' +
+          '<pre><code>' + esc(codeLines.join('\n')) + '</code></pre></div>');
+        continue;
+      }
 
       /* 表格 */
       if (line.trim().charAt(0) === '|' && i + 1 < lines.length && /^\s*\|[\s:|-]+\|\s*$/.test(lines[i + 1])) {
@@ -400,7 +453,7 @@
       var para = [line.trim()];
       i++;
       while (i < lines.length && lines[i].trim() &&
-             !/^(#{1,6}\s|\s*[-*]\s|\s*\d+\.\s|\s*>|\s*\|)/.test(lines[i]) &&
+             !/^(#{1,6}\s|\s*[-*]\s|\s*\d+\.\s|\s*>|\s*\||\s*```)/.test(lines[i]) &&
              !/^\s*(---+|\*\*\*+)\s*$/.test(lines[i])) {
         para.push(lines[i].trim()); i++;
       }
@@ -547,6 +600,67 @@
       done(legacyCopy());
     }
   }
+  /* 通用文本复制：优先异步剪贴板，失败回退到隐藏 textarea + execCommand */
+  function fallbackCopyText(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+    document.body.appendChild(ta);
+    var ok = false;
+    try {
+      ta.focus();
+      ta.select();
+      if (ta.setSelectionRange) ta.setSelectionRange(0, text.length);
+      ok = document.execCommand('copy');
+    } catch (e) {}
+    ta.remove();
+    return ok;
+  }
+  function copyPlainText(text, done) {
+    if (navigator.clipboard && window.isSecureContext && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(
+        function () { if (done) done(true); },
+        function () { if (done) done(fallbackCopyText(text)); }
+      );
+    } else {
+      if (done) done(fallbackCopyText(text));
+    }
+  }
+  function selectElementText(el) {
+    try {
+      var range = document.createRange();
+      range.selectNodeContents(el);
+      var sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+    } catch (e) {}
+  }
+  function copyInlineCode(wrapEl, codeEl) {
+    copyPlainText(codeEl.textContent, function (ok) {
+      wrapEl.setAttribute('data-copy-state', ok ? 'ok' : 'fail');
+      if (!ok) selectElementText(codeEl);
+      clearTimeout(wrapEl._copyTimer);
+      wrapEl._copyTimer = setTimeout(function () {
+        wrapEl.removeAttribute('data-copy-state');
+      }, 1600);
+    });
+  }
+  function copyCodeFromButton(btn) {
+    var block = btn.closest ? btn.closest('.code-block') : null;
+    var codeEl = block ? block.querySelector('pre code') : null;
+    if (!codeEl) return;
+    copyPlainText(codeEl.textContent, function (ok) {
+      btn.textContent = ok ? '已复制' : '已选中';
+      btn.classList.add('copied');
+      if (!ok) selectElementText(codeEl);
+      clearTimeout(btn._copyTimer);
+      btn._copyTimer = setTimeout(function () {
+        btn.textContent = '复制';
+        btn.classList.remove('copied');
+      }, 1600);
+    });
+  }
   function shareMarkdown() {
     var n = current();
     if (!n) return;
@@ -594,6 +708,20 @@
     setMode(b.dataset.mode);
   });
   previewEl.addEventListener('click', function (e) {
+    var copyBtn = e.target.closest('.copy-btn');
+    if (copyBtn) { copyCodeFromButton(copyBtn); return; }
+    var codeWrap = e.target.closest('.code-wrap');
+    if (codeWrap) {
+      var inlineCode = codeWrap.querySelector('code.copyable');
+      if (!inlineCode) return;
+      var sel = window.getSelection ? window.getSelection() : null;
+      if (sel && !sel.isCollapsed && sel.rangeCount) {
+        var anc = sel.getRangeAt(0).commonAncestorContainer;
+        if (inlineCode.contains(anc) && String(sel) !== inlineCode.textContent) return; /* 正在拖选部分文字时不抢复制 */
+      }
+      copyInlineCode(codeWrap, inlineCode);
+      return;
+    }
     var btn = e.target.closest('.table-toggle'); if (!btn) return;
     var fold = btn.parentNode;
     var open = fold.classList.toggle('open');
