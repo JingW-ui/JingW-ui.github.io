@@ -45,9 +45,13 @@
       background: var(--bg);
     }
     .side-head { padding: 20px 16px 12px; display: flex; flex-direction: column; gap: 12px; }
-    .brand-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .brand-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .side-head-right { display: flex; align-items: center; gap: 8px; }
     .brand { font-size: 18px; font-weight: 800; letter-spacing: .04em; }
     .note-count { font-size: 11px; color: var(--muted); }
+    .side-close { display: none; border: 1px solid var(--line-soft); background: transparent; color: var(--muted); padding: 3px 8px; font-size: 11px; cursor: pointer; }
+    .side-btn { display: none; }
+    .side-mask { display: none; }
     .seg { display: flex; border: 1px solid var(--line-soft); overflow: hidden; }
     .seg button {
       flex: 1; border: none; background: var(--bg); color: var(--muted);
@@ -86,12 +90,14 @@
     /* ===== 主面板 ===== */
     .main { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; overflow: hidden; }
     .topbar {
-      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      display: flex; align-items: center; gap: 8px;
       padding: 12px 26px; border-bottom: 1px solid var(--line-soft);
       background: var(--bg);
     }
+    .topbar-row { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
     .title-input {
-      flex: 1; min-width: 180px; border: none; outline: none; background: transparent;
+      flex: 1; min-width: 0; border: none; outline: none; background: transparent;
       font-size: 19px; font-weight: 700; padding: 4px 0; letter-spacing: .01em;
     }
     .title-input::placeholder { color: var(--muted); font-weight: 400; }
@@ -282,7 +288,7 @@
         background: #ffffff !important; color: #000000 !important;
         -webkit-print-color-adjust: exact; print-color-adjust: exact;
       }
-      .sidebar, .topbar, .toc-drawer, .export-mask { display: none !important; }
+      .sidebar, .topbar, .toc-drawer, .export-mask, .side-mask { display: none !important; }
       .app { display: block !important; height: auto !important; width: auto !important; }
       .main { display: block !important; height: auto !important; overflow: visible !important; }
       .content { display: block !important; overflow: visible !important; }
@@ -311,36 +317,80 @@
 
     @media (max-width: 760px) {
       .app { flex-direction: column; height: auto; min-height: 100vh; }
-      .sidebar { width: 100%; height: auto; border-right: none; border-bottom: 1px solid var(--line-soft); }
-      .side-head { flex-direction: row; align-items: center; justify-content: space-between; padding: 12px 14px 10px; }
-      .brand-row { gap: 8px; }
-      .side-tools { flex-direction: row; align-items: center; padding: 0 14px 10px; gap: 12px; }
-      .new-btn { flex: 0 0 auto; padding: 7px 10px; }
-      .search-input { flex: 1; min-width: 0; }
-      .list { flex-direction: row; overflow-x: auto; padding: 0 14px 12px; gap: 0; }
-      .item { flex: 0 0 auto; max-width: 220px; border-bottom: none; border-left: none; border-right: 1px solid var(--line-soft); }
-      .item.active { border-left: none; border-bottom: 2px solid var(--fg); background: transparent; }
-      .main { height: auto; min-height: 70vh; }
+
+      /* 移动端侧边栏：收进左侧抽屉，默认隐藏，点“笔记”滑出 */
+      body.side-open { overflow: hidden; }
+      .sidebar {
+        position: fixed; top: 0; left: 0; bottom: 0; z-index: 60;
+        width: min(84vw, 320px); height: 100%;
+        border-right: 1px solid var(--line-soft); border-bottom: none;
+        box-shadow: 0 0 28px rgba(0, 0, 0, .16);
+        transform: translateX(-102%); visibility: hidden;
+        transition: transform .22s ease, visibility .22s ease;
+      }
+      .sidebar.open { transform: translateX(0); visibility: visible; }
+      .side-mask {
+        display: block; position: fixed; inset: 0; z-index: 55;
+        background: rgba(0, 0, 0, .36);
+        opacity: 0; visibility: hidden; transition: opacity .22s ease, visibility .22s ease;
+      }
+      .side-mask.open { opacity: 1; visibility: visible; }
+      .side-head { flex-direction: column; align-items: stretch; gap: 12px; padding: 18px 16px 12px; }
+      .side-close { display: inline-block; }
+      .side-tools { flex-direction: column; align-items: stretch; padding: 0 16px 12px; gap: 10px; }
+      .new-btn { flex: none; padding: 8px 10px; }
+      .search-input { flex: none; min-width: 0; }
+      .list {
+        flex-direction: column; overflow-y: auto; overflow-x: hidden;
+        padding: 0 8px calc(24px + env(safe-area-inset-bottom, 0px)); gap: 0;
+      }
+      .item {
+        flex: none; max-width: none; border-right: none;
+        border-left: 2px solid transparent; border-bottom: 1px solid var(--line-soft);
+        padding: 12px 10px 12px 12px;
+      }
+      .item.active { border-left-color: var(--fg); border-bottom-color: var(--line-soft); background: var(--hover); }
+
+      /* 正文占据整屏，顶部栏吸顶 */
+      .main { height: auto; min-height: 100vh; overflow: visible; }
+      .content { overflow: visible; }
+      #preview { height: auto; overflow: visible; }
 
       /* 移动端编辑态：编辑器固定占满剩余视口，避免只显示半屏、下方留白 */
       body.mode-edit { overflow: hidden; }
       body.mode-edit .app { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
-      body.mode-edit .sidebar { flex: 0 0 auto; }
       body.mode-edit .main { flex: 1 1 auto; height: auto; min-height: 0; overflow: hidden; }
       body.mode-edit .content { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; }
       body.mode-edit #editor { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; }
 
-      /* 标题独占一行，操作按钮排在第二行 */
-      .topbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; }
-      .title-input { flex: 1 0 100%; width: 100%; min-width: 0; font-size: 18px; line-height: 1.45; padding: 2px 0; }
-      #modeSeg { flex: 1 1 auto; }
+      /* 顶部栏：第一行“笔记”入口 + 标题，第二行操作按钮 */
+      .topbar {
+        position: sticky; top: 0; z-index: 30;
+        flex-direction: column; align-items: stretch; gap: 10px;
+        padding: 10px 14px 12px;
+      }
+      .topbar-row { width: 100%; gap: 8px; }
+      .side-btn {
+        display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+        padding: 7px 10px; font-size: 12.5px; line-height: 1.2;
+        border: 1px solid var(--line-soft); background: var(--bg); color: var(--fg);
+      }
+      .side-btn:hover, .side-btn.active { border-color: var(--fg); }
+      .title-input {
+        flex: 1 1 auto; width: auto; min-width: 0;
+        font-size: 17px; line-height: 1.45; padding: 2px 0;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .topbar-actions { width: 100%; gap: 6px; }
+      #modeSeg { flex: 1 1 auto; min-width: 0; }
       #modeSeg button { padding: 7px 10px; font-size: 12.5px; }
-      .topbar .txt-btn { padding: 7px 9px; font-size: 12.5px; flex: 0 0 auto; }
+      .topbar-actions .txt-btn { padding: 7px 8px; font-size: 12.5px; flex: 0 0 auto; }
 
-      #editor, #preview { padding: 20px 16px 64px; }
+      #editor, #preview { padding: 18px 16px calc(72px + env(safe-area-inset-bottom, 0px)); }
       .md { font-size: 15px; }
       .md h1 { font-size: 1.5em; }
       .md h2 { font-size: 1.2em; }
+      .md h1, .md h2, .md h3 { scroll-margin-top: 104px; }
 
       /* 移动端表格默认收起，展开后横向滚动 */
       .md .table-toggle {
@@ -376,11 +426,14 @@
 </head>
 <body>
 <div class="app">
-  <aside class="sidebar">
+  <aside class="sidebar" id="sidebar" aria-label="笔记列表">
     <div class="side-head">
       <div class="brand-row">
         <span class="brand">笔记</span>
-        <span class="note-count" id="noteCount"></span>
+        <div class="side-head-right">
+          <span class="note-count" id="noteCount"></span>
+          <button type="button" class="side-close" id="sideClose" aria-label="关闭笔记列表">关闭</button>
+        </div>
       </div>
       <div class="seg" id="themeSeg">
         <button type="button" data-theme="light">白底黑字</button>
@@ -395,14 +448,19 @@
   </aside>
   <main class="main">
     <div class="topbar">
-      <input id="title" class="title-input" placeholder="请输入标题">
-      <div class="seg" id="modeSeg">
-        <button type="button" data-mode="preview">预览</button>
-        <button type="button" data-mode="edit">编辑</button>
+      <div class="topbar-row">
+        <button type="button" class="txt-btn side-btn" id="sideBtn" aria-label="打开笔记列表" aria-controls="sidebar" aria-expanded="false">笔记</button>
+        <input id="title" class="title-input" placeholder="请输入标题">
       </div>
-      <button type="button" class="txt-btn hidden" id="tocBtn">目录</button>
-      <button type="button" class="txt-btn" id="exportBtn">导出</button>
-      <button type="button" class="txt-btn" id="deleteBtn">删除</button>
+      <div class="topbar-actions">
+        <div class="seg" id="modeSeg">
+          <button type="button" data-mode="preview">预览</button>
+          <button type="button" data-mode="edit">编辑</button>
+        </div>
+        <button type="button" class="txt-btn hidden" id="tocBtn">目录</button>
+        <button type="button" class="txt-btn" id="exportBtn">导出</button>
+        <button type="button" class="txt-btn" id="deleteBtn">删除</button>
+      </div>
     </div>
     <div class="content">
       <div id="preview"></div>
@@ -410,6 +468,8 @@
     </div>
   </main>
 </div>
+
+<div class="side-mask" id="sideMask" aria-hidden="true"></div>
 
 <aside class="toc-drawer" id="tocDrawer" aria-label="目录">
   <div class="toc-head">
@@ -455,6 +515,7 @@
   var themeSeg = $('themeSeg'), modeSeg = $('modeSeg');
   var searchInput = $('searchInput'), noteCount = $('noteCount');
   var tocBtn = $('tocBtn'), tocDrawer = $('tocDrawer'), tocList = $('tocList'), tocClose = $('tocClose');
+  var sidebarEl = $('sidebar'), sideBtn = $('sideBtn'), sideClose = $('sideClose'), sideMask = $('sideMask');
   var exportMask = $('exportMask'), exportText = $('exportText'), exportTip = $('exportTip'), exportTitle = $('exportTitle');
   var exportCopyBtn = $('exportCopy'), exportShareBtn = $('exportShare');
   var exportPdfBtn = $('exportPdf'), exportHtmlBtn = $('exportHtml'), exportMdBtn = $('exportDownload');
@@ -742,7 +803,15 @@
     return sanitizeHTML(out.join('\n'));
   }
 
-  /* ===== 目录 ===== */
+  /* ===== 目录 / 移动端侧栏 ===== */
+  function setSideOpen(open) {
+    sidebarEl.classList.toggle('open', open);
+    sideMask.classList.toggle('open', open);
+    sideBtn.classList.toggle('active', open);
+    sideBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    document.body.classList.toggle('side-open', open);
+  }
+  function closeSide() { setSideOpen(false); }
   function closeToc() {
     tocDrawer.classList.remove('open');
     tocBtn.classList.remove('active');
@@ -822,6 +891,7 @@
   function openNote(id) {
     if (!exportMask.classList.contains('hidden')) closeExportSheet();
     closeToc();
+    closeSide();
     currentId = id;
     var n = current();
     if (!n) return;
@@ -830,6 +900,7 @@
     renderList();
     applyMode();
     previewEl.scrollTop = 0;
+    if (isMobileView()) window.scrollTo(0, 0);
   }
   function setMode(m) { mode = m; applyMode(); }
   function createNote() {
@@ -1094,8 +1165,17 @@
     var b = e.target.closest('button'); if (!b) return;
     setMode(b.dataset.mode);
   });
+  sideBtn.onclick = function () {
+    var open = !sidebarEl.classList.contains('open');
+    if (open) closeToc();
+    setSideOpen(open);
+  };
+  sideClose.onclick = closeSide;
+  sideMask.onclick = closeSide;
   tocBtn.onclick = function () {
-    var open = tocDrawer.classList.toggle('open');
+    var open = !tocDrawer.classList.contains('open');
+    if (open) closeSide();
+    tocDrawer.classList.toggle('open', open);
     tocBtn.classList.toggle('active', open);
   };
   tocClose.onclick = closeToc;
@@ -1149,6 +1229,7 @@
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
     if (!exportMask.classList.contains('hidden')) closeExportSheet();
+    else if (sidebarEl.classList.contains('open')) closeSide();
     else if (tocDrawer.classList.contains('open')) closeToc();
   });
 
