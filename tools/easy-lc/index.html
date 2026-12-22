@@ -281,23 +281,76 @@ body {
 /* —— 移动端：单栏 + 详情全屏浮层 —— */
 .mob-back { display: none; }
 @media (max-width: 960px) {
-    .lc-body { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    .topbar-inner { height: 52px; padding: 0 12px; gap: 10px; }
+    .brand-ic { width: 32px; height: 32px; font-size: 12px; }
+    .brand-t h1 { font-size: 15.5px; }
+    .wrap { padding: 0 12px calc(20px + env(safe-area-inset-bottom)); }
+    .toolbar { margin-top: 10px; padding: 10px; gap: 8px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
+    .search-box { grid-column: 1 / -1; max-width: none; width: 100%; }
+    .search-box input { height: 38px; font-size: 13.5px; }
+    .lc-dd { grid-row: 2; grid-column: 1; min-width: 0; }
+    .lc-dd-btn { height: 36px; justify-content: space-between; gap: 10px; }
+    .round-clear { grid-row: 2; grid-column: 3; height: 36px; }
+    .progress-box { grid-row: 2; grid-column: 2; max-width: none; min-width: 0; width: auto; margin-left: 0; }
+    .lc-body { grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 10px; }
     .list-panel { position: static; max-height: none; overflow: visible; min-width: 0; max-width: 100%; }
-    .lc-item { min-width: 0; }
+    .list-meta { padding: 8px 12px; }
+    .lc-item { min-width: 0; padding: 7px 10px 7px 9px; gap: 10px; }
+    .lc-item:active { background: var(--hover); }
+    .lc-check { width: 18px; height: 18px; margin-top: 2px; }
     .lc-item-tags { flex-shrink: 1; min-width: 0; }
     .detail-panel {
         display: none; position: fixed; inset: 0; z-index: 50; max-height: none;
         border-radius: 0; border: none; background: var(--bg);
-        padding: 16px 16px 44px;
+        padding: 0 14px calc(36px + env(safe-area-inset-bottom));
+        -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
     }
     .detail-panel.open { display: block; }
-    .mob-back { display: inline-flex; margin-bottom: 12px; }
-    .top-stats { display: none; }
-    .progress-box { max-width: none; margin-left: 0; }
+    .mob-back {
+        display: flex; position: sticky; top: 0; z-index: 12; width: calc(100% + 28px);
+        margin: 0 -14px 12px; padding: 12px 14px; border: none; border-bottom: 1px solid var(--border-soft);
+        border-radius: 0; background: var(--bg); justify-content: flex-start;
+        font-size: 13px; font-weight: 600; color: var(--text-2);
+    }
+    .mob-back:hover { background: var(--hover); color: var(--text); border-color: var(--border-soft); }
+    .detail-top { gap: 10px; }
+    .detail-no { font-size: 13px; padding: 4px 8px; }
+    .detail-h h2 { font-size: 17px; }
+    .detail-meta { gap: 6px; margin-top: 10px; }
+    .detail-meta .spacer { display: none; }
+    .detail-actions { width: 100%; display: flex; gap: 8px; }
+    .detail-actions .action-btn { flex: 1; justify-content: center; padding-left: 6px; padding-right: 6px; white-space: nowrap; }
+    .detail-actions .action-btn svg { width: 12px; height: 12px; }
+    .lc-content { margin-top: 12px; padding-top: 12px; line-height: 1.75; }
+    .lc-content pre { -webkit-overflow-scrolling: touch; }
+    .basics-box { margin-top: 12px; padding: 10px 12px 12px; }
+    .practice-box { margin-top: 12px; }
     .practice-head { padding: 10px 12px; }
     .practice-body { padding: 10px 12px 12px; }
     .practice-editor, .practice-highlight { padding: 10px 12px; font-size: 13px; }
     .practice-editor { min-height: 220px; }
+    .answer-box { margin-top: 12px; padding: 10px 12px; }
+    .ans-code pre { font-size: 11.5px; -webkit-overflow-scrolling: touch; }
+    .ans-code pre code { font-size: 11.5px; }
+    .top-stats { display: none; }
+}
+@media (max-width: 560px) {
+    .wrap { padding-left: 10px; padding-right: 10px; }
+    .toolbar { border-radius: 10px; grid-template-columns: minmax(0, 1fr) auto; }
+    .lc-dd { grid-column: 1; }
+    .lc-dd-btn { width: 100%; }
+    .round-clear { grid-column: 2; }
+    .progress-box { grid-row: 3; grid-column: 1 / -1; width: 100%; }
+    .lc-zh { font-size: 13px; }
+    .lc-en { font-size: 10.5px; }
+    .lc-tag { font-size: 10px; padding: 1px 6px; }
+    .lc-item-tags { gap: 4px; }
+    .detail-panel { padding-left: 12px; padding-right: 12px; }
+    .mob-back { width: calc(100% + 24px); margin-left: -12px; margin-right: -12px; padding-left: 12px; padding-right: 12px; }
+    .detail-actions .action-btn { font-size: 12px; padding: 7px 4px; }
+    .lc-content { font-size: 13.5px; }
+    .lc-content pre, .lc-content pre code { font-size: 11.5px; }
+    .practice-editor, .practice-highlight { font-size: 12.5px; }
 }
 /* —— 滚动条 —— */
 ::-webkit-scrollbar { width: 8px; height: 8px; }
