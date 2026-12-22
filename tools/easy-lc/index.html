@@ -278,42 +278,56 @@ body {
 .lc-foot { text-align: center; font-size: 11.5px; color: var(--text-3); padding: 18px 10px 4px; line-height: 1.9; }
 .lc-foot a { color: var(--text-2); text-decoration: none; }
 .lc-foot a:hover { color: var(--green); text-decoration: underline; }
-/* —— 移动端：单栏 + 详情全屏浮层 —— */
+/* —— 移动端：题目为默认主体，题库列表按需切换 —— */
 .mob-back { display: none; }
+.mob-detail-bar, .mob-list-bar { display: none; }
 @media (max-width: 960px) {
     .topbar-inner { height: 52px; padding: 0 12px; gap: 10px; }
     .brand-ic { width: 32px; height: 32px; font-size: 12px; }
     .brand-t h1 { font-size: 15.5px; }
-    .wrap { padding: 0 12px calc(20px + env(safe-area-inset-bottom)); }
-    .toolbar { margin-top: 10px; padding: 10px; gap: 8px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
+    .wrap { --mob-gutter: 12px; padding: 0 var(--mob-gutter) calc(20px + env(safe-area-inset-bottom)); }
+    .toolbar { display: none; margin-top: 10px; padding: 10px; gap: 8px; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
+    body.mob-list-open .toolbar { display: grid; }
     .search-box { grid-column: 1 / -1; max-width: none; width: 100%; }
     .search-box input { height: 38px; font-size: 13.5px; }
     .lc-dd { grid-row: 2; grid-column: 1; min-width: 0; }
     .lc-dd-btn { height: 36px; justify-content: space-between; gap: 10px; }
     .round-clear { grid-row: 2; grid-column: 3; height: 36px; }
     .progress-box { grid-row: 2; grid-column: 2; max-width: none; min-width: 0; width: auto; margin-left: 0; }
-    .lc-body { grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 10px; }
-    .list-panel { position: static; max-height: none; overflow: visible; min-width: 0; max-width: 100%; }
+    .lc-body { grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 0; }
+    body.mob-list-open .lc-body { margin-top: 10px; }
+    .list-panel { display: none; position: static; max-height: none; overflow: visible; min-width: 0; max-width: 100%; }
+    body.mob-list-open .list-panel { display: block; }
+    .mob-list-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--border-soft); background: var(--bg); border-radius: 11px 11px 0 0; }
+    .mob-list-back { padding: 6px 10px; font-size: 12px; font-weight: 600; }
+    .mob-list-hint { font-size: 11.5px; color: var(--text-3); }
     .list-meta { padding: 8px 12px; }
     .lc-item { min-width: 0; padding: 7px 10px 7px 9px; gap: 10px; }
     .lc-item:active { background: var(--hover); }
     .lc-check { width: 18px; height: 18px; margin-top: 2px; }
     .lc-item-tags { flex-shrink: 1; min-width: 0; }
     .detail-panel {
-        display: none; position: fixed; inset: 0; z-index: 50; max-height: none;
+        display: block; position: static; inset: auto; z-index: auto; max-height: none;
         border-radius: 0; border: none; background: var(--bg);
-        padding: 0 14px calc(36px + env(safe-area-inset-bottom));
-        -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+        margin: 0 calc(-1 * var(--mob-gutter));
+        padding: 0 var(--mob-gutter) calc(28px + env(safe-area-inset-bottom));
+        overflow: visible;
     }
-    .detail-panel.open { display: block; }
+    body.mob-list-open .detail-panel { display: none; }
+    .mob-detail-bar {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        position: sticky; top: 53px; z-index: 35;
+        margin: 0 calc(-1 * var(--mob-gutter)); padding: 8px var(--mob-gutter);
+        background: var(--bg); border-bottom: 1px solid var(--border-soft);
+    }
     .mob-back {
-        display: flex; position: sticky; top: 0; z-index: 12; width: calc(100% + 28px);
-        margin: 0 -14px 12px; padding: 12px 14px; border: none; border-bottom: 1px solid var(--border-soft);
-        border-radius: 0; background: var(--bg); justify-content: flex-start;
-        font-size: 13px; font-weight: 600; color: var(--text-2);
+        display: inline-flex; align-items: center; margin: 0; padding: 6px 10px;
+        border: 1px solid var(--border); border-radius: 8px; background: var(--panel-2);
+        font-size: 12.5px; font-weight: 600; color: var(--text-2);
     }
-    .mob-back:hover { background: var(--hover); color: var(--text); border-color: var(--border-soft); }
-    .detail-top { gap: 10px; }
+    .mob-back:hover { background: var(--hover); color: var(--text); border-color: var(--border); }
+    .mob-detail-progress { font-size: 11.5px; color: var(--text-3); white-space: nowrap; }
+    .detail-top { gap: 10px; margin-top: 14px; }
     .detail-no { font-size: 13px; padding: 4px 8px; }
     .detail-h h2 { font-size: 17px; }
     .detail-meta { gap: 6px; margin-top: 10px; }
@@ -335,7 +349,7 @@ body {
     .top-stats { display: none; }
 }
 @media (max-width: 560px) {
-    .wrap { padding-left: 10px; padding-right: 10px; }
+    .wrap { --mob-gutter: 10px; padding-left: var(--mob-gutter); padding-right: var(--mob-gutter); }
     .toolbar { border-radius: 10px; grid-template-columns: minmax(0, 1fr) auto; }
     .lc-dd { grid-column: 1; }
     .lc-dd-btn { width: 100%; }
@@ -345,8 +359,6 @@ body {
     .lc-en { font-size: 10.5px; }
     .lc-tag { font-size: 10px; padding: 1px 6px; }
     .lc-item-tags { gap: 4px; }
-    .detail-panel { padding-left: 12px; padding-right: 12px; }
-    .mob-back { width: calc(100% + 24px); margin-left: -12px; margin-right: -12px; padding-left: 12px; padding-right: 12px; }
     .detail-actions .action-btn { font-size: 12px; padding: 7px 4px; }
     .lc-content { font-size: 13.5px; }
     .lc-content pre, .lc-content pre code { font-size: 11.5px; }
@@ -395,12 +407,19 @@ body {
 
     <div class="lc-body">
         <section class="list-panel">
+            <div class="mob-list-bar">
+                <button class="action-btn mob-list-back" id="lcMobBackBtn" type="button">← 返回题目</button>
+                <span class="mob-list-hint">选择题号</span>
+            </div>
             <div class="list-meta" id="lcListMeta"></div>
             <ul class="lc-list" id="lcListItems"></ul>
         </section>
 
         <aside class="detail-panel" id="lcDetail">
-            <button class="action-btn mob-back" id="lcClose" type="button">← 返回列表</button>
+            <div class="mob-detail-bar">
+                <button class="action-btn mob-back" id="lcClose" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>题目列表</button>
+                <span class="mob-detail-progress" id="lcMobProgress"></span>
+            </div>
             <div class="detail-top">
                 <div class="detail-no" id="lcDetailNo">–</div>
                 <div class="detail-h">
@@ -568,7 +587,6 @@ body {
         var hi = parseInt(hashMatch[1], 10) - 1;
         if (hi >= 0 && hi < DATA.length) state.sel = hi;
     }
-    var deepLinked = state.sel >= 0;
 
     /* 标签去重分组：题集完全相同的官方标签（如「树」与「二叉树」）合并为一个筛选项 */
     var tagSig = {}, allTags = [];
@@ -639,6 +657,7 @@ body {
         var rounds = history.rounds.length, roundNo = rounds + 1;
         document.getElementById('statDone').textContent = n + '/' + total;
         document.getElementById('lcDoneNum').textContent = n + '/' + total;
+        document.getElementById('lcMobProgress').textContent = '已完成 ' + n + '/' + total;
         document.getElementById('lcDoneBar').style.width = (total ? Math.round(n / total * 100) : 0) + '%';
         document.getElementById('statRounds').textContent = rounds;
         document.getElementById('lcRoundNo').textContent = roundNo;
@@ -1378,7 +1397,8 @@ json.dumps(_run(), ensure_ascii=False)`;
         btn.className = 'action-btn btn-done' + (isDone ? ' on' : '');
         document.getElementById('lcDetailLink').href = 'https://leetcode.cn/problems/' + p.slug + '/';
         document.getElementById('lcDetail').scrollTop = 0;
-        try { history.replaceState(null, '', '#p' + (i + 1)); } catch (e) {}
+        if (isMobile()) window.scrollTo(0, 0);
+        try { window.history.replaceState(null, '', '#p' + (i + 1)); } catch (e) {}
         renderList();
         console.log('[easylc] select idx=' + i + ' id=' + p.id + ' slug=' + p.slug);
     }
@@ -1399,17 +1419,21 @@ json.dumps(_run(), ensure_ascii=False)`;
         console.log('[easylc] toggle slug=' + p.slug + ' done=' + (done[p.slug] ? 1 : 0) + ' total=' + doneCount());
     }
 
-    function openOverlay() {
-        var d = document.getElementById('lcDetail');
-        d.classList.add('open');
-        document.body.style.overflow = 'hidden';
-        d.scrollTop = 0;
-    }
-    function closeOverlay() {
-        document.getElementById('lcDetail').classList.remove('open');
-        document.body.style.overflow = '';
-    }
     function isMobile() { return window.matchMedia('(max-width: 960px)').matches; }
+    function openMobileList() {
+        if (!isMobile()) return;
+        document.body.classList.add('mob-list-open');
+        toggleDd(false);
+        renderList();
+        window.scrollTo(0, 0);
+        console.log('[easylc] mobile view=list');
+    }
+    function closeMobileList() {
+        document.body.classList.remove('mob-list-open');
+        toggleDd(false);
+        window.scrollTo(0, 0);
+        console.log('[easylc] mobile view=detail idx=' + state.sel);
+    }
 
     document.getElementById('lcSearch').addEventListener('input', function (e) {
         state.q = e.target.value; renderList();
@@ -1430,7 +1454,7 @@ json.dumps(_run(), ensure_ascii=False)`;
         var li = e.target.closest('.lc-item');
         if (!li) return;
         openDetail(parseInt(li.getAttribute('data-i'), 10));
-        if (isMobile()) openOverlay();
+        if (isMobile()) closeMobileList();
     });
     document.getElementById('lcListItems').addEventListener('keydown', function (e) {
         if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -1438,7 +1462,7 @@ json.dumps(_run(), ensure_ascii=False)`;
         if (!li || e.target !== li) return; /* 勾选按钮自己处理 Enter / 空格 */
         e.preventDefault();
         openDetail(parseInt(li.getAttribute('data-i'), 10));
-        if (isMobile()) openOverlay();
+        if (isMobile()) closeMobileList();
     });
     document.getElementById('lcDetailTags').addEventListener('click', function (e) {
         var t = e.target.closest('.lc-tag');
@@ -1446,9 +1470,10 @@ json.dumps(_run(), ensure_ascii=False)`;
         var raw = t.getAttribute('data-tag') || '';
         state.tag = tagToGroup[raw] ? tagToGroup[raw].key : raw;
         renderDd(); renderList();
-        if (isMobile()) closeOverlay();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (isMobile()) openMobileList();
+        else window.scrollTo({ top: 0, behavior: 'smooth' });
     });
+    document.getElementById('lcMobBackBtn').addEventListener('click', closeMobileList);
     document.getElementById('lcDetailDone').addEventListener('click', function () { toggleDone(state.sel); });
     document.getElementById('lcDetailCopy').addEventListener('click', function () {
         var p = DATA[state.sel];
@@ -1509,9 +1534,14 @@ json.dumps(_run(), ensure_ascii=False)`;
     });
     document.getElementById('lcPrev').addEventListener('click', function () { stepSel(-1); });
     document.getElementById('lcNext').addEventListener('click', function () { stepSel(1); });
-    document.getElementById('lcClose').addEventListener('click', closeOverlay);
+    document.getElementById('lcClose').addEventListener('click', openMobileList);
+    window.addEventListener('resize', function () { if (!isMobile()) document.body.classList.remove('mob-list-open'); });
     document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') { closeOverlay(); toggleDd(false); return; }
+        if (e.key === 'Escape') {
+            toggleDd(false);
+            if (document.body.classList.contains('mob-list-open')) closeMobileList();
+            return;
+        }
         var tag = (document.activeElement && document.activeElement.tagName) || '';
         if (tag === 'INPUT' || tag === 'TEXTAREA') return;
         if (e.key === 'ArrowDown') { e.preventDefault(); stepSel(1); }
@@ -1520,10 +1550,10 @@ json.dumps(_run(), ensure_ascii=False)`;
 
     document.getElementById('statTotal').textContent = DATA.length;
     document.getElementById('lcUpdated').textContent = BUILT ? '抓取于 ' + BUILT : '';
+    document.body.classList.remove('mob-list-open');
     renderDd();
     renderProgress();
     openDetail(state.sel >= 0 ? state.sel : 0);
-    if (deepLinked && isMobile()) openOverlay();
     console.log('[easylc] init items=' + DATA.length + ' tags=' + allTags.length + ' groups=' + tagGroups.length + ' done=' + doneCount() + ' rounds=' + history.rounds.length + ' answers=' + Object.keys(ANSWERS).length + ' sel=' + state.sel + ' built=' + BUILT);
 })();
 </script>
