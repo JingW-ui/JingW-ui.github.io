@@ -57,6 +57,95 @@
     "pythonic": {
       "note": "把 nums2 直接贴到 nums1 尾部再调用内置 Timsort，代码极短、C 层实现很快，但复杂度 O((m+n) log(m+n))。面试官要求 O(m+n) 时必须写上面的逆向双指针。",
       "code": "class Solution:\n    def merge(self, nums1: List[int], m: int, nums2: List[int], n: int) -> None:\n        nums1[m:] = nums2\n        nums1.sort()"
+    },
+    "practice": {
+      "method": "merge",
+      "mode": "inplace_first",
+      "template": "class Solution:\n    def merge(self, nums1: List[int], m: int, nums2: List[int], n: int) -> None:\n        # 在这里写代码\n        pass",
+      "cases": [
+        {
+          "args": [
+            [
+              1,
+              2,
+              3,
+              0,
+              0,
+              0
+            ],
+            3,
+            [
+              2,
+              5,
+              6
+            ],
+            3
+          ],
+          "expected": [
+            1,
+            2,
+            2,
+            3,
+            5,
+            6
+          ]
+        },
+        {
+          "args": [
+            [
+              1
+            ],
+            1,
+            [],
+            0
+          ],
+          "expected": [
+            1
+          ]
+        },
+        {
+          "args": [
+            [
+              0
+            ],
+            0,
+            [
+              1
+            ],
+            1
+          ],
+          "expected": [
+            1
+          ]
+        },
+        {
+          "args": [
+            [
+              4,
+              5,
+              6,
+              0,
+              0,
+              0
+            ],
+            3,
+            [
+              1,
+              2,
+              3
+            ],
+            3
+          ],
+          "expected": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        }
+      ]
     }
   },
   "remove-element": {
@@ -99,7 +188,67 @@
     "pitfalls": [
       "返回的是新长度 slow，不是数组本身；slow 之后的元素不需要清理。",
       "循环里不要用 for x in nums 同时改 nums，下标法最稳。"
-    ]
+    ],
+    "practice": {
+      "method": "removeElement",
+      "mode": "remove_element",
+      "template": "class Solution:\n    def removeElement(self, nums: List[int], val: int) -> int:\n        # 在这里写代码\n        pass",
+      "cases": [
+        {
+          "args": [
+            [
+              3,
+              2,
+              2,
+              3
+            ],
+            3
+          ],
+          "expected": [
+            2,
+            [
+              2,
+              2
+            ]
+          ]
+        },
+        {
+          "args": [
+            [
+              0,
+              1,
+              2,
+              2,
+              3,
+              0,
+              4,
+              2
+            ],
+            2
+          ],
+          "expected": [
+            5,
+            [
+              0,
+              0,
+              1,
+              3,
+              4
+            ]
+          ]
+        },
+        {
+          "args": [
+            [],
+            0
+          ],
+          "expected": [
+            0,
+            []
+          ]
+        }
+      ]
+    }
   },
   "remove-duplicates-from-sorted-array": {
     "idea": "数组已经有序，所以重复元素一定相邻：快慢双指针原地去重，slow 指向已经去重的最后一个元素。",
@@ -142,7 +291,69 @@
     "pitfalls": [
       "返回值是 slow + 1，不是 slow。",
       "不要用 set 再写回，虽然能过但空间 O(n)，且面试考查的是原地双指针。"
-    ]
+    ],
+    "practice": {
+      "method": "removeDuplicates",
+      "mode": "k_prefix",
+      "template": "class Solution:\n    def removeDuplicates(self, nums: List[int]) -> int:\n        # 在这里写代码\n        pass",
+      "cases": [
+        {
+          "args": [
+            [
+              1,
+              1,
+              2
+            ]
+          ],
+          "expected": [
+            2,
+            [
+              1,
+              2
+            ]
+          ]
+        },
+        {
+          "args": [
+            [
+              0,
+              0,
+              1,
+              1,
+              1,
+              2,
+              2,
+              3,
+              3,
+              4
+            ]
+          ],
+          "expected": [
+            5,
+            [
+              0,
+              1,
+              2,
+              3,
+              4
+            ]
+          ]
+        },
+        {
+          "args": [
+            [
+              1
+            ]
+          ],
+          "expected": [
+            1,
+            [
+              1
+            ]
+          ]
+        }
+      ]
+    }
   },
   "majority-element": {
     "idea": "Boyer–Moore 摩尔投票：维护候选人和票数，遇到相同值票数 +1，不同值票数 -1；票数归零就换下一个候选人。多数元素数量超过一半，两两抵消后剩下的候选人一定是它。",
@@ -192,6 +403,45 @@
     "pythonic": {
       "note": "排序后中位数必然是多数元素，一行写完；但时间是 O(n log n)，面试官追问最优复杂度时还要回到投票法。max(set(nums), key=nums.count) 最坏 O(n^2)，只适合面试前自测。",
       "code": "class Solution:\n    def majorityElement(self, nums: List[int]) -> int:\n        return sorted(nums)[len(nums) // 2]"
+    },
+    "practice": {
+      "method": "majorityElement",
+      "mode": "return",
+      "template": "class Solution:\n    def majorityElement(self, nums: List[int]) -> int:\n        # 在这里写代码\n        pass",
+      "cases": [
+        {
+          "args": [
+            [
+              3,
+              2,
+              3
+            ]
+          ],
+          "expected": 3
+        },
+        {
+          "args": [
+            [
+              2,
+              2,
+              1,
+              1,
+              1,
+              2,
+              2
+            ]
+          ],
+          "expected": 2
+        },
+        {
+          "args": [
+            [
+              1
+            ]
+          ],
+          "expected": 1
+        }
+      ]
     }
   },
   "best-time-to-buy-and-sell-stock": {
@@ -238,7 +488,48 @@
     "pitfalls": [
       "双重循环枚举买卖日是 O(n^2)，10^5 的数据会超时。",
       "数组只有一个元素时循环不执行，返回 0 正确。"
-    ]
+    ],
+    "practice": {
+      "method": "maxProfit",
+      "mode": "return",
+      "template": "class Solution:\n    def maxProfit(self, prices: List[int]) -> int:\n        # 在这里写代码\n        pass",
+      "cases": [
+        {
+          "args": [
+            [
+              7,
+              1,
+              5,
+              3,
+              6,
+              4
+            ]
+          ],
+          "expected": 5
+        },
+        {
+          "args": [
+            [
+              7,
+              6,
+              4,
+              3,
+              1
+            ]
+          ],
+          "expected": 0
+        },
+        {
+          "args": [
+            [
+              1,
+              2
+            ]
+          ],
+          "expected": 1
+        }
+      ]
+    }
   },
   "roman-to-integer": {
     "idea": "哈希表映射字符到数值，从左到右扫描：正常情况加上当前值；如果当前值比右边一位小（IV、IX、XL 这类减法组合），就减去当前值。",
@@ -290,7 +581,38 @@
         "space": "O(1)",
         "code": "class Solution:\n    def romanToInt(self, s: str) -> int:\n        value = {'I': 1, 'V': 5, 'X': 10, 'L': 50, 'C': 100, 'D': 500, 'M': 1000}\n        total = 0\n        pre = value[s[-1]]\n        for ch in reversed(s):\n            cur = value[ch]\n            total += cur if cur >= pre else -cur\n            pre = cur\n        return total"
       }
-    ]
+    ],
+    "practice": {
+      "method": "romanToInt",
+      "mode": "return",
+      "template": "class Solution:\n    def romanToInt(self, s: str) -> int:\n        # 在这里写代码\n        pass",
+      "cases": [
+        {
+          "args": [
+            "III"
+          ],
+          "expected": 3
+        },
+        {
+          "args": [
+            "IV"
+          ],
+          "expected": 4
+        },
+        {
+          "args": [
+            "LVIII"
+          ],
+          "expected": 58
+        },
+        {
+          "args": [
+            "MCMXCIV"
+          ],
+          "expected": 1994
+        }
+      ]
+    }
   },
   "length-of-last-word": {
     "idea": "从字符串末尾向前扫描：先跳过末尾空格，再数最后一个单词的字符数，不依赖 split 产生额外数组，额外空间 O(1)。",
@@ -336,6 +658,37 @@
     "pythonic": {
       "note": "split() 不带参数会自动去掉首尾空白并按任意长度空白切分，取最后一个单词的长度即可。一行 O(n)（含额外空间）。",
       "code": "class Solution:\n    def lengthOfLastWord(self, s: str) -> int:\n        return len(s.split()[-1])"
+    },
+    "practice": {
+      "method": "lengthOfLastWord",
+      "mode": "return",
+      "template": "class Solution:\n    def lengthOfLastWord(self, s: str) -> int:\n        # 在这里写代码\n        pass",
+      "cases": [
+        {
+          "args": [
+            "Hello World"
+          ],
+          "expected": 5
+        },
+        {
+          "args": [
+            "   fly me   to   the moon  "
+          ],
+          "expected": 4
+        },
+        {
+          "args": [
+            "luffy is still joyboy"
+          ],
+          "expected": 6
+        },
+        {
+          "args": [
+            "a"
+          ],
+          "expected": 1
+        }
+      ]
     }
   },
   "longest-common-prefix": {
@@ -397,7 +750,51 @@
         "space": "O(m)，m 为公共前缀长度（每次切片产生新前缀）",
         "code": "class Solution:\n    def longestCommonPrefix(self, strs: List[str]) -> str:\n        def lcp(a: str, b: str) -> str:\n            i = 0\n            while i < len(a) and i < len(b) and a[i] == b[i]:\n                i += 1\n            return a[:i]\n\n        prefix = strs[0]\n        for s in strs[1:]:\n            prefix = lcp(prefix, s)\n            if not prefix:\n                break\n        return prefix"
       }
-    ]
+    ],
+    "practice": {
+      "method": "longestCommonPrefix",
+      "mode": "return",
+      "template": "class Solution:\n    def longestCommonPrefix(self, strs: List[str]) -> str:\n        # 在这里写代码\n        pass",
+      "cases": [
+        {
+          "args": [
+            [
+              "flower",
+              "flow",
+              "flight"
+            ]
+          ],
+          "expected": "fl"
+        },
+        {
+          "args": [
+            [
+              "dog",
+              "racecar",
+              "car"
+            ]
+          ],
+          "expected": ""
+        },
+        {
+          "args": [
+            [
+              "a"
+            ]
+          ],
+          "expected": "a"
+        },
+        {
+          "args": [
+            [
+              "ab",
+              "a"
+            ]
+          ],
+          "expected": "a"
+        }
+      ]
+    }
   },
   "find-the-index-of-the-first-occurrence-in-a-string": {
     "idea": "直接枚举 haystack 中每个可能的起始下标 i，用切片 haystack[i:i + n] 取出长度和 needle 相同的子串比较，相等就返回 i；枚举完都没匹配返回 -1。代码短、好写，非常适合面试手写和日常刷题。",
@@ -458,7 +855,42 @@
         "space": "O(n)",
         "code": "class Solution:\n    def strStr(self, haystack: str, needle: str) -> int:\n        if not needle:\n            return 0\n        n = len(needle)\n        # 1) 构造 pi 数组：pi[i] 表示 needle[:i+1] 的最长相等前后缀长度\n        pi = [0] * n\n        j = 0\n        for i in range(1, n):\n            while j > 0 and needle[i] != needle[j]:\n                j = pi[j - 1]\n            if needle[i] == needle[j]:\n                j += 1\n            pi[i] = j\n\n        # 2) 用 pi 在主串上线性匹配\n        j = 0\n        for i, ch in enumerate(haystack):\n            while j > 0 and ch != needle[j]:\n                j = pi[j - 1]\n            if ch == needle[j]:\n                j += 1\n            if j == n:\n                return i - n + 1\n        return -1"
       }
-    ]
+    ],
+    "practice": {
+      "method": "strStr",
+      "mode": "return",
+      "template": "class Solution:\n    def strStr(self, haystack: str, needle: str) -> int:\n        # 在这里写代码\n        pass",
+      "cases": [
+        {
+          "args": [
+            "sadbutsad",
+            "sad"
+          ],
+          "expected": 0
+        },
+        {
+          "args": [
+            "leetcode",
+            "leeto"
+          ],
+          "expected": -1
+        },
+        {
+          "args": [
+            "mississippi",
+            "issip"
+          ],
+          "expected": 4
+        },
+        {
+          "args": [
+            "a",
+            "a"
+          ],
+          "expected": 0
+        }
+      ]
+    }
   },
   "valid-palindrome": {
     "idea": "左右双指针原地判断：两个指针向中间靠拢，各自跳过非字母数字字符，统一转小写后比较，不需要额外构造过滤后的字符串。",
@@ -510,6 +942,37 @@
     "pythonic": {
       "note": "先用 isalnum 过滤并转小写构造新串，再利用切片反转比较，非常简洁；空间 O(n)，面试里可作为「如果不限空间」的答案。",
       "code": "class Solution:\n    def isPalindrome(self, s: str) -> bool:\n        t = ''.join(ch.lower() for ch in s if ch.isalnum())\n        return t == t[::-1]"
+    },
+    "practice": {
+      "method": "isPalindrome",
+      "mode": "return",
+      "template": "class Solution:\n    def isPalindrome(self, s: str) -> bool:\n        # 在这里写代码\n        pass",
+      "cases": [
+        {
+          "args": [
+            "A man, a plan, a canal: Panama"
+          ],
+          "expected": true
+        },
+        {
+          "args": [
+            "race a car"
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            " "
+          ],
+          "expected": true
+        },
+        {
+          "args": [
+            "0P"
+          ],
+          "expected": false
+        }
+      ]
     }
   },
   "is-subsequence": {
@@ -556,6 +1019,41 @@
     "pythonic": {
       "note": "iter(t) 得到迭代器，`ch in it` 会不断消耗迭代器元素直到找到 ch，等价于双指针，代码非常短。",
       "code": "class Solution:\n    def isSubsequence(self, s: str, t: str) -> bool:\n        it = iter(t)\n        return all(ch in it for ch in s)"
+    },
+    "practice": {
+      "method": "isSubsequence",
+      "mode": "return",
+      "template": "class Solution:\n    def isSubsequence(self, s: str, t: str) -> bool:\n        # 在这里写代码\n        pass",
+      "cases": [
+        {
+          "args": [
+            "abc",
+            "ahbgdc"
+          ],
+          "expected": true
+        },
+        {
+          "args": [
+            "axc",
+            "ahbgdc"
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            "",
+            "ahbgdc"
+          ],
+          "expected": true
+        },
+        {
+          "args": [
+            "abc",
+            ""
+          ],
+          "expected": false
+        }
+      ]
     }
   },
   "ransom-note": {
@@ -608,6 +1106,41 @@
     "pythonic": {
       "note": "Counter 支持多重集合的「包含」比较 <=：ransomNote 的每个字符计数都小于等于 magazine 的就返回 True，一行表达题意。",
       "code": "from collections import Counter\n\nclass Solution:\n    def canConstruct(self, ransomNote: str, magazine: str) -> bool:\n        return Counter(ransomNote) <= Counter(magazine)"
+    },
+    "practice": {
+      "method": "canConstruct",
+      "mode": "return",
+      "template": "class Solution:\n    def canConstruct(self, ransomNote: str, magazine: str) -> bool:\n        # 在这里写代码\n        pass",
+      "cases": [
+        {
+          "args": [
+            "a",
+            "b"
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            "aa",
+            "ab"
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            "aa",
+            "aab"
+          ],
+          "expected": true
+        },
+        {
+          "args": [
+            "aab",
+            "baa"
+          ],
+          "expected": true
+        }
+      ]
     }
   },
   "isomorphic-strings": {
@@ -654,6 +1187,41 @@
     "pythonic": {
       "note": "s、t 长度相等时：三组集合大小相等 ⇔ 位置对一一对应 ⇔ 同构。zip(s, t) 得到位置对集合，set(s)/set(t) 是各自字符种数。",
       "code": "class Solution:\n    def isIsomorphic(self, s: str, t: str) -> bool:\n        return len(set(zip(s, t))) == len(set(s)) == len(set(t))"
+    },
+    "practice": {
+      "method": "isIsomorphic",
+      "mode": "return",
+      "template": "class Solution:\n    def isIsomorphic(self, s: str, t: str) -> bool:\n        # 在这里写代码\n        pass",
+      "cases": [
+        {
+          "args": [
+            "egg",
+            "add"
+          ],
+          "expected": true
+        },
+        {
+          "args": [
+            "foo",
+            "bar"
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            "paper",
+            "title"
+          ],
+          "expected": true
+        },
+        {
+          "args": [
+            "badc",
+            "baba"
+          ],
+          "expected": false
+        }
+      ]
     }
   },
   "word-pattern": {
@@ -701,6 +1269,48 @@
     "pythonic": {
       "note": "用两个「首次出现下标」序列比较：pattern 每个字符的首次出现位置序列，等于 words 每个单词的首次出现位置序列，则一一对应。写法很短但可读性一般。",
       "code": "class Solution:\n    def wordPattern(self, pattern: str, s: str) -> bool:\n        words = s.split()\n        return [pattern.find(c) for c in pattern] == [words.index(w) for w in words]"
+    },
+    "practice": {
+      "method": "wordPattern",
+      "mode": "return",
+      "template": "class Solution:\n    def wordPattern(self, pattern: str, s: str) -> bool:\n        # 在这里写代码\n        pass",
+      "cases": [
+        {
+          "args": [
+            "abba",
+            "dog cat cat dog"
+          ],
+          "expected": true
+        },
+        {
+          "args": [
+            "abba",
+            "dog cat cat fish"
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            "aaaa",
+            "dog cat cat dog"
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            "abba",
+            "dog dog dog dog"
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            "abc",
+            "dog cat dog"
+          ],
+          "expected": false
+        }
+      ]
     }
   },
   "valid-anagram": {
@@ -753,6 +1363,41 @@
     "pythonic": {
       "note": "Counter 是哈希计数，两个 Counter 相等即每个字符计数一致；支持任意字符集，复杂度 O(n)。sorted(s) == sorted(t) 也很短但是 O(n log n)。",
       "code": "from collections import Counter\n\nclass Solution:\n    def isAnagram(self, s: str, t: str) -> bool:\n        return Counter(s) == Counter(t)"
+    },
+    "practice": {
+      "method": "isAnagram",
+      "mode": "return",
+      "template": "class Solution:\n    def isAnagram(self, s: str, t: str) -> bool:\n        # 在这里写代码\n        pass",
+      "cases": [
+        {
+          "args": [
+            "anagram",
+            "nagaram"
+          ],
+          "expected": true
+        },
+        {
+          "args": [
+            "rat",
+            "car"
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            "a",
+            "a"
+          ],
+          "expected": true
+        },
+        {
+          "args": [
+            "ab",
+            "a"
+          ],
+          "expected": false
+        }
+      ]
     }
   },
   "two-sum": {
@@ -800,7 +1445,56 @@
     "pitfalls": [
       "存的是下标不是值；返回 [i, j] 顺序任意。",
       "同一个元素不能用两次，靠「先查后存」保证。"
-    ]
+    ],
+    "practice": {
+      "method": "twoSum",
+      "mode": "two_sum",
+      "template": "class Solution:\n    def twoSum(self, nums: List[int], target: int) -> List[int]:\n        # 在这里写代码\n        pass",
+      "cases": [
+        {
+          "args": [
+            [
+              2,
+              7,
+              11,
+              15
+            ],
+            9
+          ],
+          "expected": [
+            0,
+            1
+          ]
+        },
+        {
+          "args": [
+            [
+              3,
+              2,
+              4
+            ],
+            6
+          ],
+          "expected": [
+            1,
+            2
+          ]
+        },
+        {
+          "args": [
+            [
+              3,
+              3
+            ],
+            6
+          ],
+          "expected": [
+            0,
+            1
+          ]
+        }
+      ]
+    }
   },
   "happy-number": {
     "idea": "按题意不断求各位数字平方和，本质是在一个有限函数图上走，结果只有两种：到 1（快乐数）或进入环（不快乐）。用 Floyd 快慢指针判圈，额外空间 O(1)。",
@@ -852,6 +1546,31 @@
     "pythonic": {
       "note": "转成字符串后逐位平方求和，配合 set 记录，代码直观短小；时间 O(log n)，空间 O(log n)。",
       "code": "class Solution:\n    def isHappy(self, n: int) -> bool:\n        seen = set()\n        while n != 1 and n not in seen:\n            seen.add(n)\n            n = sum(int(d) ** 2 for d in str(n))\n        return n == 1"
+    },
+    "practice": {
+      "method": "isHappy",
+      "mode": "return",
+      "template": "class Solution:\n    def isHappy(self, n: int) -> bool:\n        # 在这里写代码\n        pass",
+      "cases": [
+        {
+          "args": [
+            19
+          ],
+          "expected": true
+        },
+        {
+          "args": [
+            2
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            1
+          ],
+          "expected": true
+        }
+      ]
     }
   },
   "contains-duplicate-ii": {
@@ -895,7 +1614,52 @@
     "pitfalls": [
       "距离是 abs(i - j) <= k，由于 j 是之前的下标，直接 i - j <= k。",
       "k = 0 时不可能有两个不同下标距离 ≤ 0，代码会正确返回 False。"
-    ]
+    ],
+    "practice": {
+      "method": "containsNearbyDuplicate",
+      "mode": "return",
+      "template": "class Solution:\n    def containsNearbyDuplicate(self, nums: List[int], k: int) -> bool:\n        # 在这里写代码\n        pass",
+      "cases": [
+        {
+          "args": [
+            [
+              1,
+              2,
+              3,
+              1
+            ],
+            3
+          ],
+          "expected": true
+        },
+        {
+          "args": [
+            [
+              1,
+              0,
+              1,
+              1
+            ],
+            1
+          ],
+          "expected": true
+        },
+        {
+          "args": [
+            [
+              1,
+              2,
+              3,
+              1,
+              2,
+              3
+            ],
+            2
+          ],
+          "expected": false
+        }
+      ]
+    }
   },
   "summary-ranges": {
     "idea": "一次遍历分组：i 指向一个区间的起点，j 从 i 向右扩展直到下一个数不再连续；根据区间长度决定输出 \"a->b\" 还是 \"a\"，然后 i 跳到 j + 1。",
@@ -938,7 +1702,72 @@
     "pitfalls": [
       "区间只有一个数时输出不带 \"->\"。",
       "i 更新为 j + 1，不要写成 i += 1 否则 O(n^2)。"
-    ]
+    ],
+    "practice": {
+      "method": "summaryRanges",
+      "mode": "return",
+      "template": "class Solution:\n    def summaryRanges(self, nums: List[int]) -> List[str]:\n        # 在这里写代码\n        pass",
+      "cases": [
+        {
+          "args": [
+            [
+              0,
+              1,
+              2,
+              4,
+              5,
+              7
+            ]
+          ],
+          "expected": [
+            "0->2",
+            "4->5",
+            "7"
+          ]
+        },
+        {
+          "args": [
+            [
+              0,
+              2,
+              3,
+              4,
+              6,
+              8,
+              9
+            ]
+          ],
+          "expected": [
+            "0",
+            "2->4",
+            "6",
+            "8->9"
+          ]
+        },
+        {
+          "args": [
+            [
+              5
+            ]
+          ],
+          "expected": [
+            "5"
+          ]
+        },
+        {
+          "args": [
+            [
+              -1,
+              0,
+              1
+            ]
+          ],
+          "expected": [
+            "-1->1"
+          ]
+        }
+      ]
+    }
   },
   "valid-parentheses": {
     "idea": "栈：遇到左括号入栈；遇到右括号时，栈顶必须是对应的左括号，匹配就弹出，否则立即失败。遍历完后栈为空才算有效。",
@@ -994,6 +1823,43 @@
     "pythonic": {
       "note": "不断删掉相邻的合法括号对，删到删不动为止；代码极短但最坏 O(n^2)（如 \"((((((...\"），只当趣味写法，面试请写栈。",
       "code": "class Solution:\n    def isValid(self, s: str) -> bool:\n        while '()' in s or '[]' in s or '{}' in s:\n            s = s.replace('()', '').replace('[]', '').replace('{}', '')\n        return s == ''"
+    },
+    "practice": {
+      "method": "isValid",
+      "mode": "return",
+      "template": "class Solution:\n    def isValid(self, s: str) -> bool:\n        # 在这里写代码\n        pass",
+      "cases": [
+        {
+          "args": [
+            "()"
+          ],
+          "expected": true
+        },
+        {
+          "args": [
+            "()[]{}"
+          ],
+          "expected": true
+        },
+        {
+          "args": [
+            "(]"
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            "([)]"
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            "{[]}"
+          ],
+          "expected": true
+        }
+      ]
     }
   },
   "linked-list-cycle": {
@@ -1050,6 +1916,54 @@
     "pythonic": {
       "note": "用 set 记录访问过的节点引用，代码最直观；空间 O(n)，不满足 O(1) 要求时仅作备选。",
       "code": "class Solution:\n    def hasCycle(self, head: Optional[ListNode]) -> bool:\n        seen = set()\n        while head:\n            if head in seen:\n                return True\n            seen.add(head)\n            head = head.next\n        return False"
+    },
+    "practice": {
+      "method": "hasCycle",
+      "mode": "has_cycle",
+      "template": "class Solution:\n    def hasCycle(self, head: Optional[ListNode]) -> bool:\n        # 在这里写代码\n        pass",
+      "cases": [
+        {
+          "args": [
+            [
+              3,
+              2,
+              0,
+              -4
+            ],
+            1
+          ],
+          "expected": true
+        },
+        {
+          "args": [
+            [
+              1,
+              2
+            ],
+            0
+          ],
+          "expected": true
+        },
+        {
+          "args": [
+            [
+              1
+            ],
+            -1
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            [
+              1,
+              2
+            ],
+            -1
+          ],
+          "expected": false
+        }
+      ]
     }
   },
   "merge-two-sorted-lists": {
@@ -1098,7 +2012,72 @@
     "pitfalls": [
       "返回 dummy.next，不是 dummy。",
       "是复用原节点拼接（原地修改指针），不是 new 新节点。"
-    ]
+    ],
+    "practice": {
+      "method": "mergeTwoLists",
+      "mode": "merge_lists",
+      "template": "class Solution:\n    def mergeTwoLists(self, list1: Optional[ListNode], list2: Optional[ListNode]) -> Optional[ListNode]:\n        # 在这里写代码\n        pass",
+      "cases": [
+        {
+          "args": [
+            [
+              1,
+              2,
+              4
+            ],
+            [
+              1,
+              3,
+              4
+            ]
+          ],
+          "expected": [
+            1,
+            1,
+            2,
+            3,
+            4,
+            4
+          ]
+        },
+        {
+          "args": [
+            [],
+            [
+              0
+            ]
+          ],
+          "expected": [
+            0
+          ]
+        },
+        {
+          "args": [
+            [],
+            []
+          ],
+          "expected": []
+        },
+        {
+          "args": [
+            [
+              5
+            ],
+            [
+              1,
+              2,
+              4
+            ]
+          ],
+          "expected": [
+            1,
+            2,
+            4,
+            5
+          ]
+        }
+      ]
+    }
   },
   "maximum-depth-of-binary-tree": {
     "idea": "递归（DFS 后序）：一棵树的最大深度等于「左子树最大深度」和「右子树最大深度」中较大的那个再加 1；空树深度为 0。",
@@ -1141,7 +2120,44 @@
     "pitfalls": [
       "深度按节点数算：空树 0，单节点 1，不要漏加 1。",
       "不要问「最大深度」写成求最小深度（111 题）的逻辑。"
-    ]
+    ],
+    "practice": {
+      "method": "maxDepth",
+      "mode": "tree_arg",
+      "template": "class Solution:\n    def maxDepth(self, root: Optional[TreeNode]) -> int:\n        # 在这里写代码\n        pass",
+      "cases": [
+        {
+          "args": [
+            [
+              3,
+              9,
+              20,
+              null,
+              null,
+              15,
+              7
+            ]
+          ],
+          "expected": 3
+        },
+        {
+          "args": [
+            [
+              1,
+              null,
+              2
+            ]
+          ],
+          "expected": 2
+        },
+        {
+          "args": [
+            []
+          ],
+          "expected": 0
+        }
+      ]
+    }
   },
   "same-tree": {
     "idea": "同步递归比较两棵树：都为空则相同；只有一个为空则不同；值不同则不同；否则继续递归比较 p.left 与 q.left、p.right 与 q.right。",
@@ -1183,7 +2199,65 @@
     "pitfalls": [
       "空判断顺序：先「都空 → True」，再「一个空 → False」，然后再比较值，否则 p 为空访问 p.val 报错。",
       "递归比较左右子树要用 and，左边为 False 可以直接短路。"
-    ]
+    ],
+    "practice": {
+      "method": "isSameTree",
+      "mode": "tree_pair",
+      "template": "class Solution:\n    def isSameTree(self, p: Optional[TreeNode], q: Optional[TreeNode]) -> bool:\n        # 在这里写代码\n        pass",
+      "cases": [
+        {
+          "args": [
+            [
+              1,
+              2,
+              3
+            ],
+            [
+              1,
+              2,
+              3
+            ]
+          ],
+          "expected": true
+        },
+        {
+          "args": [
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              null,
+              2
+            ]
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            [
+              1,
+              2,
+              1
+            ],
+            [
+              1,
+              1,
+              2
+            ]
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            [],
+            []
+          ],
+          "expected": true
+        }
+      ]
+    }
   },
   "invert-binary-tree": {
     "idea": "递归：交换当前节点的左右子树，然后递归翻转新的左右子树（先序、后序都可以）。",
@@ -1226,7 +2300,66 @@
     "pitfalls": [
       "记得返回 root（题目要求返回根节点）。",
       "交换用 Python 元组解包一行完成，不要用临时变量写反。"
-    ]
+    ],
+    "practice": {
+      "method": "invertTree",
+      "mode": "tree_return",
+      "template": "class Solution:\n    def invertTree(self, root: Optional[TreeNode]) -> Optional[TreeNode]:\n        # 在这里写代码\n        pass",
+      "cases": [
+        {
+          "args": [
+            [
+              4,
+              2,
+              7,
+              1,
+              3,
+              6,
+              9
+            ]
+          ],
+          "expected": [
+            4,
+            7,
+            2,
+            9,
+            6,
+            3,
+            1
+          ]
+        },
+        {
+          "args": [
+            [
+              2,
+              1,
+              3
+            ]
+          ],
+          "expected": [
+            2,
+            3,
+            1
+          ]
+        },
+        {
+          "args": [
+            []
+          ],
+          "expected": []
+        },
+        {
+          "args": [
+            [
+              1
+            ]
+          ],
+          "expected": [
+            1
+          ]
+        }
+      ]
+    }
   },
   "symmetric-tree": {
     "idea": "对称 ⇔ 左右子树互为镜像：左子树的左孩子要和右子树的右孩子相等，左子树的右孩子要和右子树的左孩子相等。写一个辅助函数 check(a, b) 递归比较处于镜像位置的两棵子树。",
@@ -1268,7 +2401,50 @@
     "pitfalls": [
       "参数是一对节点 (a, b)，递归时用 a.left 配 b.right，不要写成 a.left 配 b.left。",
       "节点值可以为负数和 0，判空只看 None。"
-    ]
+    ],
+    "practice": {
+      "method": "isSymmetric",
+      "mode": "tree_arg",
+      "template": "class Solution:\n    def isSymmetric(self, root: Optional[TreeNode]) -> bool:\n        # 在这里写代码\n        pass",
+      "cases": [
+        {
+          "args": [
+            [
+              1,
+              2,
+              2,
+              3,
+              4,
+              4,
+              3
+            ]
+          ],
+          "expected": true
+        },
+        {
+          "args": [
+            [
+              1,
+              2,
+              2,
+              null,
+              3,
+              null,
+              3
+            ]
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            [
+              1
+            ]
+          ],
+          "expected": true
+        }
+      ]
+    }
   },
   "path-sum": {
     "idea": "递归 DFS，把 targetSum 逐层减去当前节点值：走到叶子节点时，若剩余目标恰好为 0，说明这条根到叶子的路径和为原 targetSum。",
@@ -1315,7 +2491,63 @@
     "pitfalls": [
       "空树 + targetSum = 0 返回 False，别把根节点判空写成 return targetSum == 0。",
       "必须判断叶子节点，不是任意节点。"
-    ]
+    ],
+    "practice": {
+      "method": "hasPathSum",
+      "mode": "tree_arg",
+      "template": "class Solution:\n    def hasPathSum(self, root: Optional[TreeNode], targetSum: int) -> bool:\n        # 在这里写代码\n        pass",
+      "cases": [
+        {
+          "args": [
+            [
+              5,
+              4,
+              8,
+              11,
+              null,
+              13,
+              4,
+              7,
+              2,
+              null,
+              null,
+              null,
+              1
+            ],
+            22
+          ],
+          "expected": true
+        },
+        {
+          "args": [
+            [
+              1,
+              2,
+              3
+            ],
+            5
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            [],
+            0
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            [
+              1,
+              2
+            ],
+            1
+          ],
+          "expected": false
+        }
+      ]
+    }
   },
   "average-of-levels-in-binary-tree": {
     "idea": "BFS 层序遍历（队列）：每轮先记下当前队列长度 size（即本层节点数），只弹出这 size 个节点并累加它们的值、把非空孩子入队，最后 层和 / size 就是本层平均值。",
@@ -1364,7 +2596,58 @@
     "pitfalls": [
       "用 Python 的 / 得到 float；本题节点值可达 2^31，Python int 不会溢出，但 C++ 要注意用 long long。",
       "题目保证非空树，q 初始放 root 时 root 不为 None。"
-    ]
+    ],
+    "practice": {
+      "method": "averageOfLevels",
+      "mode": "tree_float",
+      "template": "class Solution:\n    def averageOfLevels(self, root: Optional[TreeNode]) -> List[float]:\n        # 在这里写代码\n        pass",
+      "cases": [
+        {
+          "args": [
+            [
+              3,
+              9,
+              20,
+              null,
+              null,
+              15,
+              7
+            ]
+          ],
+          "expected": [
+            3.0,
+            14.5,
+            11.0
+          ]
+        },
+        {
+          "args": [
+            [
+              3,
+              9,
+              20,
+              15,
+              7
+            ]
+          ],
+          "expected": [
+            3.0,
+            14.5,
+            11.0
+          ]
+        },
+        {
+          "args": [
+            [
+              1
+            ]
+          ],
+          "expected": [
+            1.0
+          ]
+        }
+      ]
+    }
   },
   "minimum-absolute-difference-in-bst": {
     "idea": "BST 的中序遍历结果是严格递增序列，任意两节点值的最小绝对差一定出现在中序序列的相邻两个节点之间。遍历时只用 prev 指针记住前一个节点的值，边遍历边更新答案，额外空间只用递归栈。",
@@ -1411,7 +2694,54 @@
     "pitfalls": [
       "prev 初始必须用 None，不能用 0 判空，因为节点值可以为 0。",
       "Python 闭包里修改外层变量要 nonlocal 声明，漏写会报错。"
-    ]
+    ],
+    "practice": {
+      "method": "getMinimumDifference",
+      "mode": "tree_arg",
+      "template": "class Solution:\n    def getMinimumDifference(self, root: Optional[TreeNode]) -> int:\n        # 在这里写代码\n        pass",
+      "cases": [
+        {
+          "args": [
+            [
+              4,
+              2,
+              6,
+              1,
+              3
+            ]
+          ],
+          "expected": 1
+        },
+        {
+          "args": [
+            [
+              1,
+              0,
+              48,
+              null,
+              null,
+              12,
+              49
+            ]
+          ],
+          "expected": 1
+        },
+        {
+          "args": [
+            [
+              236,
+              104,
+              701,
+              null,
+              227,
+              null,
+              911
+            ]
+          ],
+          "expected": 9
+        }
+      ]
+    }
   },
   "convert-sorted-array-to-binary-search-tree": {
     "idea": "分治：有序数组取中间元素作为根节点，左半段递归建左子树，右半段递归建右子树。每次取中点能让左右子树节点数相差不超过 1，天然平衡。",
@@ -1464,6 +2794,53 @@
     "pitfalls": [
       "递归终止条件写 l > r，写成 l >= r 会把单节点区间漏掉。",
       "中序数组单调递增保证 BST 性质：左子树全小、右子树全大。"
-    ]
+    ],
+    "practice": {
+      "method": "sortedArrayToBST",
+      "mode": "bst_from_sorted",
+      "template": "class Solution:\n    def sortedArrayToBST(self, nums: List[int]) -> Optional[TreeNode]:\n        # 在这里写代码\n        pass",
+      "cases": [
+        {
+          "args": [
+            [
+              -10,
+              -3,
+              0,
+              5,
+              9
+            ]
+          ],
+          "expected": true
+        },
+        {
+          "args": [
+            [
+              1,
+              3
+            ]
+          ],
+          "expected": true
+        },
+        {
+          "args": [
+            [
+              0
+            ]
+          ],
+          "expected": true
+        },
+        {
+          "args": [
+            [
+              -1,
+              0,
+              1,
+              2
+            ]
+          ],
+          "expected": true
+        }
+      ]
+    }
   }
 }
