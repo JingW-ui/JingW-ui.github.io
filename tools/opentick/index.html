@@ -1,0 +1,2034 @@
+<!doctype html>
+<!--
+  OpenTick — https://github.com/RitOnchain/opentick
+  Copyright (c) 2026 RitOnchain · MIT License (see LICENSE in this directory)
+  Modified for jingw-ui.github.io: Chinese labels, default local simulated data,
+  removed third-party social links, and embedded a simulation-only notice.
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="description" content="OpenTick 模拟交易终端：纯前端 K 线、技术指标、画线与模拟盘，仅用于学习研究，不构成投资建议。" />
+<meta name="author" content="RitOnchain" />
+<title>OpenTick 模拟交易终端｜K 线 · 技术指标 · 模拟盘</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%224%22 fill=%22%2316c784%22/%3E%3Cpath d=%22M3 12L13 4v8z%22 fill=%22%2304140d%22/%3E%3C/svg%3E" />
+<style>
+:root{--bg:#0c0e13;--panel:#12151c;--panel2:#171b24;--border:#222836;--text:#d7dce5;--muted:#7d8698;--dim:#4b5366;--up:#16c784;--down:#ea3943;--accent:#16c784;--blue:#3b82f6;--orange:#f59e0b;--purple:#a78bfa;--grid:#161a22;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font:12px/1.4 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;display:grid;grid-template-rows:42px minmax(0,1fr) clamp(120px,28vh,230px);height:100dvh}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer}
+.mono{font-family:var(--mono)}
+.up{color:var(--up)}.down{color:var(--down)}.muted{color:var(--muted)}
+/* header */
+header{display:flex;align-items:center;gap:8px;padding:0 10px;background:var(--panel);border-bottom:1px solid var(--border);min-width:0;overflow-x:auto;scrollbar-width:none}
+header::-webkit-scrollbar{display:none}
+.brand{display:flex;align-items:center;gap:7px;font-weight:700;font-size:13px;color:#fff;letter-spacing:.2px;margin-right:4px;white-space:nowrap}
+.brand i{width:20px;height:20px;border-radius:5px;background:linear-gradient(135deg,#16c784,#0e8f61);display:grid;place-items:center;font-style:normal;font-size:12px;color:#04140d}
+.sym{position:relative}
+.sym-btn{display:flex;align-items:center;gap:6px;padding:4px 8px;border-radius:5px;font-weight:700;color:#fff;white-space:nowrap}
+.sym-btn:hover{background:var(--panel2)}
+.menu{position:absolute;top:calc(100% + 4px);left:0;background:var(--panel2);border:1px solid var(--border);border-radius:7px;padding:4px;z-index:50;min-width:230px;box-shadow:0 12px 30px #000a;display:none}
+.menu.open{display:block}
+.menu .row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 8px;border-radius:5px;cursor:pointer;white-space:nowrap}
+.menu .row:hover{background:#ffffff0d}
+.pill{font-family:var(--mono);font-size:11px;padding:2px 6px;border-radius:4px;font-weight:600;white-space:nowrap}
+.pill.bid{background:#16c78424;color:var(--up)}.pill.ask{background:#ea394324;color:var(--down)}
+.sep{width:1px;height:20px;background:var(--border);flex:none}
+.tfs{display:flex;gap:2px}
+.tfs button,.hbtn{padding:4px 8px;border-radius:5px;color:var(--muted);white-space:nowrap}
+.tfs button:hover,.hbtn:hover{background:var(--panel2);color:var(--text)}
+.tfs button.on{background:var(--accent);color:#04140d;font-weight:700}
+.hbtn.on{color:var(--accent)}
+.spacer{flex:1}
+.mode{font-size:10px;font-weight:700;letter-spacing:.6px;padding:3px 7px;border-radius:4px;background:#3b82f622;color:#93b4f5;white-space:nowrap}
+.mode.live{background:#16c78422;color:var(--up)}
+.eq{font-family:var(--mono);white-space:nowrap}
+.ind-menu{min-width:270px;padding:8px}
+.ind-menu label{display:flex;align-items:center;gap:8px;padding:5px 4px;cursor:pointer}
+.ind-menu input[type=number]{width:52px;background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:2px 4px;margin-left:auto}
+.swatch{width:10px;height:10px;border-radius:2px;display:inline-block}
+/* main */
+main{display:grid;grid-template-columns:44px minmax(0,1fr) 300px;min-height:0}
+.rail{background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;overflow-y:auto;scrollbar-width:none}
+.rail button{width:34px;height:32px;border-radius:6px;color:var(--muted);display:grid;place-items:center}
+.rail button:hover{background:var(--panel2);color:var(--text)}
+.rail button.on{background:#16c78422;color:var(--accent)}
+.rail svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.rail hr{width:24px;border:0;border-top:1px solid var(--border);margin:4px 0}
+.chart-wrap{position:relative;min-width:0;min-height:0;background:var(--bg);touch-action:none}
+#chart{position:absolute;inset:0;width:100%;height:100%;display:block}
+.float-tools{position:absolute;top:8px;right:84px;display:none;gap:4px;background:var(--panel2);border:1px solid var(--border);border-radius:7px;padding:4px;z-index:5;box-shadow:0 8px 20px #0008}
+.float-tools.open{display:flex}
+.float-tools button{padding:4px 8px;border-radius:5px;color:var(--text);white-space:nowrap}
+.float-tools button:hover{background:#ffffff12}
+.float-tools .c{width:16px;height:16px;padding:0;border-radius:50%;border:2px solid transparent;margin:2px}
+.replay-bar{position:absolute;bottom:34px;left:50%;transform:translateX(-50%);display:none;align-items:center;gap:4px;background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:5px 8px;z-index:6;box-shadow:0 8px 20px #0009;white-space:nowrap}
+.replay-bar.open{display:flex}
+.replay-bar button{padding:4px 8px;border-radius:5px}
+.replay-bar button:hover,.replay-bar button.on{background:#ffffff14}
+.hint{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:#3b82f6;color:#fff;padding:5px 10px;border-radius:6px;font-weight:600;display:none;z-index:6}
+.hint.open{display:block}
+/* side panel */
+.side{background:var(--panel);border-left:1px solid var(--border);display:flex;flex-direction:column;min-height:0}
+.tabs{display:flex;border-bottom:1px solid var(--border);flex:none}
+.tabs button{flex:1;padding:9px 4px;color:var(--muted);font-weight:600;font-size:11px;letter-spacing:.5px;text-transform:uppercase;border-bottom:2px solid transparent}
+.tabs button.on{color:var(--text);border-color:var(--accent)}
+.pane{display:none;overflow-y:auto;min-height:0;flex:1}
+.pane.on{display:block}
+.ticket{padding:12px;display:flex;flex-direction:column;gap:12px}
+.ticket .head{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:11px;letter-spacing:.6px;color:var(--muted)}
+.bs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.bs button{border-radius:6px;padding:8px 6px;font-family:var(--mono);font-weight:700;border:1px solid var(--border);background:var(--panel2);color:var(--text);text-align:left;line-height:1.2}
+.bs button small{display:block;font-family:Inter,system-ui,sans-serif;font-size:10px;font-weight:600;opacity:.8}
+.bs button.buy.on{background:var(--up);border-color:var(--up);color:#04140d}
+.bs button.sell.on{background:var(--down);border-color:var(--down);color:#fff}
+.lbl{font-size:10px;font-weight:700;letter-spacing:.6px;color:var(--muted);text-transform:uppercase;margin-bottom:6px}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:2px;gap:2px}
+.seg button{padding:5px 2px;border-radius:4px;color:var(--muted);font-weight:600;font-size:10.5px;letter-spacing:.3px}
+.seg button.on{background:var(--accent);color:#04140d}
+.field{display:flex;align-items:center;background:var(--bg);border:1px solid var(--border);border-radius:6px}
+.field input{flex:1;min-width:0;background:none;border:0;outline:0;padding:7px 8px;font-family:var(--mono);text-align:center}
+.field button{width:32px;height:32px;color:var(--muted);font-size:16px}
+.field button:hover{color:var(--text)}
+.field:focus-within{border-color:#16c78466}
+.presets{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:6px}
+.presets button{background:var(--bg);border:1px solid var(--border);border-radius:5px;padding:4px 0;font-family:var(--mono);font-size:11px;color:var(--muted)}
+.presets button:hover,.presets button.on{color:var(--text);border-color:#16c78466}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.two input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:7px 8px;font-family:var(--mono);outline:0}
+.two input:focus{border-color:#16c78466}
+.summary{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:8px 10px;display:grid;gap:4px}
+.summary div{display:flex;justify-content:space-between}
+.summary span:first-child{color:var(--muted)}
+.submit{border-radius:7px;padding:11px;font-weight:700;font-size:13px}
+.submit.buy{background:var(--up);color:#04140d}.submit.sell{background:var(--down);color:#fff}
+.submit:disabled{opacity:.5;cursor:default}
+.msg{border-radius:6px;padding:7px 10px;font-weight:600;display:none}
+.msg.ok{display:block;background:#16c7841c;color:var(--up);border:1px solid #16c78440}
+.msg.err{display:block;background:#ea39431c;color:#ff8a92;border:1px solid #ea394340}
+.dom{padding:8px 10px;font-family:var(--mono);font-size:11.5px}
+.dom .r{position:relative;display:grid;grid-template-columns:1fr 1fr 1fr;padding:2px 4px}
+.dom .r span{position:relative;z-index:1}
+.dom .r span:nth-child(2),.dom .r span:nth-child(3){text-align:right}
+.dom .bar{position:absolute;top:1px;bottom:1px;right:0;z-index:0;border-radius:2px}
+.dom .mid{display:flex;justify-content:space-between;padding:6px 4px;margin:4px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);font-weight:700}
+.dom .hdr{display:grid;grid-template-columns:1fr 1fr 1fr;color:var(--muted);font-family:Inter,system-ui,sans-serif;font-size:10px;padding:0 4px 4px;text-transform:uppercase;letter-spacing:.5px}
+.dom .hdr span:not(:first-child){text-align:right}
+.watch .r{display:grid;grid-template-columns:1fr auto auto;gap:10px;padding:8px 12px;border-bottom:1px solid var(--border);cursor:pointer;align-items:center}
+.watch .r:hover,.watch .r.on{background:#ffffff08}
+.watch b{color:#fff}
+/* bottom */
+footer{background:var(--panel);border-top:1px solid var(--border);display:flex;flex-direction:column;min-height:0}
+.ftop{display:flex;align-items:center;border-bottom:1px solid var(--border);flex:none;overflow-x:auto;scrollbar-width:none}
+.ftop .tabs{border:0}
+.ftop .tabs button{flex:none;padding:9px 12px}
+.acct{display:flex;gap:16px;margin-left:auto;padding:0 12px;font-family:var(--mono);white-space:nowrap}
+.acct span b{font-family:Inter,system-ui,sans-serif;font-weight:600;color:var(--muted);margin-right:5px;font-size:11px}
+.tbl{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:11.5px}
+.tbl th{position:sticky;top:0;background:var(--panel);text-align:left;font:600 10px Inter,system-ui,sans-serif;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);padding:6px 10px;border-bottom:1px solid var(--border)}
+.tbl td{padding:5px 10px;border-bottom:1px solid #1a1f2a;white-space:nowrap}
+.tbl tr:hover td{background:#ffffff05}
+.tbl input{width:84px;background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:2px 5px;font-family:var(--mono)}
+.act{padding:3px 8px;border-radius:4px;border:1px solid var(--border);color:var(--text);font-family:Inter,system-ui,sans-serif;font-size:11px}
+.act:hover{border-color:var(--muted)}
+.act.red{color:#ff8a92;border-color:#ea394355}
+.empty{padding:22px;text-align:center;color:var(--dim)}
+.toasts{position:fixed;top:50px;right:12px;display:flex;flex-direction:column;gap:6px;z-index:100;pointer-events:none}
+.toast{background:var(--panel2);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:6px;padding:8px 12px;min-width:220px;max-width:320px;box-shadow:0 10px 24px #000a;animation:tin .2s ease}
+.toast.err{border-left-color:var(--down)}.toast.warn{border-left-color:var(--orange)}
+.toast b{display:block;margin-bottom:2px}
+@keyframes tin{from{opacity:0;transform:translateY(-6px)}}
+.follow{display:flex;align-items:center;gap:7px;padding:3px 10px 3px 3px;border-radius:999px;background:#fff;color:#0c0e13;font-weight:700;white-space:nowrap;text-decoration:none;flex:none}
+.follow:hover{background:#e6e9ef}
+.pfp{display:block;flex:none;width:24px;height:24px;border-radius:50%;background:url(data:image/webp;base64,UklGRj4JAABXRUJQVlA4WAoAAAAQAAAAXwAAXwAAQUxQSFwDAAABDrrWtqmNJEljzznruQLmuY9l3rghW3I2cDWN8TKGvJszY7QRM4Ml1zkuyS2V/t74+/VV/Y4IB5Kkxg0LBi/4viLyA3RFMSIAnL712vYLH3z128wxJsUL28Otp5u71SfyIwRwZm3rjZ9dC2DY0jOeSHl/EYBzV17903mUVmFeFwXM6DHEKykD+gk0Aem+Z/7wtbNq3maiiEbyj+G+1EuQgGPT92rna84O0Npm4nQAUnB2zC8cqybTjQCZpuOwZALuedvRKgYCjFylgKQmnHqkGYUM4qlQZAFsfuMqMDAAJstQBCmb7DrO2AMiiUmAqhEuv8lyzl6gxngZo85283dNth8S1lEN6/+6kj3CqOud1HC/m1fsFVAOmXWyStkzFB3UsF4zAdo2mXDjfxWcAAD/3dhqowUu/uAWJkL5w9DiAc/TDe+6kkJgfHeV9OCifRcpBpH7B9YkrHmTpHpATZEf/6GCJAF+0LxY7h9vFsmpUaSldoc3abpaonlx9EOJokORN/1D3uTpquFUJ1/OK3kCXU3ymhvhYe8lOsWoNhl/7L1El8Z5LX83FyZSGX064fl5KVNMV0gocOYvVZmiGgcUI1x1MwpFJDIr8LorpYoRi/mTfzmVKsqYgDXv5ToFtn1GbiIhf4uVXAFNT/3iM3ITg93mTbLedl1yJWm8viNddl4kJAtoH0qnP/xKunz1O4VjVUoX4/8+5M/IL5G/IvnPtfz3kvz3qvzvgvzvmvzvsvzfFeJ/Fx2C33Xyf5dK/119CMYFJn9cI35cJn9cKX1cfAjG9fL7EuL7KvL7QuL7WuL7cvL7iuL7ouL7uvL70uL76ofvfwFghHVXCfgCKbjui1rq/QsVYIO3Dqo9J6HLrG3y3363Y9RatpPe/F2fz18kzFtHvfwmy55WocZ4ubMBCZNd9kNGEpMsoTsKYPMbF/4JBJjM73QI5Edw6hHHMmgAI+OpLCkCIQH3vO2DkNEqZc2yUOR4+oVjFeIOUwOZpuMlbEDyGN9zpHUj1IxknA5L2LAk0n3P/OGJWbu3lSJ65o/hvpTV2V4CnLvy6p9kbTNVc1EFzOgxxCspa0b9BAWAM2tbb/zcZoJhS89kQLGI+gRHBIDTt17bfuGDr36bOcakeGF7uPV0c7c6AlZQOCC8BQAAsBsAnQEqYABgAD5hKJFFJCKhlxqGMEAGBKAMegIRfjzPeDG/t3+kPbQeYDzc/SP5QHWsftj7Cnlx+x3/cPOKzG76APAt9QGbucD5/O1eY+ww0lk1XyE6gn6udZD0Rv1ASPzKVr2B0rDUy9XCijYYzmAG2pPEW7UJJn967jD6nFWUcxJ6HzJMQVWrlUl0ApKuhJP1ojSgNy3KSzVgAemVwGoZWSbq5iKgL06JssGdMw6uWyRE+UdD5Uhf71dtAeGX29waNhk57Pa2nNEhm6CwHPfj2/kPGQDSWjJB+mK05GZUMkhqgIAA/rw81/0oXQAjN1wHWPdmbYHDH7TY1Ag/brwzeEPTZdjfqTp1Y2thhfiqpJOfZzMqezltXbcm/5Wk7l0dzu7Fgv/l90M0DUdGKZJrQqv+FAzWrPoaICy61Ge3BnBg1JSZAGltCf+qaJTCDBtrB8uVP40X0+xHoLBF3h1bVtcMleqlK0qvK88LWNuwyi3h8gi+qxtLyHs6VWcy/1FqahGDsKcJUbmiDGstMJL3RkVpLBnMAhcmGSgMqeKoE64+0GHxClibrscf8OuMHT31NduV04MHR5krufI0BUpAKBB8fQwTC2D3ZdXKmecGgMRLKOHZnQNcVY5A7U7CRNVCcz5xzhCEs4KWIIP3kWndzCQKZokYPezRuvdLCZYSMQd303b6c21LWpDmRmlh33Uzr+GtMTs/NuraQu0Bh2ijeOlYEibzfU4FuVmX4P5B81ndZhtl9WE88w7iXrUH5ifi0krGi/FXIsmTN8+5tZxtNrBpEDVugo1VqpgA009bVzmyLZFp5skW7GU1RRVvQ3fJCMlI8D/6ptxCZq4Z+VZEwpAorS5eDhbit0u6/Go9YwnqXd5NscNNMEKkk3xyHAwPCyfv7WOO/kWRHI+UlgnGMUPTIpmGm6D11O1xwyQ6QeExB4zS19+UalS2hXF4etPjb710pZgwqBotAMYMcxvEf7t82P8tJvHyaf0Oww5zrmzYYKiA+XWkEdsOnBSEsfw823v5kvtyFow0P0C/+LC5MLHAYTHzj2M6iIFtHULZWE7U09KF+YypTzbXJD8Ofp4pprFsbfcQ3w59L7bgW342PLOrRfIErwRwyeNhsihCvo37x/1P0SNY/Ts5xQ/vUX7RP+xaKQpvDqycXwUMhu7E9/EsL9vjedKWHs66tVCohQpmMx3a3CxG38qV9Qp6/DbvBvSSfsm2ziPxsyRaTw3ZtP9neHmSW6WrqpIZnT21Gjkm8wP6/iOtfJ2cJhmGg8kCboby9BedNfMBOvdLCoffyeH54gYTa6sT5C8gzp8pu44Zf/842O/TTv7vw97K9rOXbtt5gAhNZd1SGEv0mLySqK464vvX65z9Y8CAI4959I0Uu6MgLPUppTJSjeHJP+s84LT9SvTsv8ZH9ka8XmujbFgGGr78f/HO+vK9jEwUSh+M5RgW1z+/54XVunIGBsA0uL/L6jrsnYwz8yc/qQxzAwv7CrwXkU5PMmgh3RlUnrzlf37kBSDZDXPtqISQ4Y3qeP/5xJc+tSzjmRpNHjI+6WOueSr0AxjF4cwMgLOBdnhyKIwq5az04iMzn6C41mz31EjZ9XGY23PDjyzLDWzeHNximIU17q0uvv8iK95il0BVm8Gcch+el+A4TasJaTEfpAbQ1RNTGQA3KzgqEFvVirsnYUW6OwfxL+vZEJHFoAQY/k7NHFryh9419u5WbmdhGcIdmf+Sr/v/9df/+ThyR+S0SkDESYYkAD1rXrftYj5e6PRJOH21tZ0QfdT+thX/OnUTpEZnXydiiUI4MfjRjEmbWkBjgeBLzBhdDseYX4GV/UZ2ABYfhLD171IwSD6RmKsZr5ol0PJrzn6pDCUIEPPbFL3CDtKtmcjx6JS57kNtyJbhGrPUb/4m9/GWRHAnJWK1DJCgpx4Ps9aN0pYsuIIy83KoSwAAAA==) center/cover}
+.pfp-lg{width:44px;height:44px}
+.follow svg{width:12px;height:12px;fill:currentColor}
+.credit{display:flex;align-items:center;gap:6px;color:var(--muted);text-decoration:none;font-family:Inter,system-ui,sans-serif;white-space:nowrap}
+.credit:hover{color:#fff}
+.credit .pfp{width:18px;height:18px}
+.maker{position:absolute;left:12px;bottom:34px;z-index:7;display:none;align-items:center;flex-wrap:wrap;gap:12px;background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:10px 12px;box-shadow:0 12px 30px #000b;max-width:calc(100% - 24px)}
+.maker.open{display:flex}
+.maker>div{min-width:0;flex:1 1 240px}
+.maker b{color:#fff;display:block;font-size:13px}
+.maker .muted{font-size:11.5px;line-height:1.6}
+.maker .follow{padding:6px 12px;border:0;cursor:pointer;font:inherit}
+.maker .x{color:var(--muted);font-size:15px;padding:2px 4px;align-self:flex-start}
+.gh{color:var(--muted);display:flex;align-items:center}
+.gh:hover{color:#fff}
+.gh svg{width:17px;height:17px;fill:currentColor}
+@media (max-width:900px){
+  body{grid-template-rows:42px minmax(0,1fr) auto}
+  main{grid-template-columns:40px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  .side{grid-column:1/-1;border-left:0;border-top:1px solid var(--border);max-height:46dvh}
+  .rail button{width:30px}
+  footer{max-height:34dvh}
+  .acct{display:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand" title="OpenTick 模拟交易终端"><i>◢</i>OpenTick <span class="muted" style="font-size:10px;font-weight:500">模拟盘</span></div>
+  <div class="sym">
+    <button class="sym-btn" id="symBtn"><span id="symName">BTCUSD</span><span class="mono" id="symLast">—</span><span class="pill" id="symChg">0.00%</span>▾</button>
+    <div class="menu" id="symMenu"></div>
+  </div>
+  <span class="pill bid" id="hdrBid">—</span><span class="pill ask" id="hdrAsk">—</span>
+  <div class="sep"></div>
+  <div class="tfs" id="tfs"></div>
+  <div class="sep"></div>
+  <div class="sym">
+    <button class="hbtn" id="indBtn">ƒx 指标 ▾</button>
+    <div class="menu ind-menu" id="indMenu"></div>
+  </div>
+  <button class="hbtn" id="replayBtn" title="逐根回放 K 线">⟲ 回放</button>
+  <div class="spacer"></div>
+  <span class="muted" style="font-size:10px;white-space:nowrap" title="仅用于图表学习与模拟交易，不构成投资建议">仅供模拟学习</span>
+  <span class="mode" id="mode">加载中</span>
+  <span class="eq" id="hdrEq">净值 —</span>
+</header>
+<main>
+  <nav class="rail" id="rail"></nav>
+  <section class="chart-wrap" id="chartWrap">
+    <canvas id="chart"></canvas>
+    <div class="float-tools" id="floatTools"></div>
+    <div class="hint" id="hint"></div>
+    <div class="maker" id="maker"><div><b>OpenTick 模拟交易终端</b><span class="muted">K 线、技术指标、画线与 10× 模拟盘，仅用于学习研究，不构成投资建议。默认使用本地模拟行情，在网址后加 <code>?data=live</code> 可尝试公开实时行情。</span></div>
+      <button class="follow" id="makerStart" type="button">开始体验</button><button class="x" id="makerX" title="关闭">✕</button></div>
+    <div class="replay-bar" id="replayBar" title="回放只移动图表，下单、持仓和提醒仍按当前价格计算。">
+      <span class="muted" id="rpLabel" style="margin-right:6px">回放</span>
+      <button id="rpPlay" title="播放 / 暂停">▶</button>
+      <button id="rpStep" title="前进一根">⏭</button>
+      <span id="rpSpeeds"></span>
+      <button id="rpPick" title="选择新的起点 K 线">⇤ 起点</button>
+      <button id="rpExit" title="退出回放">✕</button>
+    </div>
+  </section>
+  <aside class="side">
+    <div class="tabs" id="sideTabs">
+      <button data-p="ticket" class="on">下单</button><button data-p="domPane">深度</button><button data-p="watch">自选</button>
+    </div>
+    <div class="pane on" id="ticket">
+      <div class="ticket">
+        <div class="head"><span>模拟下单</span><span class="mono" id="tkSym">BTCUSD</span></div>
+        <div class="bs">
+          <button class="buy on" id="tkBuy"><small>买入</small><span id="tkAsk">—</span></button>
+          <button class="sell" id="tkSell"><small>卖出</small><span id="tkBid">—</span></button>
+        </div>
+        <div>
+          <div class="lbl">订单类型</div>
+          <div class="seg" id="tkKinds"><button data-k="MARKET" class="on">市价</button><button data-k="LIMIT">限价</button><button data-k="STOP">止损</button><button data-k="STOP_LIMIT">止损限价</button></div>
+        </div>
+        <div id="tkPriceRow" style="display:none">
+          <div class="two">
+            <div id="tkStopBox"><div class="lbl">触发价</div><input id="tkStop" inputmode="decimal" placeholder="0.00" /></div>
+            <div id="tkLimitBox"><div class="lbl">限价</div><input id="tkLimit" inputmode="decimal" placeholder="0.00" /></div>
+          </div>
+        </div>
+        <div>
+          <div class="lbl">数量</div>
+          <div class="field"><button id="tkMinus">−</button><input id="tkQty" inputmode="decimal" value="0.1" /><button id="tkPlus">+</button></div>
+          <div class="presets" id="tkPresets"></div>
+        </div>
+        <div class="two">
+          <div><div class="lbl">止盈</div><input id="tkTp" inputmode="decimal" placeholder="可选" /></div>
+          <div><div class="lbl">止损</div><input id="tkSl" inputmode="decimal" placeholder="可选" /></div>
+        </div>
+        <div class="summary mono">
+          <div><span>名义价值</span><span id="tkNotional">—</span></div>
+          <div><span>保证金（10×）</span><span id="tkMargin">—</span></div>
+          <div><span>手续费（0.04%）</span><span id="tkFee">—</span></div>
+          <div><span>可用保证金</span><span id="tkFree">—</span></div>
+        </div>
+        <button class="submit buy" id="tkSubmit">买入</button>
+        <div class="msg" id="tkMsg"></div>
+      </div>
+    </div>
+    <div class="pane" id="domPane"><div class="dom" id="dom"></div></div>
+    <div class="pane watch" id="watch"></div>
+  </aside>
+</main>
+<footer>
+  <div class="ftop">
+    <div class="tabs" id="botTabs">
+      <button data-p="bPos" class="on">持仓 <span id="nPos"></span></button><button data-p="bOrd">委托 <span id="nOrd"></span></button><button data-p="bHist">历史</button><button data-p="bFills">成交</button><button data-p="bAlerts">提醒 <span id="nAl"></span></button>
+    </div>
+    <div class="acct">
+      <span><b>余额</b><span id="aBal">—</span></span><span><b>净值</b><span id="aEq">—</span></span><span><b>保证金</b><span id="aMar">—</span></span><span><b>可用</b><span id="aFree">—</span></span><span><b>浮盈</b><span id="aUn">—</span></span><span><b>已实现</b><span id="aRe">—</span></span>
+      <button class="act" id="resetAcct" title="重置为 $100,000">重置</button>
+      <span class="credit" title="基于 OpenTick 开源项目（MIT）">OpenTick · MIT</span>
+    </div>
+  </div>
+  <div class="pane on" id="bPos"></div><div class="pane" id="bOrd"></div><div class="pane" id="bHist"></div><div class="pane" id="bFills"></div><div class="pane" id="bAlerts"></div>
+</footer>
+<div class="toasts" id="toasts"></div>
+<script>
+/*
+ * OpenTick, built by @RitOnchain (https://github.com/RitOnchain/opentick).
+ *
+ * The browser engine: a JavaScript port of the Rattle crates (series, indicators,
+ * geometry, dom, engine, replay, adapters) and of the server's API. The terminal uses it
+ * when no OpenTick server is reachable, which is how the GitHub Pages demo runs.
+ * Money math uses BigInt where the Rattle engine uses i128, so balances match to the cent.
+ */
+(function (root) {
+  'use strict';
+
+  const SCALE = 1000000;
+  const INITIAL_EQUITY_MICRO = 100000000000;
+  const FEE_BPS = 4;
+  const LEVERAGE = 10;
+  const HISTORY_LIMIT = 500;
+  // The same limits as the Rattle engine and server.
+  const MAX_PENDING_ORDERS = 200, MAX_POSITIONS = 200, MAX_ALERTS = 200, MAINTENANCE_DIVISOR = 2;
+  const MAX_INPUT_VALUE = 1e9;
+  const TF_SECS = { '1m': 60, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400, '1d': 86400, '1w': 604800 };
+
+  // ---------- series ----------
+  function resample(src, step) {
+    const out = [];
+    for (let i = 0; i < src.length; i++) {
+      const c = src[i];
+      const bucket = Math.floor(c.t / step) * step;
+      const last = out[out.length - 1];
+      if (last && last.t === bucket) {
+        if (c.h > last.h) last.h = c.h;
+        if (c.l < last.l) last.l = c.l;
+        last.c = c.c;
+        last.v += c.v;
+      } else {
+        out.push({ t: bucket, o: c.o, h: c.h, l: c.l, c: c.c, v: c.v });
+      }
+    }
+    return out;
+  }
+
+  function findBarIndex(bars, t) {
+    let lo = 0, hi = bars.length;
+    if (hi === 0) return -1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (bars[mid].t <= t) lo = mid + 1; else hi = mid;
+    }
+    return lo - 1;
+  }
+
+  function ingestTick(bars, step, tSec, price, vol) {
+    const bucket = Math.floor(tSec / step) * step;
+    const n = bars.length;
+    if (n > 0) {
+      const last = bars[n - 1];
+      if (bucket < last.t) return;
+      if (last.t === bucket) {
+        if (price > last.h) last.h = price;
+        if (price < last.l) last.l = price;
+        last.c = price;
+        last.v += vol;
+        return;
+      }
+      const open = last.c;
+      bars.push({ t: bucket, o: open, h: Math.max(open, price), l: Math.min(open, price), c: price, v: vol });
+      return;
+    }
+    bars.push({ t: bucket, o: price, h: price, l: price, c: price, v: vol });
+  }
+
+  // ---------- indicators ----------
+  const P = (t, v) => ({ t, v });
+  function sma(c, p) {
+    const n = c.length, out = [];
+    if (p <= 0 || n < p) return out;
+    let s = 0, i = 0;
+    for (; i < p; i++) s += c[i].c;
+    out.push(P(c[p - 1].t, s / p));
+    for (; i < n; i++) { s += c[i].c - c[i - p].c; out.push(P(c[i].t, s / p)); }
+    return out;
+  }
+  function ema(c, p) {
+    const n = c.length, out = [];
+    if (p <= 0 || n < p) return out;
+    let s = 0, i = 0;
+    for (; i < p; i++) s += c[i].c;
+    const k = 2 / (p + 1);
+    let prev = s / p;
+    out.push(P(c[p - 1].t, prev));
+    for (; i < n; i++) { prev = (c[i].c - prev) * k + prev; out.push(P(c[i].t, prev)); }
+    return out;
+  }
+  function rsiValue(g, l) { return l === 0 ? (g === 0 ? 50 : 100) : 100 - 100 / (1 + g / l); }
+  function rsi(c, p) {
+    const n = c.length, out = [];
+    if (p <= 0 || n <= p) return out;
+    let gs = 0, ls = 0, i = 1;
+    for (; i <= p; i++) { const d = c[i].c - c[i - 1].c; if (d > 0) gs += d; else ls -= d; }
+    let ag = gs / p, al = ls / p;
+    out.push(P(c[p].t, rsiValue(ag, al)));
+    for (; i < n; i++) {
+      const d = c[i].c - c[i - 1].c;
+      ag = (ag * (p - 1) + (d > 0 ? d : 0)) / p;
+      al = (al * (p - 1) + (d < 0 ? -d : 0)) / p;
+      out.push(P(c[i].t, rsiValue(ag, al)));
+    }
+    return out;
+  }
+  function macd(c, f, s, sig) {
+    const res = { macd: [], signal: [], hist: [] };
+    if (f <= 0 || s <= f || sig <= 0) return res;
+    const fast = ema(c, f), slow = ema(c, s), off = s - f;
+    for (let i = 0; i < slow.length && i + off < fast.length; i++) res.macd.push(P(slow[i].t, fast[i + off].v - slow[i].v));
+    const m = res.macd;
+    if (m.length >= sig) {
+      let sum = 0, j = 0;
+      for (; j < sig; j++) sum += m[j].v;
+      const k = 2 / (sig + 1);
+      let prev = sum / sig;
+      res.signal.push(P(m[sig - 1].t, prev));
+      res.hist.push(P(m[sig - 1].t, m[sig - 1].v - prev));
+      for (; j < m.length; j++) {
+        prev = (m[j].v - prev) * k + prev;
+        res.signal.push(P(m[j].t, prev));
+        res.hist.push(P(m[j].t, m[j].v - prev));
+      }
+    }
+    return res;
+  }
+  function bollinger(c, p, k) {
+    const n = c.length, r = { upper: [], middle: [], lower: [] };
+    if (p <= 0 || n < p) return r;
+    for (let i = p - 1; i < n; i++) {
+      let s = 0;
+      for (let j = 0; j < p; j++) s += c[i - j].c;
+      const mean = s / p;
+      let vs = 0;
+      for (let j = 0; j < p; j++) { const d = c[i - j].c - mean; vs += d * d; }
+      const sd = Math.sqrt(vs / p), t = c[i].t;
+      r.middle.push(P(t, mean)); r.upper.push(P(t, mean + k * sd)); r.lower.push(P(t, mean - k * sd));
+    }
+    return r;
+  }
+  function trueRange(c, pc) {
+    const a = c.h - c.l, b = Math.abs(c.h - pc), d = Math.abs(c.l - pc);
+    return a >= b && a >= d ? a : (b >= d ? b : d);
+  }
+  function atr(c, p) {
+    const n = c.length, out = [];
+    if (p <= 0 || n <= p) return out;
+    let s = 0, i = 1;
+    for (; i <= p; i++) s += trueRange(c[i], c[i - 1].c);
+    let prev = s / p;
+    out.push(P(c[p].t, prev));
+    for (; i < n; i++) { prev = (prev * (p - 1) + trueRange(c[i], c[i - 1].c)) / p; out.push(P(c[i].t, prev)); }
+    return out;
+  }
+  function stochastic(c, kp, dp) {
+    const n = c.length, r = { k: [], d: [] };
+    if (kp <= 0 || dp <= 0 || n < kp) return r;
+    for (let i = kp - 1; i < n; i++) {
+      let hi = c[i].h, lo = c[i].l;
+      for (let j = 1; j < kp; j++) { const x = c[i - j]; if (x.h > hi) hi = x.h; if (x.l < lo) lo = x.l; }
+      const span = hi - lo;
+      r.k.push(P(c[i].t, span <= 1e-12 ? 50 : ((c[i].c - lo) / span) * 100));
+    }
+    if (r.k.length >= dp) {
+      let s = 0, m = 0;
+      for (; m < dp; m++) s += r.k[m].v;
+      r.d.push(P(r.k[dp - 1].t, s / dp));
+      for (; m < r.k.length; m++) { s += r.k[m].v - r.k[m - dp].v; r.d.push(P(r.k[m].t, s / dp)); }
+    }
+    return r;
+  }
+  function vwap(c, session) {
+    const out = [];
+    let pv = 0, vol = 0, sess = 0;
+    for (let i = 0; i < c.length; i++) {
+      const x = c[i];
+      if (session > 0) {
+        const s = Math.floor(x.t / session);
+        if (i === 0 || s !== sess) { pv = 0; vol = 0; sess = s; }
+      }
+      const typ = (x.h + x.l + x.c) / 3;
+      pv += typ * x.v; vol += x.v;
+      out.push(P(x.t, vol > 0 ? pv / vol : typ));
+    }
+    return out;
+  }
+
+  // ---------- money ----------
+  const big = BigInt;
+  const notional = (price, qty) => Number((big(price) * big(qty)) / big(SCALE));
+  const pnlMicro = (side, entry, mark, qty) => Number((big(side === 'LONG' ? mark - entry : entry - mark) * big(qty)) / big(SCALE));
+  const feeMicro = (n) => Number((big(n) * big(FEE_BPS)) / 10000n);
+  const toMicro = (v) => Math.round(v * SCALE);
+  const fromMicro = (v) => v / SCALE;
+
+  const ERR = {
+    InvalidQuantity: 'Quantity must be greater than zero',
+    InvalidPrice: 'Price, stop loss or take profit is on the wrong side of the market',
+    InsufficientMargin: 'Not enough free margin',
+    OrderNotFound: 'Order not found',
+    PositionNotFound: 'Position not found',
+    NoMarketPrice: 'No market price yet for this symbol',
+    TooManyOrders: 'Too many pending orders (the limit is 200)',
+    TooManyPositions: 'Too many open positions (the limit is 200)',
+  };
+  class EngineError extends Error {}
+
+  function protectiveOk(side, ref, sl, tp) {
+    if (sl < 0 || tp < 0) return false;
+    return side === 'LONG' ? (sl === 0 || sl < ref) && (tp === 0 || tp > ref)
+                           : (sl === 0 || sl > ref) && (tp === 0 || tp < ref);
+  }
+  const limitReached = (side, lim, p) => side === 'LONG' ? p <= lim : p >= lim;
+  const stopReached = (side, stop, p) => side === 'LONG' ? p >= stop : p <= stop;
+  const pushBounded = (list, x) => { if (list.length >= HISTORY_LIMIT) list.shift(); list.push(x); };
+
+  class PaperEngine {
+    constructor() { this.lastPrices = new Map(); this.nextId = 1; this.rejectedTotal = 0; this.reset(); }
+    reset() {
+      this.balance = INITIAL_EQUITY_MICRO; this.realized = 0; this.fees = 0;
+      this.orders = []; this.positions = []; this.fills = []; this.closed = [];
+      // Pending orders that could not be filled when their price came (not enough margin then).
+      this.rejected = [];
+    }
+    allocId() { return this.nextId++; }
+    lastPrice(sym) { return this.lastPrices.get(sym); }
+    setLastPrice(sym, p) { this.lastPrices.set(sym, p); }
+    snapshot() {
+      let margin = 0, unreal = 0;
+      for (const p of this.positions) { margin += p.margin; unreal += p.pnl; }
+      for (const o of this.orders) margin += o.reserved;
+      const equity = this.balance + unreal;
+      return { balance: this.balance, equity, marginUsed: margin, freeMargin: Math.max(0, equity - margin),
+               realizedPnl: this.realized, unrealizedPnl: unreal, fees: this.fees };
+    }
+    placeOrder(sym, side, kind, qty, limit, stop, sl, tp, now) {
+      if (!(qty > 0)) throw new EngineError(ERR.InvalidQuantity);
+      if (this.positions.length >= MAX_POSITIONS) throw new EngineError(ERR.TooManyPositions);
+      const last = this.lastPrice(sym);
+      if (!(last > 0)) throw new EngineError(ERR.NoMarketPrice);
+      let ref;
+      if (kind === 'MARKET') ref = last;
+      else if (kind === 'LIMIT' || kind === 'STOP_LIMIT') { if (!(limit > 0)) throw new EngineError(ERR.InvalidPrice); ref = limit; }
+      else ref = stop;
+      if ((kind === 'STOP' || kind === 'STOP_LIMIT') && !(stop > 0)) throw new EngineError(ERR.InvalidPrice);
+      if (!protectiveOk(side, ref, sl, tp)) throw new EngineError(ERR.InvalidPrice);
+      const req = Math.trunc(notional(ref, qty) / LEVERAGE);
+      if (req + feeMicro(notional(ref, qty)) > this.snapshot().freeMargin) throw new EngineError(ERR.InsufficientMargin);
+      // Stop and Stop-Limit orders whose stop the market has already reached.
+      const stopHit = (kind === 'STOP' || kind === 'STOP_LIMIT') && stopReached(side, stop, last);
+      const fillsNow = kind === 'MARKET' || (kind === 'LIMIT' && limitReached(side, limit, last))
+        || (kind === 'STOP' && stopHit) || (kind === 'STOP_LIMIT' && stopHit && limitReached(side, limit, last));
+      if (!fillsNow && this.orders.length >= MAX_PENDING_ORDERS) throw new EngineError(ERR.TooManyOrders);
+      // A Stop-Limit keeps its kind; `triggered` says its stop has been hit.
+      const order = { id: this.allocId(), symbolId: sym, side, kind, status: 'PENDING', triggered: kind === 'STOP_LIMIT' && stopHit,
+                      qty, limit, stop, sl, tp, reserved: req, createdMs: now };
+      if (fillsNow) { order.status = 'FILLED'; order.reserved = 0; this.executeFill(order, last, now); }
+      else this.orders.push(order);
+      return order;
+    }
+    executeFill(order, price, now) {
+      const n = notional(price, order.qty), fee = feeMicro(n);
+      this.balance -= fee; this.fees += fee;
+      pushBounded(this.fills, { id: this.allocId(), orderId: order.id, symbolId: order.symbolId, side: order.side, qty: order.qty, price, fee, ms: now });
+      this.positions.push({ id: this.allocId(), symbolId: order.symbolId, side: order.side, qty: order.qty, entry: price, mark: price,
+                            sl: order.sl, tp: order.tp, margin: Math.trunc(n / LEVERAGE), pnl: 0, openedMs: now });
+    }
+    closePosition(id, qty, now, reason = 'MANUAL') {
+      if (qty < 0) throw new EngineError(ERR.InvalidQuantity);
+      const idx = this.positions.findIndex((p) => p.id === id);
+      if (idx < 0) throw new EngineError(ERR.PositionNotFound);
+      const pos = this.positions[idx];
+      const exit = this.lastPrice(pos.symbolId) ?? pos.mark;
+      const cq = qty === 0 || qty >= pos.qty ? pos.qty : qty;
+      const pnl = pnlMicro(pos.side, pos.entry, exit, cq);
+      const fee = feeMicro(notional(exit, cq));
+      this.balance += pnl - fee; this.realized += pnl; this.fees += fee;
+      if (cq === pos.qty) this.positions.splice(idx, 1);
+      else {
+        const rem = pos.qty - cq;
+        this.positions[idx] = { ...pos, qty: rem, margin: Number((big(pos.margin) * big(rem)) / big(pos.qty)), pnl: pnlMicro(pos.side, pos.entry, exit, rem) };
+      }
+      pushBounded(this.fills, { id: this.allocId(), orderId: 0, symbolId: pos.symbolId, side: pos.side === 'LONG' ? 'SHORT' : 'LONG', qty: cq, price: exit, fee, ms: now });
+      const closed = { id: pos.id, symbolId: pos.symbolId, side: pos.side, qty: cq, entry: pos.entry, exit, pnl, fee, reason,
+                       partial: cq < pos.qty, remaining: pos.qty - cq, ms: now };
+      pushBounded(this.closed, closed);
+      return closed;
+    }
+    modifyPosition(id, sl, tp) {
+      const p = this.positions.find((x) => x.id === id);
+      if (!p) throw new EngineError(ERR.PositionNotFound);
+      if (!protectiveOk(p.side, p.mark, sl, tp)) throw new EngineError(ERR.InvalidPrice);
+      p.sl = sl; p.tp = tp;
+    }
+    cancelOrder(id) {
+      const i = this.orders.findIndex((o) => o.id === id);
+      if (i < 0) throw new EngineError(ERR.OrderNotFound);
+      const o = this.orders.splice(i, 1)[0]; o.status = 'CANCELLED'; return o;
+    }
+    maintenanceMargin() {
+      let used = 0;
+      for (const p of this.positions) used += p.margin;
+      return Math.trunc(used / MAINTENANCE_DIVISOR);
+    }
+    mark(sym, price, now) {
+      this.setLastPrice(sym, price);
+      // 0. Value this symbol's positions at the new price first, so the margin check for
+      //    fills below sees the account as it stands at this price.
+      for (const p of this.positions) if (p.symbolId === sym) { p.mark = price; p.pnl = pnlMicro(p.side, p.entry, price, p.qty); }
+      // 1. Pending orders. A Stop-Limit whose stop is hit is marked triggered and rests as a limit.
+      for (let i = 0; i < this.orders.length;) {
+        const o = this.orders[i];
+        if (o.symbolId !== sym) { i++; continue; }
+        if (o.kind === 'STOP_LIMIT' && !o.triggered && stopReached(o.side, o.stop, price)) o.triggered = true;
+        const trig = o.kind === 'LIMIT' ? limitReached(o.side, o.limit, price)
+          : o.kind === 'STOP' ? stopReached(o.side, o.stop, price)
+          : o.kind === 'STOP_LIMIT' ? o.triggered && limitReached(o.side, o.limit, price) : false;
+        if (trig) {
+          this.orders.splice(i, 1); o.reserved = 0;
+          // The reservation is released; check the margin the fill needs at this price.
+          const n = notional(price, o.qty), needed = Math.trunc(n / LEVERAGE) + feeMicro(n);
+          if (needed > this.snapshot().freeMargin || this.positions.length >= MAX_POSITIONS) {
+            o.status = 'REJECTED'; pushBounded(this.rejected, o); this.rejectedTotal++;
+          } else { o.status = 'FILLED'; this.executeFill(o, price, now); }
+          continue;
+        }
+        i++;
+      }
+      const toClose = [];
+      for (const p of this.positions) {
+        if (p.symbolId !== sym) continue;
+        p.mark = price; p.pnl = pnlMicro(p.side, p.entry, price, p.qty);
+        const hitSl = p.sl > 0 && (p.side === 'LONG' ? price <= p.sl : price >= p.sl);
+        const hitTp = p.tp > 0 && (p.side === 'LONG' ? price >= p.tp : price <= p.tp);
+        if (hitSl) toClose.push([p.id, 'STOP_LOSS']); else if (hitTp) toClose.push([p.id, 'TAKE_PROFIT']);
+      }
+      const closed = toClose.map(([id, r]) => this.closePosition(id, 0, now, r));
+      // 3. Liquidation: while equity is below the maintenance margin, close the biggest loser.
+      for (let rounds = 0; this.positions.length && rounds <= MAX_POSITIONS; rounds++) {
+        const maint = this.maintenanceMargin();
+        if (maint <= 0 || this.snapshot().equity >= maint) break;
+        let worst = this.positions[0];
+        for (const p of this.positions) if (p.pnl < worst.pnl) worst = p;
+        closed.push(this.closePosition(worst.id, 0, now, 'LIQUIDATION'));
+      }
+      return closed;
+    }
+  }
+
+  // ---------- dom ----------
+  function levelSize(i, seed) {
+    let x = seed ^ (big(i + 1) * 0x9E3779B97F4A7C15n & 0xFFFFFFFFFFFFFFFFn);
+    x ^= x >> 31n; x = (x * 0xBF58476D1CE4E5B9n) & 0xFFFFFFFFFFFFFFFFn; x ^= x >> 29n;
+    return (i + 1) * 120000 + Number(x % 900000n);
+  }
+  function syntheticBook(sym, midMicro, tickMicro, levels) {
+    const tick = tickMicro > 0 ? tickMicro : 1;
+    const mid = Math.trunc(midMicro / tick) * tick;
+    const seed = (big(mid) ^ (big(sym) << 40n)) & 0xFFFFFFFFFFFFFFFFn;
+    const seed2 = seed ^ 0x5555555555555555n;
+    const bids = [], asks = [];
+    let cb = 0, ca = 0;
+    for (let i = 0; i < levels; i++) {
+      const bs = levelSize(i, seed), as = levelSize(i, seed2);
+      cb += bs; ca += as;
+      const bp = mid - i * tick;
+      bids.push({ p: fromMicro(bp > 0 ? bp : tick), s: fromMicro(bs), c: fromMicro(cb) });
+      asks.push({ p: fromMicro(mid + tick + i * tick), s: fromMicro(as), c: fromMicro(ca) });
+    }
+    const spread = bids.length && asks.length ? asks[0].p - bids[0].p : 0;
+    const imbalance = cb + ca > 0 ? (cb - ca) / (cb + ca) : 0;
+    return { bids, asks, spread, imbalance };
+  }
+
+  // ---------- geometry (alerts) ----------
+  const ALERT_COOLDOWN_SEC = 30;
+  function linePriceAt(a, t) {
+    if (!a.enabled) return null;
+    if (a.kind === 'horizontal') return a.p1;
+    if (a.t2 === a.t1) return null;
+    const lo = Math.min(a.t1, a.t2), hi = Math.max(a.t1, a.t2);
+    const inside = a.kind === 'trendline' ? t >= lo && t <= hi : a.kind === 'ray' ? (a.t2 >= a.t1 ? t >= a.t1 : t <= a.t1) : true;
+    if (!inside) return null;
+    return a.p1 + ((a.p2 - a.p1) / (a.t2 - a.t1)) * (t - a.t1);
+  }
+  function evaluateAlerts(lines, sym, prev, price, now) {
+    const fired = [];
+    for (const a of lines) {
+      if (a.symbolId !== sym) continue;
+      const lp = linePriceAt(a, now);
+      if (lp === null) continue;
+      const crossed = (prev < lp) !== (price < lp);
+      const cooled = a.last === 0 || (now >= a.last && now - a.last >= ALERT_COOLDOWN_SEC);
+      if (crossed && cooled) { a.last = now; fired.push({ alertId: a.id, symbolId: sym, linePrice: lp, price, label: a.label, t: now }); }
+    }
+    return fired;
+  }
+
+  // ---------- replay ----------
+  class Replay {
+    constructor(len) { this.state = 'off'; this.len = len; this.cursor = Math.max(0, len - 1); this.speed = 1; this.tf = '1m'; }
+    start(i) { this.state = 'paused'; this.seek(i); }
+    stop() { this.state = 'off'; this.cursor = Math.max(0, this.len - 1); }
+    play() { if (this.state !== 'off') this.state = 'playing'; }
+    pause() { if (this.state !== 'off') this.state = 'paused'; }
+    setSpeed(s) { if ([1, 2, 5, 10].includes(s)) this.speed = s; }
+    seek(i) { this.cursor = this.len === 0 ? 0 : Math.min(Math.max(0, i), this.len - 1); }
+    step() {
+      if (this.state === 'off' || this.len === 0) return;
+      const target = this.cursor + this.speed;
+      if (target >= this.len - 1) { this.cursor = this.len - 1; this.state = 'paused'; } else this.cursor = target;
+    }
+    tick() { if (this.state === 'playing') this.step(); }
+  }
+
+  // ---------- adapters (seed data) ----------
+  const MASK = 0xFFFFFFFFFFFFFFFFn;
+  function makeRng(seed) {
+    let x = seed & MASK;
+    return function () {
+      x ^= x >> 12n; x ^= (x << 25n) & MASK; x ^= x >> 27n;
+      const mixed = (x * 0x2545F4914F6CDD1Dn) & MASK;
+      return Number(mixed >> 11n) / 9007199254740992;
+    };
+  }
+  const BASE = { 1: 96500, 2: 3420, 3: 218.5, 4: 2.45 };
+  const MVOL = { 1: 0.00055, 2: 0.0007, 3: 0.00095, 4: 0.00105 };
+  const VSCALE = { 1: 14, 2: 160, 3: 2400, 4: 180000 };
+  const seedFor = (sym, salt) => (0xA17C4A279E3779B9n ^ (big(sym) << 32n) ^ big(salt)) & MASK;
+  function walk(rng, start, t0, step, count, vol, vs) {
+    const bars = new Array(count);
+    let price = start;
+    for (let i = 0; i < count; i++) {
+      const o = price;
+      const drift = (rng() - 0.5) * 2 * o * vol;
+      const c = o + drift > o * 0.5 ? o + drift : o;
+      const up = rng() * o * vol * 0.8, dn = rng() * o * vol * 0.8;
+      const h = Math.max(o, c) + up;
+      const rl = Math.min(o, c) - dn;
+      const l = rl > 0 ? rl : Math.min(o, c) * 0.99;
+      bars[i] = { t: t0 + i * step, o, h, l, c, v: vs * (0.3 + rng() * 1.7) };
+      price = c;
+    }
+    return bars;
+  }
+  const INSTRUMENTS = [
+    { id: 1, symbol: 'BTCUSD', base: 'BTC', quote: 'USD', tick: 0.1, maxLeverage: 20 },
+    { id: 2, symbol: 'ETHUSD', base: 'ETH', quote: 'USD', tick: 0.01, maxLeverage: 20 },
+    { id: 3, symbol: 'SOLUSD', base: 'SOL', quote: 'USD', tick: 0.01, maxLeverage: 10 },
+    { id: 4, symbol: 'XRPUSD', base: 'XRP', quote: 'USD', tick: 0.0001, maxLeverage: 10 },
+  ];
+  function minuteHistory(sym, minutes, endSec) {
+    const endMin = Math.floor(endSec / 60) * 60;
+    return walk(makeRng(seedFor(sym, 1)), BASE[sym], endMin - (minutes - 1) * 60, 60, minutes, MVOL[sym], VSCALE[sym]);
+  }
+  function dailyHistory(sym, days, firstMinuteSec, anchor) {
+    const firstDay = Math.floor(firstMinuteSec / 86400) * 86400;
+    const bars = walk(makeRng(seedFor(sym, 2)), BASE[sym], firstDay - days * 86400, 86400, days, MVOL[sym] * 38, VSCALE[sym] * 1440);
+    const k = anchor / bars[bars.length - 1].c;
+    for (const b of bars) { b.o *= k; b.h *= k; b.l *= k; b.c *= k; }
+    return bars;
+  }
+
+  // ---------- the local backend: same API as the server ----------
+  const HISTORY_MINUTES = 30 * 1440;
+  const DAILY_DAYS = 700;
+
+  // ---------- request checks shared by the in-browser backends (the same rules as the server) ----------
+  const KINDS = ['MARKET', 'LIMIT', 'STOP', 'STOP_LIMIT'];
+  // An amount from a request: 0 when absent; otherwise a finite number from 0 to 1e9.
+  function amount(key, v) {
+    if (v === undefined || v === null || v === '') return 0;
+    const n = Number(v);
+    if (!Number.isFinite(n)) throw new EngineError(`Parameter '${key}' must be a number`);
+    if (n < 0 || n > MAX_INPUT_VALUE) throw new EngineError(`Parameter '${key}' must be a number from 0 to 1000000000`);
+    return n;
+  }
+  function parseSide(v) {
+    if (v === undefined || v === null || v === '') throw new EngineError("Parameter 'side' is required (LONG or SHORT)");
+    const u = String(v).toUpperCase();
+    if (u === 'LONG' || u === 'BUY') return 'LONG';
+    if (u === 'SHORT' || u === 'SELL') return 'SHORT';
+    throw new EngineError("Parameter 'side' must be LONG, SHORT, BUY or SELL");
+  }
+  // A price in micro-units (0 means not set) must sit on the instrument's tick grid.
+  const onTick = (pMicro, tickMicro) => pMicro === 0 || !(tickMicro > 0) || pMicro % tickMicro === 0;
+  const tickError = (tick) => `Prices must be multiples of the tick size ${tick}`;
+  const orderOut = (o) => ({ id: o.id, symbolId: o.symbolId, side: o.side, kind: o.kind, status: o.status, triggered: !!o.triggered,
+    qty: fromMicro(o.qty), limit: fromMicro(o.limit), stop: fromMicro(o.stop), sl: fromMicro(o.sl), tp: fromMicro(o.tp),
+    reserved: fromMicro(o.reserved), createdMs: o.createdMs });
+  const closedOut = (c) => ({ ...c, qty: fromMicro(c.qty), entry: fromMicro(c.entry), exit: fromMicro(c.exit), pnl: fromMicro(c.pnl),
+    fee: fromMicro(c.fee), remaining: fromMicro(c.remaining || 0), partial: !!c.partial });
+
+  class LocalBackend {
+    constructor(opts = {}) {
+      this.kind = 'local';
+      const now = opts.nowSec ?? Math.floor(Date.now() / 1000);
+      this.engine = new PaperEngine();
+      this.rng = makeRng(0x0BAD5EED12345678n);
+      this.markets = INSTRUMENTS.map((inst) => {
+        const minutes = minuteHistory(inst.id, opts.minutes ?? HISTORY_MINUTES, now);
+        const dailyOld = dailyHistory(inst.id, DAILY_DAYS, minutes[0].t, minutes[0].o);
+        const last = minutes[minutes.length - 1].c;
+        this.engine.setLastPrice(inst.id, toMicro(last));
+        return { inst, minutes, dailyOld, last, replay: new Replay(minutes.length), replayTime: 0 };
+      });
+      this.alerts = []; this.nextAlertId = 1; this.events = []; this.seq = 1; this.listeners = []; this.seenRejected = 0;
+      if (opts.autoTick !== false) this.timer = setInterval(() => this.tick(Date.now()), 500);
+    }
+    market(sym) { const m = this.markets.find((x) => x.inst.id === sym); if (!m) throw new EngineError('Unknown symbol'); return m; }
+    barsFor(m, tf, cutoff) {
+      const all = m.minutes;
+      const vis = cutoff == null ? all.length : findBarIndex(all, cutoff) + 1;
+      const mins = vis === all.length ? all : all.slice(0, vis);
+      if (tf === '1m') return mins.map((b) => ({ ...b }));
+      const daily = () => m.dailyOld.filter((b) => cutoff == null || b.t <= cutoff).map((b) => ({ ...b })).concat(resample(mins, 86400));
+      if (tf === '1d') return daily();
+      if (tf === '1w') return resample(daily(), 604800);
+      return resample(mins, TF_SECS[tf]);
+    }
+    replayCutoff(m) {
+      if (m.replay.state === 'off') return null;
+      const bars = this.barsFor(m, m.replay.tf, null);
+      if (!bars.length) return null;
+      return bars[Math.min(m.replay.cursor, bars.length - 1)].t + TF_SECS[m.replay.tf] - 1;
+    }
+    quote(m) {
+      const b = syntheticBook(m.inst.id, toMicro(m.last), toMicro(m.inst.tick), 1);
+      return { bid: b.bids[0].p, ask: b.asks[0].p };
+    }
+    change24h(m) {
+      const bars = m.minutes, now = bars[bars.length - 1].t, i = findBarIndex(bars, now - 86400);
+      return i < 0 ? 0 : ((m.last - bars[i].c) / bars[i].c) * 100;
+    }
+    async instruments() {
+      return this.markets.map((m) => ({ ...m.inst, last: m.last, ...this.quote(m), change24h: this.change24h(m) }));
+    }
+    async candles(q) {
+      const m = this.market(q.symbol);
+      const tf = TF_SECS[q.tf] ? q.tf : '1m';
+      const limit = Math.min(5000, Math.max(10, q.limit || 500));
+      // Indicators see the shown bars plus 1,500 earlier ones: enough for EMAs to settle
+      // and for VWAP to start at its session, without scanning all 30 days each refresh.
+      const bars = this.barsFor(m, tf, this.replayCutoff(m)).slice(-(limit + 1500));
+      const shown = bars.slice(-limit);
+      const from = shown.length ? shown[0].t : 0;
+      const cut = (pts) => pts.filter((p) => p.t >= from && isFinite(p.v));
+      const per = (v, d) => Math.min(500, Math.max(1, v || d));
+      const bb = bollinger(bars, per(q.bb, 20), q.bbk > 0 && q.bbk <= 10 ? q.bbk : 2);
+      const md = macd(bars, 12, 26, 9);
+      const st = stochastic(bars, per(q.stochk, 14), per(q.stochd, 3));
+      return {
+        symbolId: q.symbol, tf, replay: m.replay.state, candles: shown,
+        sma: cut(sma(bars, per(q.sma, 20))), ema: cut(ema(bars, per(q.ema, 50))),
+        bbUpper: cut(bb.upper), bbMiddle: cut(bb.middle), bbLower: cut(bb.lower),
+        vwap: cut(vwap(bars, tf === '1d' || tf === '1w' ? 0 : 86400)), rsi: cut(rsi(bars, per(q.rsi, 14))),
+        macd: cut(md.macd), macdSignal: cut(md.signal), macdHist: cut(md.hist),
+        atr: cut(atr(bars, per(q.atr, 14))), stochK: cut(st.k), stochD: cut(st.d),
+      };
+    }
+    async dom(sym, levels = 12) { const m = this.market(sym); return syntheticBook(sym, toMicro(m.last), toMicro(m.inst.tick), Math.min(50, Math.max(1, levels))); }
+    async account() {
+      const e = this.engine, s = e.snapshot();
+      const M = fromMicro;
+      return {
+        account: { balance: M(s.balance), equity: M(s.equity), marginUsed: M(s.marginUsed), freeMargin: M(s.freeMargin),
+                   unrealizedPnl: M(s.unrealizedPnl), realizedPnl: M(s.realizedPnl), fees: M(s.fees) },
+        positions: e.positions.map((p) => ({ id: p.id, symbolId: p.symbolId, side: p.side, qty: M(p.qty), entry: M(p.entry), mark: M(p.mark),
+                                             sl: M(p.sl), tp: M(p.tp), margin: M(p.margin), pnl: M(p.pnl), openedMs: p.openedMs })),
+        orders: e.orders.map(orderOut),
+        fills: e.fills.slice(-100).reverse().map((f) => ({ ...f, qty: M(f.qty), price: M(f.price), fee: M(f.fee) })),
+        closed: e.closed.slice(-100).reverse().map(closedOut),
+        rejected: e.rejected.slice(-100).reverse().map(orderOut),
+      };
+    }
+    async placeOrder(q) {
+      const m = this.market(q.symbol);
+      const side = parseSide(q.side);
+      const kind = String(q.kind || 'MARKET').toUpperCase();
+      if (!KINDS.includes(kind)) throw new EngineError("Parameter 'kind' must be MARKET, LIMIT, STOP or STOP_LIMIT");
+      if (q.qty === undefined || q.qty === null || q.qty === '') throw new EngineError("Parameter 'qty' is required");
+      const qty = toMicro(amount('qty', q.qty));
+      if (!(qty > 0)) throw new EngineError(ERR.InvalidQuantity);
+      const [price, stop, sl, tp] = ['price', 'stop', 'sl', 'tp'].map((k) => toMicro(amount(k, q[k])));
+      const tick = toMicro(m.inst.tick);
+      if (![price, stop, sl, tp].every((p) => onTick(p, tick))) throw new EngineError(tickError(m.inst.tick));
+      const o = this.engine.placeOrder(q.symbol, side, kind, qty, price, stop, sl, tp, Date.now());
+      return { ok: true, orderId: o.id, filled: o.status === 'FILLED' };
+    }
+    async cancelOrder(id) { this.engine.cancelOrder(id); return { ok: true }; }
+    // No qty closes the whole position; a qty must be a positive amount.
+    async closePosition(id, qty) {
+      let q = 0;
+      if (qty !== undefined && qty !== null) {
+        q = toMicro(amount('qty', qty));
+        if (!(q > 0)) throw new EngineError("Parameter 'qty' must be greater than zero; leave it out to close the whole position");
+      }
+      const c = this.engine.closePosition(id, q, Date.now());
+      return { ok: true, realizedPnl: fromMicro(c.pnl), fee: fromMicro(c.fee), partial: c.partial };
+    }
+    async modifyPosition(id, sl, tp) {
+      const slM = toMicro(amount('sl', sl)), tpM = toMicro(amount('tp', tp));
+      const p = this.engine.positions.find((x) => x.id === id);
+      if (p) { const inst = this.market(p.symbolId).inst; if (!onTick(slM, toMicro(inst.tick)) || !onTick(tpM, toMicro(inst.tick))) throw new EngineError(tickError(inst.tick)); }
+      this.engine.modifyPosition(id, slM, tpM); return { ok: true };
+    }
+    async resetAccount() { this.engine.reset(); this.seenRejected = this.engine.rejectedTotal; return { ok: true }; }
+    async alertsList(sym) { return this.alerts.filter((a) => !sym || a.symbolId === sym).map(({ last, ...a }) => a); }
+    async createAlert(q) {
+      this.market(q.symbol);
+      if (!(amount('p1', q.p1) > 0)) throw new EngineError("Parameter 'p1' must be a positive price");
+      if (q.p2 !== undefined && q.p2 !== null && !(amount('p2', q.p2) > 0)) throw new EngineError("Parameter 'p2' must be a positive price");
+      if (this.alerts.length >= MAX_ALERTS) throw new EngineError('Too many alerts (the limit is 200); delete some first');
+      const kind = ['trendline', 'ray', 'extended'].includes(q.kind) ? q.kind : 'horizontal';
+      if (kind !== 'horizontal' && q.t1 === q.t2) throw new EngineError('A sloped alert needs two different times');
+      const label = String(q.label || '').slice(0, 80);
+      const a = { id: this.nextAlertId++, symbolId: q.symbol, kind, t1: q.t1 || 0, p1: q.p1, t2: q.t2 || 0, p2: q.p2 ?? q.p1, enabled: true, label, last: 0 };
+      this.alerts.push(a);
+      const { last, ...out } = a;
+      return { ok: true, alert: out };
+    }
+    async deleteAlert(id) {
+      const i = this.alerts.findIndex((a) => a.id === id);
+      if (i < 0) throw new EngineError('Alert not found');
+      this.alerts.splice(i, 1); return { ok: true };
+    }
+    replayJson(m) {
+      const bars = this.barsFor(m, m.replay.tf, null);
+      return { ok: true, state: m.replay.state, tf: m.replay.tf, cursor: m.replay.cursor, len: bars.length, speed: m.replay.speed,
+               time: bars[m.replay.cursor] ? bars[m.replay.cursor].t : 0, chartOnly: true };
+    }
+    // Records the time of the replay's current bar after a replay request moved the cursor.
+    rememberReplayTime(m) {
+      const bars = this.barsFor(m, m.replay.tf, null);
+      if (bars.length) m.replayTime = bars[Math.min(m.replay.cursor, bars.length - 1)].t;
+    }
+    // Moves a running replay one clock tick. The history may have grown, been trimmed or
+    // been refreshed since the last tick, so the length is set again and the cursor found
+    // again from the time of the bar it was on (the first remaining bar if that one is gone).
+    advanceReplay(m) {
+      const r = m.replay;
+      if (r.state === 'off') return;
+      const bars = this.barsFor(m, r.tf, null);
+      r.len = bars.length;
+      r.seek(Math.max(0, findBarIndex(bars, m.replayTime)));
+      r.tick();
+      if (bars.length) m.replayTime = bars[Math.min(r.cursor, bars.length - 1)].t;
+    }
+    async replay(sym) { return this.replayJson(this.market(sym)); }
+    async replayAction(q) {
+      const m = this.market(q.symbol), r = m.replay;
+      switch (q.action) {
+        case 'start': {
+          const tf = TF_SECS[q.tf] ? q.tf : '1m';
+          const len = this.barsFor(m, tf, null).length;
+          r.tf = tf; r.len = len; r.start(q.index ?? Math.max(0, len - 100)); break;
+        }
+        case 'play': r.play(); break;
+        case 'pause': r.pause(); break;
+        case 'step': if (r.state === 'playing') r.pause(); r.step(); break;
+        case 'speed': r.setSpeed(q.value); break;
+        case 'seek': r.seek(q.index || 0); break;
+        case 'stop': r.len = this.barsFor(m, r.tf, null).length; r.stop(); break;
+        default: throw new EngineError('Unknown replay action');
+      }
+      this.rememberReplayTime(m);
+      return this.replayJson(m);
+    }
+    pushEvent(e) { this.events.push({ seq: this.seq++, ...e }); if (this.events.length > 200) this.events.shift(); }
+    // The next price and the volume traded since the last tick. Simulated here.
+    nextPrice(m) {
+      const id = m.inst.id, prev = m.last;
+      const step = (this.rng() - 0.5) * 2 * prev * MVOL[id] * 0.1;
+      return { price: prev + step > prev * 0.5 ? prev + step : prev, vol: VSCALE[id] * 0.02 * (0.2 + this.rng() * 1.8) };
+    }
+    // Adds a tick to the market's candles.
+    ingest(m, tSec, price, vol) {
+      ingestTick(m.minutes, 60, tSec, price, vol);
+      if (m.minutes.length > HISTORY_MINUTES + 1440) {
+        const boundary = (Math.floor(m.minutes[0].t / 86400) + 1) * 86400;
+        let cut = 0; while (cut < m.minutes.length && m.minutes[cut].t < boundary) cut++;
+        if (cut > 0 && cut < m.minutes.length) { m.dailyOld.push(...resample(m.minutes.slice(0, cut), 86400)); m.minutes = m.minutes.slice(cut); }
+      }
+    }
+    // Whether this market's prices can be trusted right now (the live backend says no while its feed is stale).
+    feedOk() { return true; }
+    tick(tMs) {
+      const tSec = Math.floor(tMs / 1000);
+      const newEvents = [];
+      for (const m of this.markets) {
+        if (!this.feedOk(m)) continue;
+        // prev is the price at the last tick: a live stream can move m.last in between
+        const id = m.inst.id, prev = m.tickPrice ?? m.last;
+        const { price, vol } = this.nextPrice(m);
+        // A price that is not a finite, positive number never reaches the candles or the account.
+        if (!(Number.isFinite(price) && price > 0)) continue;
+        this.ingest(m, tSec, price, Number.isFinite(vol) && vol > 0 ? vol : 0);
+        m.last = price; m.tickPrice = price;
+        for (const c of this.engine.mark(id, toMicro(price), tMs)) {
+          const e = { type: 'close', position: closedOut(c) };
+          this.pushEvent(e); newEvents.push(e);
+        }
+        for (const f of evaluateAlerts(this.alerts, id, prev, price, tSec)) { const e = { type: 'alert', ...f }; this.pushEvent(e); newEvents.push(e); }
+        this.advanceReplay(m);
+      }
+      // Pending orders the engine rejected at fill time.
+      const eng = this.engine;
+      if (eng.rejectedTotal > this.seenRejected) {
+        for (const o of eng.rejected.slice(-(eng.rejectedTotal - this.seenRejected))) {
+          const e = { type: 'rejected', order: orderOut(o) }; this.pushEvent(e); newEvents.push(e);
+        }
+        this.seenRejected = eng.rejectedTotal;
+      }
+      const s = this.engine.snapshot();
+      const payload = {
+        t: tMs,
+        quotes: this.markets.map((m) => ({ id: m.inst.id, last: m.last, ...this.quote(m), change24h: this.change24h(m), replay: m.replay.state })),
+        account: { balance: fromMicro(s.balance), equity: fromMicro(s.equity), marginUsed: fromMicro(s.marginUsed), freeMargin: fromMicro(s.freeMargin),
+                   unrealizedPnl: fromMicro(s.unrealizedPnl), realizedPnl: fromMicro(s.realizedPnl), fees: fromMicro(s.fees) },
+        events: newEvents,
+      };
+      if (this.feedStatus) payload.feed = this.feedStatus();
+      for (const l of this.listeners) l(payload);
+    }
+    subscribe(cb) { this.listeners.push(cb); return () => { this.listeners = this.listeners.filter((x) => x !== cb); }; }
+  }
+
+
+  // ---------- the live backend: real crypto prices from Binance's free public API ----------
+  // Binance's market-data hosts need no API key and allow requests from browsers, so each
+  // visitor's tab fetches candles and the order book and streams trades on its own. The
+  // engine, alerts, replay and paper account work exactly as in LocalBackend; only where
+  // the prices come from changes. If Binance can't be reached, connect() falls back to
+  // the simulated LocalBackend.
+  const BINANCE_REST = 'https://data-api.binance.vision';
+  const BINANCE_WS = 'wss://data-stream.binance.vision/stream?streams=';
+  const LIVE_PAIRS = { 1: 'BTCUSDT', 2: 'ETHUSDT', 3: 'SOLUSDT', 4: 'XRPUSDT' };
+  const LIVE_TICKS = { 1: 0.01, 2: 0.01, 3: 0.01, 4: 0.0001 };
+  const KLINE_LIMIT = 1000;
+  const REFRESH_MS = 60000;
+  // With no message for this long the stream counts as stale: prices stop moving the
+  // account and alerts, and the socket is reopened.
+  const STALE_MS = 15000;
+
+  // Adds a tick to candles that may not start on epoch-aligned buckets (Binance weeks start on Monday).
+  function ingestAligned(bars, step, tSec, price, vol) {
+    const n = bars.length;
+    if (!n) return;
+    const last = bars[n - 1];
+    if (tSec < last.t) return;
+    if (tSec < last.t + step) {
+      if (price > last.h) last.h = price;
+      if (price < last.l) last.l = price;
+      last.c = price; last.v += vol;
+      return;
+    }
+    const t = last.t + Math.floor((tSec - last.t) / step) * step, o = last.c;
+    bars.push({ t, o, h: Math.max(o, price), l: Math.min(o, price), c: price, v: vol });
+  }
+
+  class LiveBackend extends LocalBackend {
+    constructor(opts = {}) {
+      super({ ...opts, autoTick: false, minutes: 1440 });
+      this.source = 'binance';
+      this.fetchImpl = opts.fetch || ((...a) => fetch(...a));
+      this.WS = opts.WebSocket || (typeof WebSocket !== 'undefined' ? WebSocket : null);
+      this.cache = new Map(); this.inflight = new Map();
+      this.book = {}; this.change = {}; this.vol = {}; this.lastTrade = {}; this.bookCache = {};
+      this.lastTradeId = {}; this.lastBookId = {}; this.stale = false; this.lastMsg = 0;
+      for (const m of this.markets) {
+        const id = m.inst.id;
+        m.inst = { ...m.inst, symbol: LIVE_PAIRS[id], quote: 'USDT', tick: LIVE_TICKS[id] };
+        m.pair = LIVE_PAIRS[id];
+        this.vol[id] = 0;
+      }
+    }
+    static async create(opts = {}) {
+      const be = new LiveBackend(opts);
+      await be.start(opts.timeoutMs || 8000);
+      return be;
+    }
+    async getJson(path, timeoutMs = 8000) {
+      const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ctl ? setTimeout(() => ctl.abort(), timeoutMs) : null;
+      try {
+        const res = await this.fetchImpl(BINANCE_REST + path, ctl ? { signal: ctl.signal } : undefined);
+        if (!res.ok) throw new Error(`Binance HTTP ${res.status}`);
+        return await res.json();
+      } finally { if (timer) clearTimeout(timer); }
+    }
+    async start(timeoutMs) {
+      // One-minute candles for every symbol; if this fails the caller falls back to simulated data.
+      await Promise.all(this.markets.map((m) => this.ensure(m, '1m', true, timeoutMs)));
+      for (const m of this.markets) {
+        const bars = this.cache.get(`${m.inst.id}|1m`).bars;
+        if (!bars.length) throw new Error('Binance returned no candles');
+        m.last = bars[bars.length - 1].c; m.tickPrice = m.last;
+        this.engine.setLastPrice(m.inst.id, toMicro(m.last));
+      }
+      try {
+        const syms = encodeURIComponent(JSON.stringify(this.markets.map((m) => m.pair)));
+        const [stats, books] = await Promise.all([this.getJson(`/api/v3/ticker/24hr?symbols=${syms}`), this.getJson(`/api/v3/ticker/bookTicker?symbols=${syms}`)]);
+        for (const m of this.markets) {
+          const st = stats.find((x) => x.symbol === m.pair); if (st) this.change[m.inst.id] = +st.priceChangePercent;
+          const bk = books.find((x) => x.symbol === m.pair); if (bk) this.book[m.inst.id] = { bid: +bk.bidPrice, ask: +bk.askPrice };
+        }
+      } catch (_) { /* 24h change and best bid/ask arrive with the stream too */ }
+      this.lastMsg = Date.now();
+      this.openStream();
+      this.timer = setInterval(() => this.tick(Date.now()), 500);
+      this.watchdog = setInterval(() => this.checkFeed(Date.now()), 5000);
+    }
+    // Marks the feed stale and reopens the socket when Binance has gone quiet.
+    checkFeed(nowMs) {
+      if (this.closed || !this.WS || nowMs - this.lastMsg <= STALE_MS) return;
+      this.stale = true;
+      // A socket opened less than STALE_MS ago gets time to connect before it is replaced.
+      if (nowMs - this.openedAt <= STALE_MS) return;
+      const ws = this.ws;
+      this.ws = null;
+      if (ws) { ws.onclose = null; try { ws.close(); } catch (_) { /* closing anyway */ } }
+      clearTimeout(this.reconnect);
+      this.openStream();
+    }
+    feedOk() { return !this.stale; }
+    feedStatus() { return this.stale ? 'stale' : 'live'; }
+    // Fetches (or refreshes after a minute) Binance candles for one symbol and timeframe.
+    ensure(m, tf, force = false, timeoutMs = 8000) {
+      const key = `${m.inst.id}|${tf}`, have = this.cache.get(key);
+      if (have && !force && Date.now() - have.at < REFRESH_MS) return Promise.resolve();
+      if (this.inflight.has(key)) return have && !force ? Promise.resolve() : this.inflight.get(key);
+      const p = this.getJson(`/api/v3/klines?symbol=${m.pair}&interval=${tf}&limit=${KLINE_LIMIT}`, timeoutMs)
+        .then((rows) => {
+          const bars = rows.map((k) => ({ t: Math.floor(k[0] / 1000), o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] }));
+          this.cache.set(key, { bars, at: Date.now() });
+        })
+        .catch((e) => { if (!have) throw e; have.at = Date.now() - REFRESH_MS / 2; })
+        .finally(() => this.inflight.delete(key));
+      this.inflight.set(key, p);
+      return have && !force ? Promise.resolve() : p;
+    }
+    barsFor(m, tf, cutoff) {
+      const c = this.cache.get(`${m.inst.id}|${tf}`);
+      const bars = c ? c.bars : [];
+      return (cutoff == null ? bars : bars.filter((b) => b.t <= cutoff)).map((b) => ({ ...b }));
+    }
+    quote(m) { return this.book[m.inst.id] || { bid: m.last, ask: m.last }; }
+    change24h(m) { return this.change[m.inst.id] || 0; }
+    async candles(q) {
+      const m = this.market(q.symbol);
+      const tf = TF_SECS[q.tf] ? q.tf : '1m';
+      await this.ensure(m, tf);
+      if (m.replay.state !== 'off') await this.ensure(m, m.replay.tf);
+      return super.candles({ ...q, tf, limit: Math.min(q.limit || 500, KLINE_LIMIT) });
+    }
+    async dom(sym, levels = 12) {
+      const m = this.market(sym), want = Math.min(50, Math.max(1, levels));
+      const limit = [5, 10, 20, 50].find((x) => x >= want) || 50;
+      try {
+        const d = await this.getJson(`/api/v3/depth?symbol=${m.pair}&limit=${limit}`);
+        const side = (rows) => { let c = 0; return rows.slice(0, want).map(([p, s]) => { c += +s; return { p: +p, s: +s, c }; }); };
+        const bids = side(d.bids), asks = side(d.asks);
+        const cb = bids.length ? bids[bids.length - 1].c : 0, ca = asks.length ? asks[asks.length - 1].c : 0;
+        this.bookCache[sym] = { bids, asks, spread: bids.length && asks.length ? asks[0].p - bids[0].p : 0, imbalance: cb + ca > 0 ? (cb - ca) / (cb + ca) : 0 };
+      } catch (_) { /* keep showing the last book we had */ }
+      return this.bookCache[sym] || super.dom(sym, levels);
+    }
+    async replayAction(q) {
+      const m = this.market(q.symbol);
+      if (q.action === 'start') await this.ensure(m, TF_SECS[q.tf] ? q.tf : '1m');
+      return super.replayAction(q);
+    }
+    openStream() {
+      if (!this.WS || this.closed) return;
+      const streams = this.markets.map((m) => { const s = m.pair.toLowerCase(); return `${s}@aggTrade/${s}@bookTicker/${s}@miniTicker`; }).join('/');
+      const ws = new this.WS(BINANCE_WS + streams);
+      this.ws = ws;
+      this.openedAt = Date.now();
+      const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : NaN; };
+      ws.onmessage = (ev) => {
+        if (this.ws !== ws) return;
+        let msg; try { msg = JSON.parse(ev.data); } catch (_) { return; }
+        const d = msg && msg.data; if (!d || !d.s) return;
+        const m = this.markets.find((x) => x.pair === d.s); if (!m) return;
+        this.lastMsg = Date.now();
+        if (this.stale) {
+          // Back after a gap: refetch candles on the next request so the missing bars fill in.
+          this.stale = false;
+          for (const c of this.cache.values()) c.at = 0;
+        }
+        const id = m.inst.id;
+        if (d.e === 'aggTrade') {
+          // Trades arrive in id order; a repeated or older one (after a reconnect) is skipped.
+          const tid = d.a === undefined ? NaN : num(d.a);
+          if (Number.isFinite(tid)) { if (this.lastTradeId[id] !== undefined && tid <= this.lastTradeId[id]) return; this.lastTradeId[id] = tid; }
+          const p = num(d.p), q = num(d.q);
+          if (!(p > 0)) return;
+          m.last = p; if (q > 0) this.vol[id] += q; this.lastTrade[id] = Date.now();
+        } else if (d.e === '24hrMiniTicker') {
+          const o = num(d.o), c = num(d.c);
+          if (o > 0 && c > 0) this.change[id] = ((c - o) / o) * 100;
+          if (!this.lastTrade[id] && c > 0) m.last = c;
+        } else if (d.b !== undefined && d.a !== undefined) {
+          const u = d.u === undefined ? NaN : num(d.u);
+          if (Number.isFinite(u)) { if (this.lastBookId[id] !== undefined && u <= this.lastBookId[id]) return; this.lastBookId[id] = u; }
+          const b = num(d.b), a = num(d.a);
+          if (b > 0 && a > 0) this.book[id] = { bid: b, ask: a };
+        }
+      };
+      ws.onclose = () => { if (!this.closed && this.ws === ws) this.reconnect = setTimeout(() => this.openStream(), 3000); };
+      ws.onerror = () => { try { ws.close(); } catch (_) { /* closing anyway */ } };
+    }
+    nextPrice(m) {
+      const id = m.inst.id, vol = this.vol[id];
+      this.vol[id] = 0;
+      return { price: m.last, vol };
+    }
+    ingest(m, tSec, price, vol) {
+      for (const tf of Object.keys(TF_SECS)) {
+        const c = this.cache.get(`${m.inst.id}|${tf}`);
+        if (c) ingestAligned(c.bars, TF_SECS[tf], tSec, price, vol);
+      }
+    }
+    close() {
+      this.closed = true;
+      clearInterval(this.timer); clearInterval(this.watchdog); clearTimeout(this.reconnect);
+      if (this.ws) try { this.ws.close(); } catch (_) { /* already closed */ }
+    }
+  }
+
+  // ---------- the remote backend: talks to the native OpenTick server ----------
+  // A server started with OPENTICK_TOKEN needs its token: open the page with ?token=...
+  const pageToken = () => { try { return new URLSearchParams(location.search).get('token') || ''; } catch (_) { return ''; } };
+  class RemoteBackend {
+    constructor(base = '', token = pageToken()) { this.kind = 'server'; this.base = base; this.token = token; }
+    async get(path, params) { return this.call('GET', path, params); }
+    async post(path, params) { return this.call('POST', path, params); }
+    async call(method, path, params = {}) {
+      const qs = new URLSearchParams();
+      for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null && v !== '') qs.set(k, String(v));
+      // X-OpenTick marks the request as coming from the OpenTick page: the server refuses
+      // POSTs without it, which a cross-site page cannot send without the server's consent.
+      const headers = { 'X-OpenTick': '1' };
+      if (this.token) headers['X-OpenTick-Token'] = this.token;
+      const res = await fetch(`${this.base}${path}${qs.toString() ? '?' + qs : ''}`, { method, headers });
+      const body = await res.json();
+      if (!res.ok || body.ok === false) throw new EngineError(body.error || `HTTP ${res.status}`);
+      return body;
+    }
+    instruments() { return this.get('/api/instruments'); }
+    candles(q) { return this.get('/api/candles', q); }
+    dom(symbol, levels = 12) { return this.get('/api/dom', { symbol, levels }); }
+    account() { return this.get('/api/account'); }
+    placeOrder(q) { return this.post('/api/orders', q); }
+    cancelOrder(id) { return this.post('/api/orders/cancel', { id }); }
+    closePosition(id, qty) { return this.post('/api/positions/close', qty > 0 ? { id, qty } : { id }); }
+    modifyPosition(id, sl, tp) { return this.post('/api/positions/modify', { id, sl, tp }); }
+    resetAccount() { return this.post('/api/account/reset'); }
+    alertsList(symbol) { return this.get('/api/alerts', { symbol }); }
+    createAlert(q) { return this.post('/api/alerts', q); }
+    deleteAlert(id) { return this.post('/api/alerts/delete', { id }); }
+    replay(symbol) { return this.get('/api/replay', { symbol }); }
+    replayAction(q) { return this.post('/api/replay', q); }
+    subscribe(cb) {
+      const es = new EventSource(`${this.base}/api/stream${this.token ? '?token=' + encodeURIComponent(this.token) : ''}`);
+      es.onmessage = (ev) => { try { cb(JSON.parse(ev.data)); } catch (_) { /* ignore a malformed frame */ } };
+      return () => es.close();
+    }
+  }
+
+  async function connect() {
+    const onPages = typeof location !== 'undefined' && (location.protocol === 'file:' || /github\.io$/.test(location.hostname));
+    if (!onPages) {
+      try {
+        const ctl = new AbortController();
+        const timer = setTimeout(() => ctl.abort(), 1500);
+        const res = await fetch('/api/health', { signal: ctl.signal });
+        clearTimeout(timer);
+        if (res.ok) {
+          const j = await res.json();
+          if (j.name === 'opentick') { const be = new RemoteBackend(''); be.server = j.server || 'native'; return be; }
+        }
+      } catch (_) { /* no server: fall through to the in-browser engine */ }
+    }
+    // 站点默认使用本地模拟行情，打开即用、不依赖境外行情接口；
+    // 仅在显式追加 ?data=live 时尝试连接 Binance 公开行情，失败自动回退模拟数据。
+    const wantLive = typeof location !== 'undefined' && /[?&]data=live\b/.test(location.search);
+    if (wantLive) {
+      try { return await LiveBackend.create({ timeoutMs: 5000 }); } catch (_) { /* 公开行情不可达：回退模拟数据 */ }
+    }
+    return new LocalBackend();
+  }
+
+  const OT = {
+    SCALE, TF_SECS, INSTRUMENTS, resample, findBarIndex, ingestTick, sma, ema, rsi, macd, bollinger, atr, stochastic, vwap,
+    notional, pnlMicro, feeMicro, toMicro, fromMicro, PaperEngine, EngineError, syntheticBook, linePriceAt, evaluateAlerts,
+    Replay, minuteHistory, dailyHistory, LocalBackend, LiveBackend, ingestAligned, RemoteBackend, connect,
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = OT;
+  else root.OT = OT;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+(async function () {
+'use strict';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('opentick.' + k); return v ? JSON.parse(v) : d; } catch (_) { return d; } },
+  set(k, v) { try { localStorage.setItem('opentick.' + k, JSON.stringify(v)); } catch (_) { /* storage may be off */ } },
+};
+const TFS = ['1m', '5m', '15m', '30m', '1h', '4h', '1d', '1w'];
+const IND_DEFAULT = {
+  sma: { on: true, p: 20, color: '#f0b90b', name: 'SMA' }, ema: { on: false, p: 50, color: '#3b82f6', name: 'EMA' },
+  bb: { on: false, p: 20, k: 2, color: '#60a5fa', name: '布林带' }, vwap: { on: false, color: '#c084fc', name: 'VWAP' },
+  vol: { on: true, name: '成交量' }, rsi: { on: true, p: 14, color: '#a78bfa', name: 'RSI' }, macd: { on: false, color: '#38bdf8', name: 'MACD (12, 26, 9)' },
+  stoch: { on: false, p: 14, d: 3, color: '#f472b6', name: '随机指标' }, atr: { on: false, p: 14, color: '#fb923c', name: 'ATR' },
+};
+const S = {
+  be: null, instruments: [], quotes: {}, symbol: store.get('symbol', 1), tf: store.get('tf', '15m'), data: null,
+  ind: Object.assign({}, IND_DEFAULT, store.get('ind', {})), account: null, alerts: [], replay: { state: 'off' },
+  view: { barW: 8, offset: 0 }, tool: 'cursor', magnet: store.get('magnet', false), drawings: store.get('drawings', {}),
+  selected: null, draft: null, hover: null, side: 'LONG', kind: 'MARKET', pickReplay: false, measure: null,
+};
+for (const k of Object.keys(IND_DEFAULT)) S.ind[k] = Object.assign({}, IND_DEFAULT[k], S.ind[k] || {});
+
+// ---------- formatting ----------
+const inst = () => S.instruments.find((i) => i.id === S.symbol) || { symbol: '—', tick: 0.01 };
+const decimals = (tick) => Math.max(2, Math.min(6, Math.round(-Math.log10(tick || 0.01))));
+const fp = (v, d = decimals(inst().tick)) => (v == null || !isFinite(v) ? '—' : Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }));
+const fm = (v) => (v == null || !isFinite(v) ? '—' : (v < 0 ? '-$' : '$') + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+const fq = (v) => (v == null ? '—' : Number(v).toLocaleString('en-US', { maximumFractionDigits: 6 }));
+// Prices go to the engine on the instrument's tick grid, which the engine requires.
+const snap = (v, tick) => (v > 0 && tick > 0 ? +(Math.round(v / tick) * tick).toFixed(8) : v);
+const kindLabel = (o) => ({ MARKET: '市价', LIMIT: '限价', STOP: '止损', STOP_LIMIT: '止损限价' }[o.kind] || o.kind) + (o.triggered ? '（已触发）' : '');
+const sgn = (v) => (v > 0 ? 'up' : v < 0 ? 'down' : '');
+const tFmt = (t, tf) => {
+  const d = new Date(t * 1000), p = (n) => String(n).padStart(2, '0');
+  const date = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  return tf === '1d' || tf === '1w' ? date : `${date} ${p(d.getHours())}:${p(d.getMinutes())}`;
+};
+function toast(title, body, cls = '') {
+  const el = document.createElement('div');
+  el.className = 'toast ' + cls;
+  el.innerHTML = `<b>${esc(title)}</b>${body ? `<span class="muted">${esc(body)}</span>` : ''}`;
+  $('toasts').appendChild(el);
+  setTimeout(() => el.remove(), 4500);
+}
+
+// ---------- backend ----------
+S.be = await OT.connect();
+const live = S.be.source === 'binance';
+$('mode').textContent = S.be.kind === 'server' ? (S.be.server === 'dev' ? '实时 · 本地服务' : '实时 · 本地服务') : live ? '实时 · 公开行情' : '模拟 · 本地数据';
+$('mode').classList.toggle('live', S.be.kind === 'server' || live);
+$('mode').title = S.be.kind === 'server' ? '已连接 OpenTick 服务'
+  : live ? '使用公开市场行情，仅支持模拟交易'
+  : '当前使用本地模拟行情，仅用于图表与模拟交易学习';
+S.instruments = await S.be.instruments();
+if (!S.instruments.some((i) => i.id === S.symbol)) S.symbol = S.instruments[0].id;
+for (const i of S.instruments) S.quotes[i.id] = { last: i.last, bid: i.bid, ask: i.ask, change24h: i.change24h };
+
+// ---------- header ----------
+$('tfs').innerHTML = TFS.map((t) => `<button data-tf="${t}">${t}</button>`).join('');
+$('tfs').onclick = (e) => { const t = e.target.dataset.tf; if (t) { S.tf = t; store.set('tf', t); S.view.offset = 0; syncHeader(); loadCandles(); } };
+function syncHeader() {
+  for (const b of $('tfs').children) b.classList.toggle('on', b.dataset.tf === S.tf);
+  $('symName').textContent = inst().symbol; $('tkSym').textContent = inst().symbol;
+}
+function renderSymMenu() {
+  $('symMenu').innerHTML = S.instruments.map((i) => { const q = S.quotes[i.id] || {};
+    return `<div class="row" data-id="${i.id}"><b>${esc(i.symbol)}</b><span class="mono">${fp(q.last, decimals(i.tick))}</span><span class="mono ${sgn(q.change24h)}">${(q.change24h || 0).toFixed(2)}%</span></div>`; }).join('');
+}
+$('symBtn').onclick = (e) => { e.stopPropagation(); renderSymMenu(); $('symMenu').classList.toggle('open'); $('indMenu').classList.remove('open'); };
+$('symMenu').onclick = (e) => { const r = e.target.closest('.row'); if (r) selectSymbol(+r.dataset.id); };
+$('indBtn').onclick = (e) => { e.stopPropagation(); renderIndMenu(); $('indMenu').classList.toggle('open'); $('symMenu').classList.remove('open'); };
+$('indMenu').onclick = (e) => e.stopPropagation();
+document.addEventListener('click', () => { $('symMenu').classList.remove('open'); $('indMenu').classList.remove('open'); });
+function renderIndMenu() {
+  const num = (k, f, v, min, max, step = 1) => `<input type="number" data-k="${k}" data-f="${f}" value="${v}" min="${min}" max="${max}" step="${step}">`;
+  $('indMenu').innerHTML = Object.entries(S.ind).map(([k, o]) => `<label><input type="checkbox" data-k="${k}" ${o.on ? 'checked' : ''}>${o.color ? `<span class="swatch" style="background:${o.color}"></span>` : ''}${esc(o.name)}
+    ${o.p != null ? num(k, 'p', o.p, 1, 500) : ''}${k === 'bb' ? num(k, 'k', o.k, 0.5, 5, 0.5) : ''}${k === 'stoch' ? num(k, 'd', o.d, 1, 50) : ''}</label>`).join('');
+  $('indMenu').querySelectorAll('input').forEach((el) => el.onchange = () => {
+    const o = S.ind[el.dataset.k];
+    if (el.type === 'checkbox') o.on = el.checked; else { const v = parseFloat(el.value); if (isFinite(v) && v > 0) o[el.dataset.f] = v; }
+    store.set('ind', S.ind); loadCandles();
+  });
+}
+function selectSymbol(id) {
+  S.symbol = id; store.set('symbol', id); S.view.offset = 0; S.selected = null; S.data = null;
+  $('symMenu').classList.remove('open'); syncHeader(); renderQuotes(); loadCandles(); loadDom(); loadReplay(); loadAlerts(); renderWatch(); renderTicket();
+}
+function renderQuotes() {
+  const q = S.quotes[S.symbol] || {}, d = decimals(inst().tick);
+  $('symLast').textContent = fp(q.last, d);
+  $('symChg').textContent = `${q.change24h >= 0 ? '+' : ''}${(q.change24h || 0).toFixed(2)}%`;
+  $('symChg').className = 'pill ' + (q.change24h >= 0 ? 'bid' : 'ask');
+  $('hdrBid').textContent = '买价 ' + fp(q.bid, d); $('hdrAsk').textContent = '卖价 ' + fp(q.ask, d);
+  $('tkAsk').textContent = fp(q.ask, d); $('tkBid').textContent = fp(q.bid, d);
+}
+
+// ---------- drawing rail ----------
+const ICONS = {
+  cursor: '<path d="M5 3l12 7-5 1.5L9.5 17z"/>', trend: '<path d="M4 17L16 5"/><circle cx="4" cy="17" r="1.6"/><circle cx="16" cy="5" r="1.6"/>',
+  ray: '<path d="M4 16L18 6"/><circle cx="4" cy="16" r="1.6"/>', ext: '<path d="M2 17L18 5"/><circle cx="7" cy="13" r="1.4"/><circle cx="13" cy="9" r="1.4"/>',
+  hline: '<path d="M2 10h16"/><circle cx="10" cy="10" r="1.6"/>', vline: '<path d="M10 2v16"/><circle cx="10" cy="10" r="1.6"/>',
+  rect: '<rect x="4" y="5" width="12" height="10" rx="1"/>', fib: '<path d="M3 4h14M3 8h14M3 12h14M3 16h14"/>',
+  long: '<path d="M3 11h14"/><path d="M3 4h14v7H3z" fill="#16c78433"/><path d="M3 11h14v5H3z" fill="#ea394333"/>',
+  short: '<path d="M3 9h14"/><path d="M3 4h14v5H3z" fill="#ea394333"/><path d="M3 9h14v7H3z" fill="#16c78433"/>',
+  measure: '<path d="M4 16L16 4M4 16h5M4 16v-5M16 4h-5M16 4v5"/>', text: '<path d="M5 5h10M10 5v11M7.5 16h5"/>',
+  magnet: '<path d="M5 3v7a5 5 0 0010 0V3h-3v7a2 2 0 01-4 0V3z"/>', trash: '<path d="M4 6h12M8 6V4h4v2M6 6l1 11h6l1-11"/>',
+};
+const TOOLS = [['cursor', '十字光标'], ['trend', '趋势线'], ['ray', '射线'], ['ext', '延长线'], ['hline', '水平线'], ['vline', '垂直线'],
+  ['rect', '矩形'], ['fib', '斐波那契回撤'], ['long', '做多仓位'], ['short', '做空仓位'], ['measure', '测量'], ['text', '文字标注']];
+$('rail').innerHTML = TOOLS.map(([k, t]) => `<button data-t="${k}" title="${t}"><svg viewBox="0 0 20 20">${ICONS[k]}</svg></button>`).join('')
+  + `<hr><button id="magBtn" title="磁吸：贴近开高低收价格"><svg viewBox="0 0 20 20">${ICONS.magnet}</svg></button>`
+  + `<button id="clearBtn" title="清除当前品种的全部画线"><svg viewBox="0 0 20 20">${ICONS.trash}</svg></button>`;
+function setTool(t) { S.tool = t; S.draft = null; for (const b of $('rail').querySelectorAll('[data-t]')) b.classList.toggle('on', b.dataset.t === t); }
+$('rail').onclick = (e) => { const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.t) { setTool(b.dataset.t); S.selected = null; renderFloat(); }
+  else if (b.id === 'magBtn') { S.magnet = !S.magnet; store.set('magnet', S.magnet); b.classList.toggle('on', S.magnet); }
+  else if (b.id === 'clearBtn') { for (const d of drawings()) if (d.alertId) S.be.deleteAlert(d.alertId).catch(() => {}); S.drawings[S.symbol] = []; saveDrawings(); S.selected = null; renderFloat(); loadAlerts(); draw(); } };
+setTool('cursor'); $('magBtn').classList.toggle('on', S.magnet);
+const drawings = () => (S.drawings[S.symbol] = S.drawings[S.symbol] || []);
+const saveDrawings = () => store.set('drawings', S.drawings);
+
+// ---------- data loading ----------
+let candleSeq = 0;
+async function loadCandles() {
+  const my = ++candleSeq, I = S.ind;
+  try {
+    const d = await S.be.candles({ symbol: S.symbol, tf: S.tf, limit: 1500, sma: I.sma.p, ema: I.ema.p, bb: I.bb.p, bbk: I.bb.k, rsi: I.rsi.p, atr: I.atr.p, stochk: I.stoch.p, stochd: I.stoch.d });
+    if (my !== candleSeq) return;
+    S.data = d;
+    S.maps = {};
+    for (const k of ['sma', 'ema', 'bbUpper', 'bbMiddle', 'bbLower', 'vwap', 'rsi', 'macd', 'macdSignal', 'macdHist', 'atr', 'stochK', 'stochD']) S.maps[k] = new Map((d[k] || []).map((p) => [p.t, p.v]));
+    draw();
+  } catch (e) { toast('K 线加载失败', e.message, 'err'); }
+}
+async function loadDom() { try { S.dom = await S.be.dom(S.symbol, 14); renderDom(); } catch (_) { /* next poll retries */ } }
+async function loadAccount() { try { S.account = await S.be.account(); renderAccount(); draw(); } catch (_) { /* next poll retries */ } }
+async function loadAlerts() { try { S.alerts = await S.be.alertsList(0); renderAlerts(); } catch (_) { /* next poll retries */ } }
+async function loadReplay() { try { S.replay = await S.be.replay(S.symbol); renderReplay(); } catch (_) { /* next poll retries */ } }
+
+// ---------- chart geometry ----------
+const cv = $('chart'), ctx = cv.getContext('2d');
+const AXIS_W = 74, TIME_H = 24, SUB_H = 96;
+let W = 0, H = 0, DPR = 1;
+function resize() {
+  const r = $('chartWrap').getBoundingClientRect();
+  DPR = window.devicePixelRatio || 1; W = Math.max(1, r.width); H = Math.max(1, r.height);
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); draw();
+}
+new ResizeObserver(resize).observe($('chartWrap'));
+const bars = () => (S.data ? S.data.candles : []);
+const tfSec = () => OT.TF_SECS[S.tf];
+function panes() {
+  const subs = ['rsi', 'macd', 'stoch', 'atr'].filter((k) => S.ind[k].on);
+  const avail = H - TIME_H, subH = Math.min(SUB_H, Math.floor(avail * 0.18));
+  const mainH = Math.max(120, avail - subs.length * subH);
+  const out = [{ key: 'main', y: 0, h: mainH }];
+  subs.forEach((k, i) => out.push({ key: k, y: mainH + i * subH, h: subH }));
+  return out;
+}
+const plotW = () => W - AXIS_W;
+const RIGHT_PAD = 4;
+const xOf = (i) => plotW() - (bars().length - 1 - i - S.view.offset + RIGHT_PAD) * S.view.barW - S.view.barW / 2;
+const idxOf = (x) => bars().length - 1 - S.view.offset + RIGHT_PAD - (plotW() - x - S.view.barW / 2) / S.view.barW;
+function timeOfIdx(fi) {
+  const b = bars(); if (!b.length) return 0;
+  const i = Math.round(fi);
+  if (i < 0) return b[0].t + i * tfSec();
+  if (i >= b.length) return b[b.length - 1].t + (i - b.length + 1) * tfSec();
+  return b[i].t;
+}
+function idxOfTime(t) {
+  const b = bars(); if (!b.length) return 0;
+  if (t > b[b.length - 1].t) return b.length - 1 + (t - b[b.length - 1].t) / tfSec();
+  if (t < b[0].t) return (t - b[0].t) / tfSec();
+  const i = OT.findBarIndex(b, t);
+  return i + (t - b[i].t) / tfSec();
+}
+let yScale = { hi: 1, lo: 0, top: 0, h: 1 };
+const yOf = (p) => yScale.top + 8 + ((yScale.hi - p) / (yScale.hi - yScale.lo)) * (yScale.h - 16);
+const pOfY = (y) => yScale.hi - ((y - yScale.top - 8) / (yScale.h - 16)) * (yScale.hi - yScale.lo);
+function visibleRange() {
+  const b = bars();
+  const lo = Math.max(0, Math.floor(idxOf(0)) - 1), hi = Math.min(b.length - 1, Math.ceil(idxOf(plotW())) + 1);
+  return [lo, hi];
+}
+
+// ---------- drawing ----------
+let raf = 0;
+function draw() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; paint(); }); }
+function line(x1, y1, x2, y2, color, w = 1, dash = null) {
+  ctx.strokeStyle = color; ctx.lineWidth = w; ctx.setLineDash(dash || []); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.setLineDash([]);
+}
+function axisTag(y, text, bg, fg = '#fff') {
+  ctx.font = '600 11px ' + getComputedStyle(document.body).getPropertyValue('--mono');
+  ctx.fillStyle = bg; ctx.fillRect(plotW() + 1, y - 9, AXIS_W - 2, 18);
+  ctx.fillStyle = fg; ctx.textBaseline = 'middle'; ctx.fillText(text, plotW() + 6, y);
+}
+function paint() {
+  const b = bars();
+  ctx.fillStyle = '#0c0e13'; ctx.fillRect(0, 0, W, H);
+  if (!b.length) { ctx.fillStyle = '#4b5366'; ctx.font = '13px system-ui'; ctx.fillText('Loading…', 20, 30); return; }
+  const mono = getComputedStyle(document.body).getPropertyValue('--mono');
+  const [lo, hi] = visibleRange();
+  const P = panes(), main = P[0];
+  // price range
+  let ph = -Infinity, pl = Infinity;
+  for (let i = lo; i <= hi; i++) { if (b[i].h > ph) ph = b[i].h; if (b[i].l < pl) pl = b[i].l; }
+  if (S.ind.bb.on) for (let i = lo; i <= hi; i++) { const u = S.maps.bbUpper.get(b[i].t), l = S.maps.bbLower.get(b[i].t); if (u > ph) ph = u; if (l < pl) pl = l; }
+  if (!isFinite(ph)) { ph = 1; pl = 0; }
+  const pad = (ph - pl) * 0.06 || ph * 0.01 || 1;
+  yScale = { hi: ph + pad, lo: pl - pad, top: main.y, h: main.h };
+  // watermark
+  ctx.fillStyle = '#ffffff07'; ctx.font = `700 ${Math.min(72, W / 9)}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(inst().symbol, plotW() / 2, main.y + main.h / 2); ctx.textAlign = 'left';
+  // grid + price axis
+  const d = decimals(inst().tick);
+  const step = niceStep((yScale.hi - yScale.lo) / Math.max(2, Math.floor(main.h / 60)));
+  ctx.font = '11px ' + mono; ctx.textBaseline = 'middle';
+  for (let p = Math.ceil(yScale.lo / step) * step; p <= yScale.hi; p += step) {
+    const y = Math.round(yOf(p)) + 0.5; line(0, y, plotW(), y, '#161a22');
+    ctx.fillStyle = '#7d8698'; ctx.fillText(fp(p, d), plotW() + 6, y);
+  }
+  // time axis + vertical grid
+  const tStepBars = Math.max(1, Math.ceil(90 / S.view.barW));
+  ctx.textAlign = 'center';
+  for (let i = lo - (lo % tStepBars); i <= hi; i += tStepBars) {
+    if (i < 0) continue; const x = Math.round(xOf(i)) + 0.5;
+    line(x, 0, x, H - TIME_H, '#13161d');
+    ctx.fillStyle = '#7d8698'; ctx.fillText(tFmt(b[i].t, S.tf).slice(S.tf === '1d' || S.tf === '1w' ? 0 : 5), x, H - TIME_H / 2);
+  }
+  ctx.textAlign = 'left';
+  line(plotW() + 0.5, 0, plotW() + 0.5, H, '#222836'); line(0, H - TIME_H + 0.5, W, H - TIME_H + 0.5, '#222836');
+  // volume
+  ctx.save(); ctx.beginPath(); ctx.rect(0, main.y, plotW(), main.h); ctx.clip();
+  const bw = Math.max(1, S.view.barW * 0.7);
+  if (S.ind.vol.on) {
+    let vmax = 0; for (let i = lo; i <= hi; i++) vmax = Math.max(vmax, b[i].v);
+    const vh = main.h * 0.18;
+    for (let i = lo; i <= hi; i++) { const x = xOf(i), h = vmax ? (b[i].v / vmax) * vh : 0;
+      ctx.fillStyle = b[i].c >= b[i].o ? '#16c78433' : '#ea394333'; ctx.fillRect(x - bw / 2, main.y + main.h - h, bw, h); }
+  }
+  // candles
+  for (let i = lo; i <= hi; i++) {
+    const c = b[i], x = Math.round(xOf(i)), up = c.c >= c.o, col = up ? '#16c784' : '#ea3943';
+    ctx.fillStyle = col; ctx.fillRect(x, yOf(c.h), 1, Math.max(1, yOf(c.l) - yOf(c.h)));
+    const top = yOf(Math.max(c.o, c.c)), bot = yOf(Math.min(c.o, c.c));
+    ctx.fillRect(Math.round(x - bw / 2) + (bw < 2 ? 0 : 0), top, Math.max(1, Math.round(bw)), Math.max(1, bot - top));
+  }
+  // overlays
+  const series = (key, color, w = 1.4, dash = null) => {
+    const m = S.maps[key]; if (!m) return; ctx.strokeStyle = color; ctx.lineWidth = w; ctx.setLineDash(dash || []); ctx.beginPath(); let started = false;
+    for (let i = lo; i <= hi; i++) { const v = m.get(b[i].t); if (v == null) { started = false; continue; } const x = xOf(i), y = yOf(v); if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y); }
+    ctx.stroke(); ctx.setLineDash([]);
+  };
+  if (S.ind.bb.on) {
+    ctx.fillStyle = '#3b82f60f'; ctx.beginPath(); let st = false;
+    for (let i = lo; i <= hi; i++) { const v = S.maps.bbUpper.get(b[i].t); if (v == null) continue; const x = xOf(i); st ? ctx.lineTo(x, yOf(v)) : (ctx.moveTo(x, yOf(v)), st = true); }
+    for (let i = hi; i >= lo; i--) { const v = S.maps.bbLower.get(b[i].t); if (v == null) continue; ctx.lineTo(xOf(i), yOf(v)); }
+    ctx.fill();
+    series('bbUpper', S.ind.bb.color, 1); series('bbLower', S.ind.bb.color, 1); series('bbMiddle', S.ind.bb.color, 1, [4, 3]);
+  }
+  if (S.ind.sma.on) series('sma', S.ind.sma.color);
+  if (S.ind.ema.on) series('ema', S.ind.ema.color);
+  if (S.ind.vwap.on) series('vwap', S.ind.vwap.color);
+  paintTradeLines(d);
+  paintDrawings();
+  ctx.restore();
+  // last price, bid and ask tags
+  const q = S.quotes[S.symbol] || {}, lastC = b[b.length - 1];
+  const live = S.replay.state === 'off';
+  const lastP = live && q.last ? q.last : lastC.c, ly = yOf(lastP);
+  if (ly > main.y && ly < main.y + main.h) {
+    const col = lastC.c >= lastC.o ? '#16c784' : '#ea3943';
+    line(0, Math.round(ly) + 0.5, plotW(), Math.round(ly) + 0.5, col, 1, [2, 3]);
+    if (live && q.bid) { const by = yOf(q.bid), ay = yOf(q.ask); if (Math.abs(ay - ly) > 18) axisTag(ay, fp(q.ask, d), '#ea3943cc'); if (Math.abs(by - ly) > 18) axisTag(by, fp(q.bid, d), '#16c784cc', '#04140d'); }
+    axisTag(ly, fp(lastP, d), col, lastC.c >= lastC.o ? '#04140d' : '#fff');
+  }
+  // sub panes
+  for (const p of P.slice(1)) paintSub(p, lo, hi, mono);
+  // crosshair
+  const hv = S.hover;
+  if (hv && hv.x < plotW() && hv.y < H - TIME_H) {
+    line(Math.round(hv.x) + 0.5, 0, Math.round(hv.x) + 0.5, H - TIME_H, '#7d869888', 1, [4, 4]);
+    line(0, Math.round(hv.y) + 0.5, plotW(), Math.round(hv.y) + 0.5, '#7d869888', 1, [4, 4]);
+    if (hv.y < main.y + main.h) axisTag(hv.y, fp(pOfY(hv.y), d), '#2a3040');
+    const fi = Math.round(idxOf(hv.x)), tt = tFmt(timeOfIdx(fi), S.tf);
+    ctx.font = '11px ' + mono; const tw = ctx.measureText(tt).width + 12;
+    ctx.fillStyle = '#2a3040'; ctx.fillRect(hv.x - tw / 2, H - TIME_H + 2, tw, TIME_H - 4); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(tt, hv.x, H - TIME_H / 2); ctx.textAlign = 'left';
+  }
+  if (S.pickReplay && hv) { line(Math.round(hv.x) + 0.5, 0, Math.round(hv.x) + 0.5, H - TIME_H, '#3b82f6', 2); }
+  paintLegend(b, d, mono);
+}
+function niceStep(raw) { const p = Math.pow(10, Math.floor(Math.log10(raw))), n = raw / p; return (n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10) * p; }
+function paintLegend(b, d, mono) {
+  const hv = S.hover; let i = b.length - 1;
+  if (hv && hv.x < plotW()) i = Math.max(0, Math.min(b.length - 1, Math.round(idxOf(hv.x))));
+  const c = b[i], prev = b[i - 1] || c, ch = c.c - prev.c, chp = prev.c ? (ch / prev.c) * 100 : 0, col = ch >= 0 ? '#16c784' : '#ea3943';
+  ctx.font = '600 12px system-ui'; ctx.textBaseline = 'top'; let x = 10; const y = 8;
+  const put = (t, color, font) => { if (font) ctx.font = font; ctx.fillStyle = color; ctx.fillText(t, x, y); x += ctx.measureText(t).width + 8; };
+  put(`${inst().symbol} · ${S.tf} · OpenTick`, '#d7dce5');
+  ctx.font = '11.5px ' + mono;
+  for (const [k, v] of [['O', c.o], ['H', c.h], ['L', c.l], ['C', c.c]]) { put(k, '#7d8698'); x -= 5; put(fp(v, d), col); }
+  put(`${ch >= 0 ? '+' : ''}${fp(ch, d)} (${chp >= 0 ? '+' : ''}${chp.toFixed(2)}%)`, col);
+  if (S.ind.vol.on) { put('Vol', '#7d8698'); x -= 5; put(fq(+c.v.toFixed(2)), '#d7dce5'); }
+  let ly = y + 18;
+  const legend = (label, color, val) => { ctx.fillStyle = color; ctx.font = '11px ' + mono; ctx.fillText(`${label}  ${val == null ? '—' : fp(val, d)}`, 10, ly); ly += 15; };
+  if (S.ind.sma.on) legend(`SMA ${S.ind.sma.p}`, S.ind.sma.color, S.maps.sma.get(c.t));
+  if (S.ind.ema.on) legend(`EMA ${S.ind.ema.p}`, S.ind.ema.color, S.maps.ema.get(c.t));
+  if (S.ind.bb.on) legend(`BB ${S.ind.bb.p} ${S.ind.bb.k}`, S.ind.bb.color, S.maps.bbMiddle.get(c.t));
+  if (S.ind.vwap.on) legend('VWAP', S.ind.vwap.color, S.maps.vwap.get(c.t));
+  if (S.replay.state !== 'off') { ctx.fillStyle = '#3b82f6'; ctx.font = '600 11px system-ui'; ctx.fillText(`REPLAY · ${S.replay.state.toUpperCase()}`, 10, ly); }
+  ctx.textBaseline = 'middle';
+}
+function paintSub(p, lo, hi, mono) {
+  const b = bars();
+  line(0, p.y + 0.5, W, p.y + 0.5, '#222836');
+  const keys = { rsi: ['rsi'], macd: ['macd', 'macdSignal', 'macdHist'], stoch: ['stochK', 'stochD'], atr: ['atr'] }[p.key];
+  let mx = -Infinity, mn = Infinity;
+  if (p.key === 'rsi' || p.key === 'stoch') { mx = 100; mn = 0; }
+  else for (const k of keys) for (let i = lo; i <= hi; i++) { const v = S.maps[k].get(b[i].t); if (v != null) { if (v > mx) mx = v; if (v < mn) mn = v; } }
+  if (!isFinite(mx)) { mx = 1; mn = 0; }
+  if (p.key === 'macd') { const a = Math.max(Math.abs(mx), Math.abs(mn)) || 1; mx = a; mn = -a; }
+  if (mx === mn) { mx += 1; mn -= 1; }
+  const yv = (v) => p.y + 6 + ((mx - v) / (mx - mn)) * (p.h - 12);
+  ctx.save(); ctx.beginPath(); ctx.rect(0, p.y, plotW(), p.h); ctx.clip();
+  const guide = (v) => line(0, Math.round(yv(v)) + 0.5, plotW(), Math.round(yv(v)) + 0.5, '#2a3040', 1, [3, 3]);
+  if (p.key === 'rsi') { ctx.fillStyle = '#a78bfa0d'; ctx.fillRect(0, yv(70), plotW(), yv(30) - yv(70)); guide(70); guide(30); }
+  if (p.key === 'stoch') { guide(80); guide(20); }
+  if (p.key === 'macd') {
+    guide(0); const bw = Math.max(1, S.view.barW * 0.6);
+    for (let i = lo; i <= hi; i++) { const v = S.maps.macdHist.get(b[i].t); if (v == null) continue; ctx.fillStyle = v >= 0 ? '#16c78488' : '#ea394388'; const y0 = yv(0), y1 = yv(v); ctx.fillRect(xOf(i) - bw / 2, Math.min(y0, y1), bw, Math.abs(y1 - y0)); }
+  }
+  const colors = { rsi: S.ind.rsi.color, macd: '#38bdf8', macdSignal: '#f59e0b', stochK: S.ind.stoch.color, stochD: '#f59e0b', atr: S.ind.atr.color };
+  for (const k of keys) { if (k === 'macdHist') continue; ctx.strokeStyle = colors[k]; ctx.lineWidth = 1.3; ctx.beginPath(); let st = false;
+    for (let i = lo; i <= hi; i++) { const v = S.maps[k].get(b[i].t); if (v == null) { st = false; continue; } const x = xOf(i), y = yv(v); st ? ctx.lineTo(x, y) : (ctx.moveTo(x, y), st = true); } ctx.stroke(); }
+  ctx.restore();
+  const names = { rsi: `RSI ${S.ind.rsi.p}`, macd: 'MACD 12 26 9', stoch: `Stoch ${S.ind.stoch.p} ${S.ind.stoch.d}`, atr: `ATR ${S.ind.atr.p}` };
+  const last = (k) => { const m = S.maps[k]; let i = S.hover && S.hover.x < plotW() ? Math.round(idxOf(S.hover.x)) : b.length - 1; i = Math.max(0, Math.min(b.length - 1, i)); const v = m.get(b[i].t); return v == null ? '—' : v.toFixed(Math.abs(v) < 10 ? 4 : 2); };
+  ctx.font = '11px ' + mono; ctx.textBaseline = 'top'; ctx.fillStyle = '#7d8698';
+  ctx.fillText(`${names[p.key]}  ` + keys.filter((k) => k !== 'macdHist').map(last).join('  '), 10, p.y + 4);
+  ctx.textBaseline = 'middle'; ctx.fillStyle = '#7d8698';
+  for (const v of p.key === 'rsi' || p.key === 'stoch' ? [p.key === 'rsi' ? 70 : 80, p.key === 'rsi' ? 30 : 20] : [mx, mn]) ctx.fillText(v.toFixed(Math.abs(v) < 10 ? 2 : 0), plotW() + 6, yv(v));
+}
+function paintTradeLines(d) {
+  const a = S.account; if (!a) return;
+  const tag = (y, text, color) => {
+    if (y < yScale.top || y > yScale.top + yScale.h) return;
+    line(0, Math.round(y) + 0.5, plotW(), Math.round(y) + 0.5, color, 1, [6, 4]);
+    ctx.font = '600 11px system-ui'; const w = ctx.measureText(text).width + 10, x = plotW() - w - 60;
+    ctx.fillStyle = color; ctx.fillRect(x, y - 9, w, 18); ctx.fillStyle = '#04140d'; ctx.textBaseline = 'middle'; ctx.fillText(text, x + 5, y);
+  };
+  for (const p of a.positions.filter((x) => x.symbolId === S.symbol)) {
+    tag(yOf(p.entry), `${p.side} ${fq(p.qty)}  ${p.pnl >= 0 ? '+' : ''}${fm(p.pnl)}`, p.pnl >= 0 ? '#16c784' : '#ea3943');
+    if (p.sl > 0) tag(yOf(p.sl), `SL ${fp(p.sl, d)}`, '#f87171');
+    if (p.tp > 0) tag(yOf(p.tp), `TP ${fp(p.tp, d)}`, '#4ade80');
+  }
+  for (const o of a.orders.filter((x) => x.symbolId === S.symbol)) {
+    const px = o.kind === 'STOP' || (o.kind === 'STOP_LIMIT' && !o.triggered) ? o.stop : o.limit;
+    tag(yOf(px), `${kindLabel(o)} ${o.side === 'LONG' ? '买入' : '卖出'} ${fq(o.qty)}`, '#f59e0b');
+  }
+}
+// drawings are kept in time/price, so they stay on the price they mark when you pan, zoom or change timeframe
+const FIBS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
+const FIB_COLORS = ['#9ca3af', '#ef4444', '#f59e0b', '#16c784', '#06b6d4', '#3b82f6', '#9ca3af'];
+const pt = (q) => ({ x: xOf(idxOfTime(q.t)), y: yOf(q.p) });
+function paintDrawings() {
+  const list = drawings().slice(); if (S.draft) list.push(S.draft); if (S.measure) list.push(S.measure);
+  for (const dw of list) {
+    const sel = S.selected === dw.id, col = dw.color || '#f59e0b';
+    const A = pt(dw.a), B = dw.b ? pt(dw.b) : A;
+    ctx.lineWidth = sel ? 2 : 1.5; ctx.strokeStyle = col; ctx.fillStyle = col;
+    switch (dw.type) {
+      case 'trend': line(A.x, A.y, B.x, B.y, col, ctx.lineWidth); break;
+      case 'ray': case 'ext': {
+        const dx = B.x - A.x, dy = B.y - A.y, L = 4000 / (Math.hypot(dx, dy) || 1);
+        const s = dw.type === 'ext' ? { x: A.x - dx * L, y: A.y - dy * L } : A;
+        line(s.x, s.y, B.x + dx * L, B.y + dy * L, col, ctx.lineWidth); break;
+      }
+      case 'hline': line(0, A.y, plotW(), A.y, col, ctx.lineWidth);
+        ctx.font = '11px system-ui'; ctx.textBaseline = 'bottom'; ctx.fillText((dw.alertId ? '🔔 ' : '') + fp(dw.a.p), 8, A.y - 2); break;
+      case 'vline': line(A.x, 0, A.x, H - TIME_H, col, ctx.lineWidth); break;
+      case 'rect': ctx.globalAlpha = 0.12; ctx.fillRect(Math.min(A.x, B.x), Math.min(A.y, B.y), Math.abs(B.x - A.x), Math.abs(B.y - A.y)); ctx.globalAlpha = 1;
+        ctx.strokeRect(Math.min(A.x, B.x), Math.min(A.y, B.y), Math.abs(B.x - A.x), Math.abs(B.y - A.y)); break;
+      case 'fib': {
+        const x1 = Math.min(A.x, B.x), x2 = Math.max(A.x, B.x, x1 + 40); ctx.font = '11px system-ui'; ctx.textBaseline = 'bottom';
+        FIBS.forEach((f, k) => { const p = dw.b.p + (dw.a.p - dw.b.p) * f, y = yOf(p);
+          if (k < FIBS.length - 1) { const y2 = yOf(dw.b.p + (dw.a.p - dw.b.p) * FIBS[k + 1]); ctx.globalAlpha = 0.07; ctx.fillStyle = FIB_COLORS[k]; ctx.fillRect(x1, Math.min(y, y2), x2 - x1, Math.abs(y2 - y)); ctx.globalAlpha = 1; }
+          line(x1, y, x2, y, FIB_COLORS[k], 1); ctx.fillStyle = FIB_COLORS[k]; ctx.fillText(`${f} (${fp(p)})`, x1 + 3, y - 2); });
+        line(A.x, A.y, B.x, B.y, '#9ca3af66', 1, [4, 4]); break;
+      }
+      case 'long': case 'short': {
+        const E = A, Sl = pt(dw.sl), Tp = pt(dw.tp), x1 = E.x, x2 = Math.max(E.x + 60, B.x);
+        ctx.fillStyle = '#16c78433'; ctx.fillRect(x1, Math.min(E.y, Tp.y), x2 - x1, Math.abs(Tp.y - E.y));
+        ctx.fillStyle = '#ea394333'; ctx.fillRect(x1, Math.min(E.y, Sl.y), x2 - x1, Math.abs(Sl.y - E.y));
+        line(x1, E.y, x2, E.y, '#d7dce5', 1);
+        const risk = Math.abs(dw.a.p - dw.sl.p), reward = Math.abs(dw.tp.p - dw.a.p), rr = risk ? reward / risk : 0;
+        ctx.font = '600 11px system-ui'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#d7dce5';
+        ctx.fillText(`${dw.type === 'long' ? 'Long' : 'Short'}  R:R ${rr.toFixed(2)}`, x1 + 4, E.y + (dw.type === 'long' ? 10 : -10));
+        ctx.fillStyle = '#4ade80'; ctx.fillText(`TP ${fp(dw.tp.p)} (${((reward / dw.a.p) * 100).toFixed(2)}%)`, x1 + 4, Tp.y + (dw.type === 'long' ? 10 : -10));
+        ctx.fillStyle = '#f87171'; ctx.fillText(`SL ${fp(dw.sl.p)} (${((risk / dw.a.p) * 100).toFixed(2)}%)`, x1 + 4, Sl.y + (dw.type === 'long' ? -10 : 10));
+        if (sel) for (const h of [E, Sl, Tp]) handle(x1, h.y);
+        break;
+      }
+      case 'measure': {
+        const up = dw.b.p >= dw.a.p; ctx.fillStyle = up ? '#3b82f622' : '#ea394322';
+        ctx.fillRect(Math.min(A.x, B.x), Math.min(A.y, B.y), Math.abs(B.x - A.x), Math.abs(B.y - A.y));
+        const dp = dw.b.p - dw.a.p, nb = Math.round(idxOfTime(dw.b.t) - idxOfTime(dw.a.t));
+        const txt = `${dp >= 0 ? '+' : ''}${fp(dp)} (${((dp / dw.a.p) * 100).toFixed(2)}%)  ${nb} bars`;
+        ctx.font = '600 11px system-ui'; const tw = ctx.measureText(txt).width + 12;
+        ctx.fillStyle = up ? '#3b82f6' : '#ea3943'; ctx.fillRect((A.x + B.x) / 2 - tw / 2, Math.max(A.y, B.y) + 6, tw, 20);
+        ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, (A.x + B.x) / 2, Math.max(A.y, B.y) + 16); ctx.textAlign = 'left'; break;
+      }
+      case 'text': ctx.font = '600 13px system-ui'; ctx.textBaseline = 'middle'; ctx.fillStyle = col; ctx.fillText(dw.text || 'Note', A.x + 4, A.y); break;
+    }
+    if (sel && dw.type !== 'long' && dw.type !== 'short') { handle(A.x, A.y); if (dw.b && dw.type !== 'hline' && dw.type !== 'vline') handle(B.x, B.y); }
+  }
+}
+function handle(x, y) { ctx.fillStyle = '#0c0e13'; ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+
+// ---------- hit testing ----------
+function distSeg(p, a, b) { const dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy; if (l < 1e-9) return Math.hypot(p.x - a.x, p.y - a.y);
+  const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l)); return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy)); }
+function hitTest(p) {
+  const list = drawings();
+  for (let k = list.length - 1; k >= 0; k--) {
+    const dw = list[k], A = pt(dw.a), B = dw.b ? pt(dw.b) : A; let hit = false, part = 'body';
+    if (Math.hypot(p.x - A.x, p.y - A.y) < 8) return { dw, part: 'a' };
+    if (dw.b && Math.hypot(p.x - B.x, p.y - B.y) < 8 && !['long', 'short'].includes(dw.type)) return { dw, part: 'b' };
+    switch (dw.type) {
+      case 'trend': hit = distSeg(p, A, B) < 6; break;
+      case 'ray': case 'ext': { const dx = B.x - A.x, dy = B.y - A.y, L = 4000 / (Math.hypot(dx, dy) || 1);
+        hit = distSeg(p, dw.type === 'ext' ? { x: A.x - dx * L, y: A.y - dy * L } : A, { x: B.x + dx * L, y: B.y + dy * L }) < 6; break; }
+      case 'hline': hit = Math.abs(p.y - A.y) < 6; break;
+      case 'vline': hit = Math.abs(p.x - A.x) < 6; break;
+      case 'rect': case 'fib': case 'measure': hit = p.x >= Math.min(A.x, B.x) - 5 && p.x <= Math.max(A.x, B.x, A.x + 40) + 5 && p.y >= Math.min(A.y, B.y) - 5 && p.y <= Math.max(A.y, B.y) + 5; break;
+      case 'long': case 'short': { const Sl = pt(dw.sl), Tp = pt(dw.tp), x2 = Math.max(A.x + 60, B.x);
+        if (p.x >= A.x - 6 && p.x <= x2) { if (Math.abs(p.y - Sl.y) < 6) return { dw, part: 'sl' }; if (Math.abs(p.y - Tp.y) < 6) return { dw, part: 'tp' }; }
+        hit = p.x >= A.x && p.x <= x2 && p.y >= Math.min(Sl.y, Tp.y) && p.y <= Math.max(Sl.y, Tp.y); break; }
+      case 'text': hit = p.x >= A.x - 4 && p.x <= A.x + 160 && Math.abs(p.y - A.y) < 10; break;
+    }
+    if (hit) return { dw, part };
+  }
+  return null;
+}
+
+// ---------- pointer interaction ----------
+function chartPoint(e) {
+  const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  const fi = Math.round(idxOf(x)), t = timeOfIdx(fi);
+  let p = pOfY(y);
+  if (S.magnet && fi >= 0 && fi < bars().length) { const c = bars()[fi]; p = [c.o, c.h, c.l, c.c].reduce((a, v) => (Math.abs(v - p) < Math.abs(a - p) ? v : a)); }
+  return { x, y, t, p, fi };
+}
+const pointers = new Map(); let drag = null, pinch = null;
+cv.addEventListener('pointerdown', (e) => {
+  cv.setPointerCapture(e.pointerId); pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), barW: S.view.barW }; drag = null; return; }
+  const P = chartPoint(e); S.hover = { x: P.x, y: P.y };
+  if (P.x > plotW() || P.y > H - TIME_H) { drag = { kind: 'pan', x0: e.clientX, off0: S.view.offset }; return; }
+  if (S.pickReplay) { startReplayAt(P.fi); return; }
+  if (S.tool === 'cursor') {
+    if (S.measure) { S.measure = null; }
+    const h = hitTest(P);
+    if (h) { S.selected = h.dw.id; drag = { kind: 'edit', h, start: P, a0: { ...h.dw.a }, b0: h.dw.b && { ...h.dw.b }, sl0: h.dw.sl && { ...h.dw.sl }, tp0: h.dw.tp && { ...h.dw.tp } }; renderFloat(); draw(); return; }
+    S.selected = null; renderFloat();
+    drag = { kind: 'pan', x0: e.clientX, off0: S.view.offset }; return;
+  }
+  const id = Date.now() + Math.random();
+  if (S.tool === 'hline' || S.tool === 'vline' || S.tool === 'text') {
+    const dw = { id, type: S.tool, a: { t: P.t, p: P.p }, color: S.tool === 'text' ? '#d7dce5' : '#f59e0b' };
+    if (S.tool === 'text') { const txt = prompt('输入标注文字', ''); if (!txt) { setTool('cursor'); return; } dw.text = txt.slice(0, 120); }
+    drawings().push(dw); saveDrawings(); S.selected = id; setTool('cursor'); renderFloat(); draw(); return;
+  }
+  const dw = { id, type: S.tool, a: { t: P.t, p: P.p }, b: { t: P.t, p: P.p }, color: S.tool === 'fib' ? '#9ca3af' : '#f59e0b' };
+  if (S.tool === 'long' || S.tool === 'short') { const off = (yScale.hi - yScale.lo) * 0.06 * (S.tool === 'long' ? 1 : -1); dw.sl = { t: P.t, p: P.p - off }; dw.tp = { t: P.t, p: P.p + 2 * off }; }
+  if (S.tool === 'measure') { S.measure = dw; drag = { kind: 'measure' }; return; }
+  S.draft = dw; drag = { kind: 'draw' };
+});
+cv.addEventListener('pointermove', (e) => {
+  if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinch && pointers.size === 2) { const [a, b] = [...pointers.values()]; S.view.barW = Math.max(2, Math.min(40, pinch.barW * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d)); draw(); return; }
+  const P = chartPoint(e); S.hover = { x: P.x, y: P.y };
+  if (drag) {
+    if (drag.kind === 'pan') S.view.offset = Math.max(-40, Math.min(bars().length - 10, drag.off0 + (e.clientX - drag.x0) / S.view.barW));
+    if (drag.kind === 'draw' && S.draft) { S.draft.b = { t: P.t, p: P.p }; if (S.draft.type === 'long' || S.draft.type === 'short') { const risk = S.draft.a.p - P.p; S.draft.sl = { t: P.t, p: P.p }; S.draft.tp = { t: P.t, p: S.draft.a.p + 2 * risk }; } }
+    if (drag.kind === 'measure' && S.measure) S.measure.b = { t: P.t, p: P.p };
+    if (drag.kind === 'edit') {
+      const dw = drag.h.dw, dt = P.t - drag.start.t, dp = P.p - drag.start.p;
+      if (drag.h.part === 'a') dw.a = { t: P.t, p: P.p };
+      else if (drag.h.part === 'b') dw.b = { t: P.t, p: P.p };
+      else if (drag.h.part === 'sl') dw.sl = { t: dw.sl.t, p: P.p };
+      else if (drag.h.part === 'tp') dw.tp = { t: dw.tp.t, p: P.p };
+      else { dw.a = { t: drag.a0.t + dt, p: drag.a0.p + dp }; if (drag.b0) dw.b = { t: drag.b0.t + dt, p: drag.b0.p + dp };
+        if (drag.sl0) { dw.sl = { t: drag.sl0.t + dt, p: drag.sl0.p + dp }; dw.tp = { t: drag.tp0.t + dt, p: drag.tp0.p + dp }; } }
+      drag.moved = true;
+    }
+  } else if (S.tool === 'cursor') cv.style.cursor = P.x > plotW() ? 'ns-resize' : hitTest(P) ? 'pointer' : 'crosshair';
+  else cv.style.cursor = 'crosshair';
+  draw();
+});
+function endPointer(e) {
+  pointers.delete(e.pointerId); if (pointers.size < 2) pinch = null;
+  if (!drag) return;
+  if (drag.kind === 'draw' && S.draft) {
+    const A = pt(S.draft.a), B = pt(S.draft.b);
+    if (Math.hypot(A.x - B.x, A.y - B.y) > 4 || S.draft.type === 'long' || S.draft.type === 'short') { drawings().push(S.draft); saveDrawings(); S.selected = S.draft.id; }
+    S.draft = null; setTool('cursor'); renderFloat();
+  }
+  if (drag.kind === 'measure') setTool('cursor');
+  if (drag.kind === 'edit' && drag.moved) { saveDrawings(); syncAlertFor(drag.h.dw); }
+  drag = null; draw();
+}
+cv.addEventListener('pointerup', endPointer); cv.addEventListener('pointercancel', endPointer);
+cv.addEventListener('pointerleave', () => { if (!drag) { S.hover = null; draw(); } });
+cv.addEventListener('wheel', (e) => { e.preventDefault();
+  if (e.ctrlKey || Math.abs(e.deltaY) >= Math.abs(e.deltaX)) S.view.barW = Math.max(2, Math.min(40, S.view.barW * (e.deltaY > 0 ? 0.9 : 1.1)));
+  else S.view.offset = Math.max(-40, Math.min(bars().length - 10, S.view.offset - e.deltaX / S.view.barW));
+  draw(); }, { passive: false });
+cv.addEventListener('dblclick', () => { S.view.offset = 0; S.view.barW = 8; draw(); });
+document.addEventListener('keydown', (e) => {
+  if (e.target.matches('input,textarea')) return;
+  if (e.key === 'Escape') { setTool('cursor'); S.selected = null; S.measure = null; S.pickReplay = false; $('hint').classList.remove('open'); renderFloat(); draw(); }
+  if ((e.key === 'Delete' || e.key === 'Backspace') && S.selected) deleteSelected();
+});
+
+// ---------- selected drawing toolbar, alerts on lines ----------
+const PALETTE = ['#f59e0b', '#16c784', '#ea3943', '#3b82f6', '#a78bfa', '#d7dce5'];
+const ALERTABLE = { hline: 'horizontal', trend: 'trendline', ray: 'ray', ext: 'extended' };
+function renderFloat() {
+  const dw = drawings().find((d) => d.id === S.selected), el = $('floatTools');
+  if (!dw) { el.classList.remove('open'); return; }
+  let h = PALETTE.map((c) => `<button class="c" data-c="${c}" style="background:${c};${dw.color === c ? 'border-color:#fff' : ''}"></button>`).join('');
+  if (ALERTABLE[dw.type]) h += `<button data-a="alert">${dw.alertId ? '🔕 移除提醒' : '🔔 提醒'}</button>`;
+  if (dw.type === 'long' || dw.type === 'short') h += `<button data-a="trade">↗ Send to order ticket</button>`;
+  if (dw.type === 'text') h += `<button data-a="edit">✎ Edit</button>`;
+  h += `<button data-a="del">🗑 删除</button>`;
+  el.innerHTML = h; el.classList.add('open');
+}
+$('floatTools').onclick = async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const dw = drawings().find((d) => d.id === S.selected); if (!dw) return;
+  if (b.dataset.c) { dw.color = b.dataset.c; saveDrawings(); renderFloat(); draw(); return; }
+  if (b.dataset.a === 'del') return deleteSelected();
+  if (b.dataset.a === 'edit') { const t = prompt('输入标注文字', dw.text || ''); if (t) { dw.text = t.slice(0, 120); saveDrawings(); draw(); } return; }
+  if (b.dataset.a === 'trade') {
+    S.side = dw.type === 'long' ? 'LONG' : 'SHORT'; S.kind = 'LIMIT';
+    $('tkLimit').value = dw.a.p.toFixed(decimals(inst().tick)); $('tkSl').value = dw.sl.p.toFixed(decimals(inst().tick)); $('tkTp').value = dw.tp.p.toFixed(decimals(inst().tick));
+    showSide('ticket'); renderTicket(); toast('已填入下单面板', '确认数量后即可提交模拟订单。'); return;
+  }
+  if (b.dataset.a === 'alert') {
+    if (dw.alertId) { await S.be.deleteAlert(dw.alertId).catch(() => {}); dw.alertId = null; saveDrawings(); renderFloat(); loadAlerts(); draw(); return; }
+    await createAlertFor(dw); renderFloat(); draw();
+  }
+};
+async function createAlertFor(dw) {
+  try {
+    const q = { symbol: S.symbol, kind: ALERTABLE[dw.type], p1: dw.a.p, t1: dw.a.t, label: `${inst().symbol} ${dw.type === 'hline' ? fp(dw.a.p) : 'line'}` };
+    if (dw.b) { q.p2 = dw.b.p; q.t2 = dw.b.t; }
+    const r = await S.be.createAlert(q); dw.alertId = r.alert.id; saveDrawings(); loadAlerts();
+    toast('提醒已设置', '价格穿越这条线时会弹出提示。');
+  } catch (err) { toast('提醒设置失败', err.message, 'err'); }
+}
+async function syncAlertFor(dw) { if (!dw.alertId) return; await S.be.deleteAlert(dw.alertId).catch(() => {}); dw.alertId = null; await createAlertFor(dw); }
+function deleteSelected() {
+  const list = drawings(), i = list.findIndex((d) => d.id === S.selected); if (i < 0) return;
+  if (list[i].alertId) S.be.deleteAlert(list[i].alertId).then(loadAlerts).catch(() => {});
+  list.splice(i, 1); saveDrawings(); S.selected = null; renderFloat(); draw();
+}
+
+// ---------- replay ----------
+$('replayBtn').onclick = () => {
+  if (S.replay.state !== 'off') return;
+  S.pickReplay = true; $('hint').textContent = '点击一根 K 线作为回放起点（Esc 取消）'; $('hint').classList.add('open'); draw();
+};
+async function startReplayAt(fi) {
+  S.pickReplay = false; $('hint').classList.remove('open');
+  try {
+    const shown = bars().length, i = Math.max(0, Math.min(shown - 1, fi));
+    const r0 = await S.be.replayAction({ symbol: S.symbol, action: 'start', tf: S.tf, index: 0 });
+    S.replay = await S.be.replayAction({ symbol: S.symbol, action: 'seek', index: r0.len - shown + i });
+    S.view.offset = 0; renderReplay(); loadCandles();
+  } catch (err) { toast('回放', err.message, 'err'); }
+}
+$('rpSpeeds').innerHTML = [1, 2, 5, 10].map((s) => `<button data-s="${s}">${s}×</button>`).join('');
+const rp = async (q) => { try { S.replay = await S.be.replayAction({ symbol: S.symbol, ...q }); renderReplay(); loadCandles(); } catch (err) { toast('回放', err.message, 'err'); } };
+$('rpPlay').onclick = () => rp({ action: S.replay.state === 'playing' ? 'pause' : 'play' });
+$('rpStep').onclick = () => rp({ action: 'step' });
+$('rpSpeeds').onclick = (e) => { const s = e.target.dataset.s; if (s) rp({ action: 'speed', value: +s }); };
+$('rpPick').onclick = async () => { await rp({ action: 'stop' }); $('replayBtn').onclick(); };
+$('rpExit').onclick = () => rp({ action: 'stop' });
+function renderReplay() {
+  const on = S.replay.state !== 'off';
+  $('replayBar').classList.toggle('open', on); $('replayBtn').classList.toggle('on', on);
+  if (on) $('maker').classList.remove('open'); // the creator card would cover the replay controls
+  $('rpPlay').textContent = S.replay.state === 'playing' ? '⏸' : '▶';
+  $('rpLabel').textContent = on ? `Replay ${S.replay.tf} · ${tFmt(S.replay.time, S.replay.tf)} · chart only` : 'Replay';
+  for (const b of $('rpSpeeds').children) b.classList.toggle('on', +b.dataset.s === S.replay.speed);
+}
+
+// ---------- order ticket ----------
+const sideTabs = (id, p) => { for (const b of $(id).children) b.classList.toggle('on', b.dataset.p === p); };
+function showSide(p) { sideTabs('sideTabs', p); for (const id of ['ticket', 'domPane', 'watch']) $(id).classList.toggle('on', id === p); }
+$('sideTabs').onclick = (e) => { const p = e.target.dataset.p; if (p) { showSide(p); if (p === 'domPane') loadDom(); if (p === 'watch') renderWatch(); } };
+$('tkBuy').onclick = () => { S.side = 'LONG'; renderTicket(); };
+$('tkSell').onclick = () => { S.side = 'SHORT'; renderTicket(); };
+$('tkKinds').onclick = (e) => { const k = e.target.dataset.k; if (k) { S.kind = k; const q = S.quotes[S.symbol] || {}, d = decimals(inst().tick);
+  if (k !== 'MARKET' && !$('tkLimit').value) $('tkLimit').value = (q.last || 0).toFixed(d);
+  if ((k === 'STOP' || k === 'STOP_LIMIT') && !$('tkStop').value) $('tkStop').value = (q.last || 0).toFixed(d); renderTicket(); } };
+const PRESETS = { 1: [0.01, 0.05, 0.1, 0.5, 1], 2: [0.1, 0.5, 1, 5, 10], 3: [1, 5, 10, 50, 100], 4: [100, 500, 1000, 5000, 10000] };
+function presets() { return PRESETS[S.symbol] || [0.01, 0.1, 1, 10, 100]; }
+$('tkPresets').onclick = (e) => { const v = e.target.dataset.v; if (v) { $('tkQty').value = v; renderTicket(); } };
+const qtyStep = () => presets()[0];
+$('tkMinus').onclick = () => { $('tkQty').value = +Math.max(qtyStep(), (+$('tkQty').value || 0) - qtyStep()).toFixed(6); renderTicket(); };
+$('tkPlus').onclick = () => { $('tkQty').value = +((+$('tkQty').value || 0) + qtyStep()).toFixed(6); renderTicket(); };
+for (const id of ['tkQty', 'tkLimit', 'tkStop', 'tkTp', 'tkSl']) $(id).oninput = renderTicket;
+function renderTicket() {
+  const buy = S.side === 'LONG', q = S.quotes[S.symbol] || {};
+  $('tkBuy').classList.toggle('on', buy); $('tkSell').classList.toggle('on', !buy);
+  for (const b of $('tkKinds').children) b.classList.toggle('on', b.dataset.k === S.kind);
+  $('tkPriceRow').style.display = S.kind === 'MARKET' ? 'none' : '';
+  $('tkStopBox').style.display = S.kind === 'STOP' || S.kind === 'STOP_LIMIT' ? '' : 'none';
+  $('tkLimitBox').style.display = S.kind === 'LIMIT' || S.kind === 'STOP_LIMIT' ? '' : 'none';
+  const v = presets(); if ($('tkPresets').dataset.sym !== String(S.symbol)) { $('tkPresets').dataset.sym = S.symbol; $('tkPresets').innerHTML = v.map((x) => `<button data-v="${x}">${x}</button>`).join(''); if (!v.includes(+$('tkQty').value)) $('tkQty').value = v[2]; }
+  for (const b of $('tkPresets').children) b.classList.toggle('on', +b.dataset.v === +$('tkQty').value);
+  const qty = +$('tkQty').value || 0;
+  const ref = S.kind === 'MARKET' ? q.last : S.kind === 'STOP' ? +$('tkStop').value : +$('tkLimit').value;
+  const notional = qty * (ref || 0);
+  $('tkNotional').textContent = fm(notional); $('tkMargin').textContent = fm(notional / 10); $('tkFee').textContent = fm(notional * 0.0004);
+  $('tkFree').textContent = S.account ? fm(S.account.account.freeMargin) : '—';
+  const sb = $('tkSubmit'); sb.className = 'submit ' + (buy ? 'buy' : 'sell');
+  const kindText = { MARKET: '市价', LIMIT: '限价', STOP: '止损', STOP_LIMIT: '止损限价' }[S.kind] || S.kind;
+  sb.textContent = `${buy ? '买入' : '卖出'} ${fq(qty)} ${inst().symbol}${S.kind === 'MARKET' ? '' : ' · ' + kindText}`;
+  sb.disabled = !(qty > 0);
+}
+$('tkSubmit').onclick = async () => {
+  const msg = $('tkMsg'), num = (id) => (+$(id).value > 0 ? +$(id).value : 0), tick = inst().tick, px = (id) => snap(num(id), tick);
+  try {
+    const r = await S.be.placeOrder({ symbol: S.symbol, side: S.side, kind: S.kind, qty: num('tkQty'), price: px('tkLimit'), stop: px('tkStop'), sl: px('tkSl'), tp: px('tkTp') });
+    msg.className = 'msg ok'; msg.textContent = r.filled ? '订单已成交（模拟）' : '订单已提交，等待价格触发（模拟）';
+    loadAccount();
+  } catch (err) { msg.className = 'msg err'; msg.textContent = err.message; }
+  clearTimeout(msg.t); msg.t = setTimeout(() => (msg.className = 'msg'), 4000);
+};
+
+// ---------- depth, watchlist ----------
+function renderDom() {
+  const d = S.dom; if (!d) return;
+  const dd = decimals(inst().tick), max = Math.max(d.bids[d.bids.length - 1].c, d.asks[d.asks.length - 1].c);
+  const row = (l, cls, col) => `<div class="r ${cls}"><div class="bar" style="width:${(l.c / max) * 100}%;background:${col}"></div><span>${fp(l.p, dd)}</span><span>${l.s.toFixed(3)}</span><span>${l.c.toFixed(3)}</span></div>`;
+  $('dom').innerHTML = `<div class="hdr"><span>价格</span><span>数量</span><span>累计</span></div>`
+    + d.asks.slice().reverse().map((l) => row(l, 'down', '#ea394318')).join('')
+    + `<div class="mid"><span>价差 ${fp(d.spread, dd)}</span><span class="${d.imbalance >= 0 ? 'up' : 'down'}">失衡 ${(d.imbalance * 100).toFixed(1)}%</span></div>`
+    + d.bids.map((l) => row(l, 'up', '#16c78418')).join('');
+}
+function renderWatch() {
+  $('watch').innerHTML = S.instruments.map((i) => { const q = S.quotes[i.id] || {};
+    return `<div class="r ${i.id === S.symbol ? 'on' : ''}" data-id="${i.id}"><div><b>${esc(i.symbol)}</b><div class="muted">${esc(i.base)}/${esc(i.quote)}</div></div><span class="mono">${fp(q.last, decimals(i.tick))}</span><span class="pill ${q.change24h >= 0 ? 'bid' : 'ask'}">${q.change24h >= 0 ? '+' : ''}${(q.change24h || 0).toFixed(2)}%</span></div>`; }).join('');
+}
+$('watch').onclick = (e) => { const r = e.target.closest('.r'); if (r) selectSymbol(+r.dataset.id); };
+
+// ---------- account panels ----------
+$('botTabs').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; sideTabs('botTabs', b.dataset.p); for (const id of ['bPos', 'bOrd', 'bHist', 'bFills', 'bAlerts']) $(id).classList.toggle('on', id === b.dataset.p); };
+const symOf = (id) => (S.instruments.find((i) => i.id === id) || {}).symbol || id;
+const decOf = (id) => decimals((S.instruments.find((i) => i.id === id) || {}).tick);
+function renderAccountStrip(a) {
+  $('aBal').textContent = fm(a.balance); $('aEq').textContent = fm(a.equity); $('aMar').textContent = fm(a.marginUsed); $('aFree').textContent = fm(a.freeMargin);
+  $('aUn').textContent = fm(a.unrealizedPnl); $('aUn').className = sgn(a.unrealizedPnl); $('aRe').textContent = fm(a.realizedPnl); $('aRe').className = sgn(a.realizedPnl);
+  $('hdrEq').textContent = '净值 ' + fm(a.equity);
+}
+function renderAccount() {
+  const A = S.account; if (!A) return;
+  renderAccountStrip(A.account);
+  $('nPos').textContent = A.positions.length ? `(${A.positions.length})` : ''; $('nOrd').textContent = A.orders.length ? `(${A.orders.length})` : '';
+  const focus = document.activeElement && document.activeElement.closest('#bPos') ? document.activeElement.id : null;
+  if (!focus) $('bPos').innerHTML = A.positions.length ? `<table class="tbl"><tr><th>品种</th><th>方向</th><th>数量</th><th>开仓价</th><th>标记价</th><th>止损</th><th>止盈</th><th>保证金</th><th>盈亏</th><th></th></tr>${A.positions.map((p) => `<tr>
+    <td>${esc(symOf(p.symbolId))}</td><td class="${p.side === 'LONG' ? 'up' : 'down'}">${p.side === 'LONG' ? '多' : '空'}</td><td>${fq(p.qty)}</td><td>${fp(p.entry, decOf(p.symbolId))}</td><td>${fp(p.mark, decOf(p.symbolId))}</td>
+    <td><input id="sl${p.id}" value="${p.sl > 0 ? p.sl : ''}" placeholder="—"></td><td><input id="tp${p.id}" value="${p.tp > 0 ? p.tp : ''}" placeholder="—"></td>
+    <td>${fm(p.margin)}</td><td class="${sgn(p.pnl)}">${fm(p.pnl)}</td>
+    <td><button class="act" data-mod="${p.id}">保存止盈止损</button> <button class="act" data-half="${p.id}" data-q="${p.qty}">平一半</button> <button class="act red" data-close="${p.id}">平仓</button></td></tr>`).join('')}</table>` : '<div class="empty">暂无持仓，请在右侧下单面板提交模拟订单。</div>';
+  $('bOrd').innerHTML = A.orders.length ? `<table class="tbl"><tr><th>品种</th><th>类型</th><th>方向</th><th>数量</th><th>触发价</th><th>限价</th><th>止损</th><th>止盈</th><th>冻结</th><th></th></tr>${A.orders.map((o) => `<tr>
+    <td>${esc(symOf(o.symbolId))}</td><td>${kindLabel(o)}</td><td class="${o.side === 'LONG' ? 'up' : 'down'}">${o.side === 'LONG' ? '买入' : '卖出'}</td><td>${fq(o.qty)}</td>
+    <td>${o.stop > 0 ? fp(o.stop, decOf(o.symbolId)) : '—'}</td><td>${o.limit > 0 ? fp(o.limit, decOf(o.symbolId)) : '—'}</td><td>${o.sl > 0 ? fp(o.sl, decOf(o.symbolId)) : '—'}</td><td>${o.tp > 0 ? fp(o.tp, decOf(o.symbolId)) : '—'}</td>
+    <td>${fm(o.reserved)}</td><td><button class="act red" data-cancel="${o.id}">撤单</button></td></tr>`).join('')}</table>` : '<div class="empty">暂无委托。</div>';
+  const reason = { MANUAL: '手动平仓', STOP_LOSS: '止损触发', TAKE_PROFIT: '止盈触发', LIQUIDATION: '强制平仓' };
+  $('bHist').innerHTML = A.closed.length ? `<table class="tbl"><tr><th>时间</th><th>品种</th><th>方向</th><th>数量</th><th>开仓价</th><th>平仓价</th><th>盈亏</th><th>手续费</th><th>原因</th></tr>${A.closed.map((c) => `<tr>
+    <td>${new Date(c.ms).toLocaleTimeString()}</td><td>${esc(symOf(c.symbolId))}</td><td>${c.side === 'LONG' ? '多' : '空'}</td><td>${fq(c.qty)}</td><td>${fp(c.entry, decOf(c.symbolId))}</td><td>${fp(c.exit, decOf(c.symbolId))}</td>
+    <td class="${sgn(c.pnl)}">${fm(c.pnl)}</td><td>${fm(c.fee)}</td><td>${reason[c.reason] || esc(c.reason)}${c.partial ? ` · 部分平仓，剩 ${fq(c.remaining)}` : ''}</td></tr>`).join('')}</table>` : '<div class="empty">平仓后的历史记录会显示在这里。</div>';
+  $('bFills').innerHTML = A.fills.length ? `<table class="tbl"><tr><th>时间</th><th>品种</th><th>方向</th><th>数量</th><th>价格</th><th>手续费</th></tr>${A.fills.map((f) => `<tr>
+    <td>${new Date(f.ms).toLocaleTimeString()}</td><td>${esc(symOf(f.symbolId))}</td><td class="${f.side === 'LONG' ? 'up' : 'down'}">${f.side === 'LONG' ? '买入' : '卖出'}</td><td>${fq(f.qty)}</td><td>${fp(f.price, decOf(f.symbolId))}</td><td>${fm(f.fee)}</td></tr>`).join('')}</table>` : '<div class="empty">每一笔模拟成交及手续费会显示在这里。</div>';
+  renderTicket();
+}
+function renderAlerts() {
+  $('nAl').textContent = S.alerts.length ? `(${S.alerts.length})` : '';
+  $('bAlerts').innerHTML = S.alerts.length ? `<table class="tbl"><tr><th>品种</th><th>类型</th><th>价格</th><th>备注</th><th></th></tr>${S.alerts.map((a) => `<tr><td>${esc(symOf(a.symbolId))}</td><td>${esc(a.kind)}</td><td>${fp(a.p1, decOf(a.symbolId))}</td><td>${esc(a.label)}</td><td><button class="act red" data-delal="${a.id}">删除</button></td></tr>`).join('')}</table>`
+    : '<div class="empty">画一条水平线、趋势线或射线，选中后按提醒按钮即可添加价格提醒。</div>';
+}
+document.querySelector('footer').addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  try {
+    if (b.dataset.close) { const r = await S.be.closePosition(+b.dataset.close); toast('已平仓（模拟）', `盈亏 ${fm(r.realizedPnl)} · 手续费 ${fm(r.fee)}`); }
+    else if (b.dataset.half) { const r = await S.be.closePosition(+b.dataset.half, +b.dataset.q / 2); toast('已平一半（模拟）', `盈亏 ${fm(r.realizedPnl)}`); }
+    else if (b.dataset.mod) {
+      const id = b.dataset.mod, pos = (S.account.positions || []).find((x) => x.id === +id);
+      const tick = pos ? (S.instruments.find((i) => i.id === pos.symbolId) || {}).tick : 0;
+      await S.be.modifyPosition(+id, snap(+$('sl' + id).value || 0, tick), snap(+$('tp' + id).value || 0, tick)); toast('止盈止损已保存'); b.blur();
+    }
+    else if (b.dataset.cancel) { await S.be.cancelOrder(+b.dataset.cancel); toast('委托已撤销'); }
+    else if (b.dataset.delal) { await S.be.deleteAlert(+b.dataset.delal); for (const list of Object.values(S.drawings)) for (const d of list) if (d.alertId === +b.dataset.delal) d.alertId = null; saveDrawings(); loadAlerts(); draw(); return; }
+    else if (b.id === 'resetAcct') { if (!confirm('重置模拟账户为 $100,000？当前持仓和委托会全部清除。')) return; await S.be.resetAccount(); toast('模拟账户已重置', '余额恢复为 $100,000。'); }
+    else return;
+  } catch (err) { toast('操作失败', err.message, 'err'); }
+  loadAccount();
+});
+
+// ---------- live stream ----------
+S.be.subscribe((p) => {
+  if (p.feed && live) {
+    // 行情流断开时进入重连提示，价格暂停更新。
+    $('mode').textContent = p.feed === 'stale' ? '实时 · 重连中…' : '实时 · 公开行情';
+    $('mode').classList.toggle('live', p.feed !== 'stale');
+  }
+  for (const q of p.quotes) S.quotes[q.id] = q;
+  const mine = p.quotes.find((q) => q.id === S.symbol);
+  if (mine && mine.replay !== S.replay.state) loadReplay();
+  // move the live candle at once; the next candle reload brings indicators up to date
+  const b = bars();
+  if (mine && b.length && S.replay.state === 'off') {
+    const t = Math.floor(p.t / 1000 / tfSec()) * tfSec(), last = b[b.length - 1];
+    if (last.t === t) { last.c = mine.last; if (mine.last > last.h) last.h = mine.last; if (mine.last < last.l) last.l = mine.last; }
+  }
+  if (S.account) { S.account.account = p.account; renderAccountStrip(p.account); }
+  for (const ev of p.events) {
+    if (ev.type === 'alert') toast(`🔔 ${symOf(ev.symbolId)} 触及 ${fp(ev.linePrice, decOf(ev.symbolId))}`, ev.label, 'warn');
+    if (ev.type === 'close') {
+      const why = { STOP_LOSS: '触发止损', TAKE_PROFIT: '触发止盈', LIQUIDATION: '强制平仓：净值低于维持保证金' }[ev.position.reason] || '已平仓';
+      toast(`${why} · ${symOf(ev.position.symbolId)}`, `盈亏 ${fm(ev.position.pnl)}`, ev.position.pnl >= 0 ? '' : 'err');
+      loadAccount();
+    }
+    if (ev.type === 'rejected') {
+      toast(`订单被拒绝 · ${symOf(ev.order.symbolId)}`, `${kindLabel(ev.order)} ${ev.order.side === 'LONG' ? '买入' : '卖出'} ${fq(ev.order.qty)}：触发时可用保证金不足`, 'err');
+      loadAccount();
+    }
+  }
+  renderQuotes(); draw();
+});
+setInterval(loadCandles, 2000);
+setInterval(() => { if ($('domPane').classList.contains('on')) loadDom(); }, 1000);
+setInterval(() => { loadAccount(); if ($('watch').classList.contains('on')) renderWatch(); }, 2000);
+setInterval(() => { if (S.replay.state !== 'off') loadReplay(); }, 1000);
+
+if (!store.get('makerSeen', false)) { $('maker').classList.add('open'); }
+const hideMaker = () => { $('maker').classList.remove('open'); store.set('makerSeen', true); };
+$('makerX').onclick = hideMaker; $('makerStart').onclick = hideMaker;
+syncHeader(); renderQuotes(); renderTicket(); renderWatch(); resize();
+await Promise.all([loadCandles(), loadAccount(), loadAlerts(), loadReplay(), loadDom()]);
+})();
+</script>
+</body>
+</html>
