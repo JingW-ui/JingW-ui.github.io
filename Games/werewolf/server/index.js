@@ -36,7 +36,7 @@ const TABLE = process.env.TS_TABLE || 'rooms';
 const MAX_PLAYERS = 12;
 const MIN_PLAYERS = 2;
 const ROOM_TTL_MS = 24 * 60 * 60 * 1000; // 房间 24 小时后自动视为过期
-const ROLE_KEYS = ['werewolf', 'white_wolf_king', 'seer', 'witch', 'hunter', 'guard', 'villager'];
+const ROLE_KEYS = ['werewolf', 'white_wolf_king', 'seer', 'witch', 'hunter', 'guard', 'knight', 'wolf_child', 'villager'];
 const ROOM_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
 const Long = TableStore.Long;

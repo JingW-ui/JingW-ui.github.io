@@ -33,6 +33,16 @@
       card: 'assets/cards/guard.webp',
       brief: '每晚守护一名玩家使其免受狼人袭击，不能连续两晚守护同一人。',
     },
+    knight: {
+      key: 'knight', name: '骑士', en: 'Knight', team: 'good',
+      card: 'assets/cards/knight.webp',
+      brief: '好人阵营。白天投票前可翻牌决斗一名玩家：对方是狼人则对方出局，否则骑士出局。',
+    },
+    wolf_child: {
+      key: 'wolf_child', name: '狼孩子', en: 'Wolf Child', team: 'good',
+      card: 'assets/cards/wolf_child.webp',
+      brief: '开局属于好人阵营，首夜选择一名榜样；榜样出局后，下一夜变成狼人并加入狼队。',
+    },
     villager: {
       key: 'villager', name: '平民', en: 'Villager', team: 'good',
       card: 'assets/cards/villager.webp',
@@ -41,7 +51,7 @@
   };
 
   // 上帝端展示顺序 / 手动板子里的角色顺序
-  var ORDER = ['werewolf', 'white_wolf_king', 'seer', 'witch', 'hunter', 'guard', 'villager'];
+  var ORDER = ['werewolf', 'white_wolf_king', 'seer', 'witch', 'hunter', 'guard', 'knight', 'wolf_child', 'villager'];
 
   // 自动板子：房间人数 -> 角色数组（4 人起为常规板子，2~3 人用于测试）
   var PRESETS = {
@@ -116,6 +126,7 @@
   var NIGHT_ORDER = [
     { role: 'werewolf', open: 'wolf_open', close: 'wolf_close' },
     { role: 'white_wolf_king', open: 'wolf_king_open', close: 'wolf_close' },
+    { role: 'wolf_child', open: 'wolf_child_open', close: 'wolf_child_close' },
     { role: 'seer', open: 'seer_open', close: 'seer_close' },
     { role: 'witch', open: 'witch_open', close: 'witch_close' },
     { role: 'guard', open: 'guard_open', close: 'guard_close' },

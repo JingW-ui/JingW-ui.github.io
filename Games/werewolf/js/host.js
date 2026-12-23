@@ -104,6 +104,9 @@
     });
     steps.push({ key: 'day_break', text: '天亮了', narr: 'day_break', phase: 'day' });
     steps.push({ key: 'speak', text: '请发言', narr: 'speak', phase: 'day' });
+    if ((counts.knight || 0) > 0) {
+      steps.push({ key: 'knight_duel', role: 'knight', text: '骑士可发动决斗', narr: 'knight_duel', phase: 'day' });
+    }
     steps.push({ key: 'vote', text: '请投票', narr: 'vote', phase: 'day' });
     return steps;
   }

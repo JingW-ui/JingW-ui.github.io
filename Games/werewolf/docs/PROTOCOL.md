@@ -14,9 +14,9 @@
   - **玩家**：`playerToken`（`/api/join` 返回，存玩家设备 localStorage）。
 - 增量轮询：`/api/state` 可带 `v=<上次的 version>`；若没变化返回 `{ ok:true, you, unchanged:true, version }`，**没有 `room` 字段**；有变化才带 `room`。
   `version` 放在**响应顶层**（`godView` 内没有 version）。
-- 角色 key（7 种）：
-  `werewolf` 狼人、`white_wolf_king` 白狼王、`seer` 预言家、`witch` 女巫、`hunter` 猎人、`guard` 守卫、`villager` 平民。
-  阵营：前 2 个是 `wolf`，其余 `good`。
+- 角色 key（9 种）：
+  `werewolf` 狼人、`white_wolf_king` 白狼王、`seer` 预言家、`witch` 女巫、`hunter` 猎人、`guard` 守卫、`knight` 骑士、`wolf_child` 狼孩子、`villager` 平民。
+  阵营：前 2 个是 `wolf`，其余 `good`（狼孩子初始为好人，榜样出局后下一夜变狼）。
 
 ---
 
@@ -101,9 +101,9 @@
 2. **发牌**：`start` → 玩家端发现 `myRole` 变化 → 正面亮 3 秒 → 自动翻到背面 → 轻触再翻。
 3. **夜晚**：上帝端点「天黑请闭眼」→ 本地播狼嚎+旁白，同时 `phase {phase:'night', round, line:'天黑请闭眼'}`；之后各神职「请睁眼 / 请闭眼」→ `phase {phase:'night', line:'预言家请睁眼'}` 等（只更新字幕）。哪些神职出现由 `board.counts` 决定：
    - 任一狼角色（`werewolf`/`white_wolf_king`）→ 一组「狼人（含白狼王时显示「狼人 / 白狼王」）请睁眼/闭眼」；
-   - 有 `seer` → 预言家组；有 `witch` → 女巫组；有 `guard` → 守卫组。顺序：狼 → 预言家 → 女巫 → 守卫。
+   - 有 `wolf_child` → 狼孩子组（首夜选榜样）；有 `seer` → 预言家组；有 `witch` → 女巫组；有 `guard` → 守卫组。顺序：狼 → 狼孩子 → 预言家 → 女巫 → 守卫。
 4. **天亮**：`phase {phase:'day', line:'天亮了'}`；倒牌播报前上帝先在座位网格点 `mark {seat, alive:false}`，再点「宣布倒牌」（本地按座位号播 `num_N` 旁白）；平安夜直接播。
-5. **投票**：`phase {line:'请投票'}` → `mark` 出局 → 「宣布投票出局」播报（已在前一步「宣布倒牌」播过的座位不会重复播）。
+5. **投票**：`phase {line:'请投票'}` → `mark` 出局 → 「宣布投票出局」播报（已在前一步「宣布倒牌」播过的座位不会重复播）；板子里有 `knight` 时，在「请发言」与「请投票」之间多一步 `phase {phase:'day', line:'骑士可发动决斗'}`。
 6. **结算**：`finish {winner}` → 玩家端显示结算横幅（不暴露他人身份）；`reset` 回大厅。`restart` 只是用 `board.roles` 再调一次 `start`。
 
 > 玩家端**没有**投票/标记接口：V1 所有写操作只有上帝 token 能做（`forbidden` 拦截）。
@@ -119,5 +119,5 @@
 
 - 卡面：`assets/cards/<roleKey>.webp`（另有 `back.webp` 卡背），720 宽竖版。
 - 文本：角色中文名 / 英文名 / 一句话简介见 `js/roles.js` 的 `ROLES`。
-- 声音：`assets/audio/narrator/<name>.mp3`（32 条克隆音色旁白）、`assets/audio/sfx/<name>.mp3`（8 个音效），清单见 `js/audio.js` 的 `NARR_NAMES` / `SFX_NAMES`。
+- 声音：`assets/audio/narrator/<name>.mp3`（35 条克隆音色旁白）、`assets/audio/sfx/<name>.mp3`（8 个音效），清单见 `js/audio.js` 的 `NARR_NAMES` / `SFX_NAMES`。
 - 二维码：上帝端把 `https://jingw-ui.github.io/Games/werewolf/play.html?room=<roomId>` 编成二维码即可（本地库 `qrcode-generator`）。

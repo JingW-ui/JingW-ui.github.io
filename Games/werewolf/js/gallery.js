@@ -2,7 +2,7 @@
  * 用法：
  *   1) 任意带 data-open-gallery 属性的元素点击即可打开（如 <button data-open-gallery>全部卡牌</button>）；
  *   2) 或直接调用 window.WWGallery.open() / .close()。
- * 弹窗：九宫格式展示全部 7 张角色卡 + 卡背；点击任意卡片放大查看，再点一下返回。
+ * 弹窗：九宫格式展示全部 9 张角色卡 + 卡背；点击任意卡片放大查看，再点一下返回。
  */
 (function () {
   'use strict';
@@ -14,6 +14,8 @@
     { key: 'witch', name: '女巫', src: 'assets/cards/witch.webp', desc: '拥有解药和毒药各一瓶，每晚最多使用一瓶：可救回被刀者，或毒杀一名玩家。' },
     { key: 'hunter', name: '猎人', src: 'assets/cards/hunter.webp', desc: '出局时可开枪带走一名玩家，被女巫毒死时无法开枪。' },
     { key: 'guard', name: '守卫', src: 'assets/cards/guard.webp', desc: '每晚守护一名玩家使其免受狼人袭击，不能连续两晚守护同一人。' },
+    { key: 'knight', name: '骑士', src: 'assets/cards/knight.webp', desc: '好人阵营。白天投票前可翻牌决斗一名玩家：对方是狼人则对方出局，否则骑士出局。' },
+    { key: 'wolf_child', name: '狼孩子', src: 'assets/cards/wolf_child.webp', desc: '开局属于好人阵营，首夜选择一名榜样；榜样出局后，下一夜变成狼人并加入狼队。' },
     { key: 'villager', name: '平民', src: 'assets/cards/villager.webp', desc: '没有特殊技能，凭发言与推理找出狼人，用投票把狼人放逐出局。' },
     { key: 'back', name: '卡背', src: 'assets/cards/back.webp', desc: '身份牌盖住时的背面，轻触卡牌可随时翻开查看自己的身份。' },
   ];

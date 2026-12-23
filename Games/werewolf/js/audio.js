@@ -9,6 +9,7 @@ window.WWAudio = (function () {
   var NARR_NAMES = [
     'game_start', 'night_close', 'wolf_open', 'wolf_close', 'wolf_king_open',
     'seer_open', 'seer_close', 'witch_open', 'witch_close', 'guard_open', 'guard_close',
+    'wolf_child_open', 'wolf_child_close', 'knight_duel',
     'day_break', 'peaceful_night', 'night_dead_prefix', 'vote_out_prefix', 'speak', 'vote',
     'wolf_win', 'good_win', 'reveal',
     'num_1', 'num_2', 'num_3', 'num_4', 'num_5', 'num_6', 'num_7', 'num_8', 'num_9', 'num_10', 'num_11', 'num_12',
