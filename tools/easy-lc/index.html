@@ -40,7 +40,7 @@ body {
 }
 /* —— 顶栏（LC 导航条式样）—— */
 .topbar { position: sticky; top: 0; z-index: 40; background: var(--bg); border-bottom: 1px solid var(--border-soft); }
-.topbar-inner { max-width: 1480px; margin: 0 auto; padding: 0 16px; display: flex; align-items: center; gap: 12px; height: 56px; }
+.topbar-inner { max-width: none; margin: 0 auto; padding: 0 16px; display: flex; align-items: center; gap: 12px; height: 56px; }
 .brand-ic { width: 34px; height: 34px; border-radius: 8px; background: var(--orange); color: #fff; font-family: 'Courier New', monospace; font-weight: 800; font-size: 12.5px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; letter-spacing: -1px; }
 .brand-t h1 { font-size: 16px; font-weight: 700; color: var(--text); line-height: 1.25; letter-spacing: -0.01em; }
 .brand-t .sub { font-size: 11px; color: var(--text-3); line-height: 1.3; }
@@ -52,7 +52,7 @@ body {
 .topbar-list-btn:active { background: var(--hover); color: var(--text); }
 .topbar-list-btn:focus-visible { outline: 2px solid var(--green); outline-offset: -2px; }
 .topbar-list-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
-.wrap { max-width: 1480px; margin: 0 auto; padding: 0 16px 16px; }
+.wrap { max-width: none; margin: 0; padding: 0; }
 /* —— 工具栏 —— */
 .toolbar { margin-top: 16px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .search-box { position: relative; flex: 1 1 220px; max-width: 340px; }
@@ -108,7 +108,7 @@ body {
 .lc-toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 8px); background: #1a1a1a; color: #fff; font-size: 12.5px; padding: 8px 14px; border-radius: 8px; opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease; z-index: 80; max-width: calc(100vw - 32px); text-align: center; }
 .lc-toast.show { opacity: 1; transform: translate(-50%, 0); }
 /* —— LeetCode 风格刷题工作台：左题面 / 右代码，题库为左侧抽屉 —— */
-.lc-body { display: block; margin-top: 10px; }
+.lc-body { display: block; margin-top: 0; }
 .drawer-mask { display: none; }
 .list-panel { display: none; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
 @media (min-width: 961px) {
@@ -163,10 +163,10 @@ body.mob-list-open .mob-list-bar { display: flex; align-items: center; justify-c
 .lc-empty { padding: 26px 10px; text-align: center; color: var(--text-3); font-size: 12.5px; }
 /* —— 刷题工作台（桌面：左题面 / 右代码）—— */
 .detail-panel {
-    position: sticky; top: 68px; height: calc(100vh - 80px); max-height: none;
+    position: sticky; top: 57px; height: calc(100vh - 57px); max-height: none;
     display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
     grid-template-rows: auto minmax(0, 1fr);
-    background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+    background: var(--panel); border: none; border-radius: 0;
     overflow: hidden; padding: 0;
 }
 .left-pane { grid-column: 1; grid-row: 2; min-height: 0; overflow-y: auto; border-right: 1px solid var(--border-soft); background: var(--panel); }
@@ -609,11 +609,6 @@ body.code-fullscreen .detail-panel { z-index: 96; }
             </section>
         </aside>
     </div>
-
-    <footer class="lc-foot">
-        题面数据抓取自 <a href="https://leetcode.cn/studyplan/top-interview-150/" target="_blank" rel="noopener">LeetCodecn · Top Interview 150</a>（<span id="lcUpdated">–</span>），题目版权归原作者所有，本页仅供个人学习。<br>
-        打卡记录仅保存在本机浏览器 · <a href="../">返回工具箱</a>
-    </footer>
 </div>
 
 <noscript><div class="lc-foot">本页需要启用 JavaScript 才能浏览题库。</div></noscript>
@@ -1789,7 +1784,6 @@ json.dumps(_run(), ensure_ascii=False)`;
     });
 
     document.getElementById('statTotal').textContent = DATA.length;
-    document.getElementById('lcUpdated').textContent = BUILT ? '抓取于 ' + BUILT : '';
     document.body.classList.remove('mob-list-open');
     renderDd();
     renderProgress();
