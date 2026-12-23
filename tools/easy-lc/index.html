@@ -238,9 +238,9 @@ body.mob-list-open .mob-list-bar { display: flex; align-items: center; justify-c
 .lc-content hr { border: none; border-top: 1px solid var(--border-soft); margin: 1.2em 0; }
 .lc-content table { border-collapse: collapse; margin: 0.9em 0; font-size: 13px; }
 .lc-content th, .lc-content td { border: 1px solid var(--border); padding: 6px 12px; }
-.detail-nav { display: flex; gap: 10px; margin-top: 16px; }
-.detail-nav .action-btn { flex: 1; justify-content: center; }
-.detail-nav .action-btn:disabled { opacity: 0.35; cursor: default; pointer-events: none; }
+.practice-nav { display: inline-flex; align-items: center; gap: 2px; }
+.practice-nav .action-btn { padding: 7px 8px; }
+.practice-nav .action-btn:disabled { opacity: 0.35; cursor: default; pointer-events: none; }
 /* —— 前置基础知识（独立板块，默认从未查看状态直接切入）—— */
 .basics-box { margin-top: 0; padding: 0; border: none; border-radius: 0; background: transparent; }
 .basics-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
@@ -295,7 +295,6 @@ body.code-fullscreen .detail-panel { z-index: 96; }
 .practice-status.err { color: #cf222e; }
 .practice-results { margin-top: 8px; }
 .practice-results:empty { display: none; }
-.practice-nav { display: none; }
 .practice-summary { font-size: 12.5px; font-weight: 600; padding: 8px 10px; border-radius: 8px; margin-bottom: 8px; background: var(--bg); border: 1px solid var(--border-soft); color: var(--text-2); }
 .practice-summary.ok { color: var(--green); border-color: var(--green-border); background: var(--green-dim); }
 .practice-summary.err { color: #cf222e; border-color: #f0c2c0; background: #fff5f5; }
@@ -440,12 +439,10 @@ body.code-fullscreen .detail-panel { z-index: 96; }
     .code-statusbar { height: 25px; padding: 0 10px; font-size: 10.5px; }
     .code-shell.fullscreen { inset: 0; border: none; border-radius: 0; }
     .practice-bottom { max-height: none; overflow: visible; padding: 0; border-top: none; background: transparent; }
-    .practice-bar { margin-top: 8px; }
+    .practice-bar { margin-top: 8px; gap: 2px; }
+    .practice-bar .action-btn { padding: 6px 6px; font-size: 12px; }
     .practice-status { margin-left: 0; text-align: left; }
     .practice-results { margin-top: 10px; }
-    .practice-nav { display: flex; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-soft); }
-    .practice-nav .action-btn { flex: 1; justify-content: center; }
-    .practice-nav .action-btn:disabled { opacity: 0.35; cursor: default; pointer-events: none; }
     .answer-box { margin-top: 0; padding: 0; }
     .ans-code pre { font-size: 11.5px; -webkit-overflow-scrolling: touch; }
     .ans-code pre code { font-size: 11.5px; }
@@ -565,10 +562,6 @@ body.code-fullscreen .detail-panel { z-index: 96; }
                             <div class="answer-body" id="lcAnswerBody"></div>
                         </div>
                     </div>
-                    <div class="detail-nav">
-                        <button class="action-btn" id="lcPrev" type="button">← 上一题</button>
-                        <button class="action-btn" id="lcNext" type="button">下一题 →</button>
-                    </div>
                 </div>
             </section>
             <section class="right-pane" id="lcRightPane" aria-label="代码编辑与判题">
@@ -602,16 +595,16 @@ body.code-fullscreen .detail-panel { z-index: 96; }
                                     <button class="action-btn practice-btn-run" id="lcPracticeRun" type="button">运行并判题</button>
                                     <button class="action-btn" id="lcPracticeReset" type="button">重置模板</button>
                                     <button class="action-btn" id="lcPracticeCopy" type="button">复制代码</button>
+                                    <div class="practice-nav">
+                                        <button class="action-btn" id="lcPrev" type="button">← 上一题</button>
+                                        <button class="action-btn" id="lcNext" type="button">下一题 →</button>
+                                    </div>
                                     <span class="practice-status" id="lcPracticeStatus" role="status" aria-live="polite"></span>
                                 </div>
                                 <div class="practice-results" id="lcPracticeResults"></div>
                             </div>
                         </div>
                     </div>
-                </div>
-                <div class="practice-nav">
-                    <button class="action-btn js-nav-prev" id="lcPrevM" type="button">← 上一题</button>
-                    <button class="action-btn js-nav-next" id="lcNextM" type="button">下一题 →</button>
                 </div>
             </section>
         </aside>
@@ -870,10 +863,9 @@ body.code-fullscreen .detail-panel { z-index: 96; }
     /* 上一题 / 下一题 跟随当前筛选结果；若当前题被筛掉，则跳到筛选结果的首/尾题 */
     function updateNav() {
         var view = state.view, pos = view.indexOf(state.sel);
-        var disabledPrev = !view.length || (pos !== -1 && pos <= 0);
-        var disabledNext = !view.length || (pos !== -1 && pos >= view.length - 1);
-        ['lcPrev', 'lcPrevM'].forEach(function (id) { var b = document.getElementById(id); if (b) b.disabled = disabledPrev; });
-        ['lcNext', 'lcNextM'].forEach(function (id) { var b = document.getElementById(id); if (b) b.disabled = disabledNext; });
+        var prev = document.getElementById('lcPrev'), next = document.getElementById('lcNext');
+        if (prev) prev.disabled = !view.length || (pos !== -1 && pos <= 0);
+        if (next) next.disabled = !view.length || (pos !== -1 && pos >= view.length - 1);
     }
     function stepSel(delta) {
         var view = state.view;
@@ -1783,8 +1775,6 @@ json.dumps(_run(), ensure_ascii=False)`;
     });
     document.getElementById('lcPrev').addEventListener('click', function () { stepSel(-1); });
     document.getElementById('lcNext').addEventListener('click', function () { stepSel(1); });
-    document.getElementById('lcPrevM').addEventListener('click', function () { stepSel(-1); });
-    document.getElementById('lcNextM').addEventListener('click', function () { stepSel(1); });
     document.getElementById('lcClose').addEventListener('click', openMobileList);
     document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') {
