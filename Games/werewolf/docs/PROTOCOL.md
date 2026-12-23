@@ -56,7 +56,7 @@
   "status": "lobby | playing | finished",
   "round": 0, "phase": "lobby | night | day | over", "line": "天黑请闭眼",
   "winner": null,                       // null | "wolf" | "good"
-  "maxPlayers": 12, "locked": false,
+  "maxPlayers": 20, "locked": false,
   "settings": { "auto": true, "manual": null },   // manual: {werewolf:2,seer:1,...} | null
   "board": null,                        // 发牌后: { "roles": ["werewolf",...], "counts": {"werewolf":2,...} }
   "playedAt": null, "createdAt": 0, "updatedAt": 0,
@@ -85,7 +85,7 @@
 
 | action | 参数 | 说明 / 专属错误 |
 |---|---|---|
-| `updateSettings` | `settings: { auto?:bool, manual?:{role:count}|null, maxPlayers?:int, locked?:bool, hostName?:string }` | `manual` 传 `null` 表示关闭手动板子；各角色数服务端只逐项 clamp 到 0..12（**不校验总数**，总数在 `start` 时校验）。`maxPlayers` 2..12 → `bad_max_players`，小于当前人数 → `max_players_too_small` |
+| `updateSettings` | `settings: { auto?:bool, manual?:{role:count}|null, maxPlayers?:int, locked?:bool, hostName?:string }` | `manual` 传 `null` 表示关闭手动板子；各角色数服务端只逐项 clamp 到 0..20（**不校验总数**，总数在 `start` 时校验）。`maxPlayers` 2..20 → `bad_max_players`，小于当前人数 → `max_players_too_small` |
 | `kick` | `seat: int` | 仅大厅 → `not_lobby`；座位不存在 → `no_such_player` |
 | `start`（别名 `deal`） | `roles: [roleKey...]` | 长度必须 = 当前玩家数（`roles_count_mismatch`）；人数 ≥2（`not_enough_players`）；未知角色 `unknown_role`；缺/空 `bad_roles`。成功后：随机洗牌发牌、`status=playing, locked=true, round=1, phase=night, line='天黑请闭眼', board={roles,counts}`、所有玩家 `alive=true` |
 | `phase` | `phase?: string`, `round?: int`, `line?: string` | 仅 `playing` 时可用（`not_playing`）。改阶段/轮次/大字字幕（`line` 最长 60 字符，会同步到玩家端 ticker） |

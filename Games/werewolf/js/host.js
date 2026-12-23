@@ -144,7 +144,7 @@
   function renderLobby() {
     var r = H.room;
     $('roomCodeText').textContent = H.roomId;
-    $('playerCountText').textContent = playerCount() + ' / ' + (r.maxPlayers || 12);
+    $('playerCountText').textContent = playerCount() + ' / ' + (r.maxPlayers || WW.MAX_PLAYERS);
     $('roomStatusText').textContent = r.locked ? '已锁定' : '';
 
     var list = (r.players || []).slice().sort(function (a, b) { return a.seat - b.seat; });
@@ -232,7 +232,7 @@
     if (s.manual && typeof s.manual === 'object') {
       WW.ROLE_ORDER.forEach(function (k) { manual[k] = Math.max(0, Math.floor(Number(s.manual[k]) || 0)); });
     }
-    H.draft = { mode: isManual ? 'manual' : 'auto', manual: manual, hostName: r.hostName || '上帝', maxPlayers: r.maxPlayers || 12, locked: !!r.locked };
+    H.draft = { mode: isManual ? 'manual' : 'auto', manual: manual, hostName: r.hostName || '上帝', maxPlayers: r.maxPlayers || WW.MAX_PLAYERS, locked: !!r.locked };
     $('setHostName').value = H.draft.hostName;
     $('setMaxPlayers').value = H.draft.maxPlayers;
     $('setLocked').checked = H.draft.locked;
@@ -292,7 +292,7 @@
     var maxPlayers = Math.floor(Number($('setMaxPlayers').value));
     var locked = $('setLocked').checked;
     var err = '';
-    if (!isFinite(maxPlayers) || maxPlayers < 2 || maxPlayers > 12) err = '房间人数上限需在 2–12 之间';
+    if (!isFinite(maxPlayers) || maxPlayers < WW.MIN_PLAYERS || maxPlayers > WW.MAX_PLAYERS) err = '房间人数上限需在 ' + WW.MIN_PLAYERS + '–' + WW.MAX_PLAYERS + ' 之间';
     else if (maxPlayers < n) err = '人数上限不能小于已入座人数（' + n + '）';
     if (!err && d.mode === 'manual' && n >= 2) {
       var total = 0; WW.ROLE_ORDER.forEach(function (k) { total += d.manual[k]; });
