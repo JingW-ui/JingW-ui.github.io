@@ -26,6 +26,7 @@
     --orange: #ffa116;
     --radius: 12px;
     --transition: all 0.15s ease;
+    --mono: ui-monospace, 'SFMono-Regular', 'Menlo', 'Monaco', 'Cascadia Code', 'Consolas', 'Liberation Mono', monospace;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { -webkit-text-size-adjust: 100%; }
@@ -206,17 +207,37 @@ body {
 .basics-name { font-size: 13px; font-weight: 700; color: var(--text); line-height: 1.65; word-break: break-word; }
 .basics-desc { margin-top: 2px; font-size: 12.5px; color: var(--text-2); line-height: 1.7; }
 .basics-ex { display: inline-block; margin-top: 5px; padding: 2px 7px; border: 1px solid var(--border-soft); border-radius: 5px; background: var(--panel-2); font-family: 'Courier New', monospace; font-size: 11.5px; color: var(--text-2); line-height: 1.65; word-break: break-word; white-space: pre-wrap; max-width: 100%; }
-/* —— 代码练习（独立板块）—— */
+/* —— 代码练习（LeetCode 风格编辑器）—— */
 .practice-box { margin-top: 0; border: none; border-radius: 0; background: transparent; overflow: visible; }
 .practice-body { padding: 0; }
-.practice-editor-wrap { position: relative; width: 100%; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); overflow: hidden; }
-.practice-editor-wrap:focus-within { border-color: #bdbdbd; box-shadow: 0 0 0 2px #f0f0f1; }
-.practice-editor, .practice-highlight { margin: 0; padding: 12px 14px; font-family: 'Courier New', monospace; font-size: 13px; line-height: 1.6; tab-size: 4; white-space: pre; letter-spacing: normal; word-spacing: normal; }
-.practice-highlight { position: absolute; inset: 0; overflow: hidden; pointer-events: none; color: var(--text); background: var(--bg); }
+.code-shell { display: flex; flex-direction: column; width: 100%; border: 1px solid var(--border); border-radius: 10px; background: #fff; overflow: hidden; }
+.code-shell:focus-within { border-color: #c9c9c9; box-shadow: 0 0 0 2px #f2f2f3; }
+.code-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 40px; padding: 0 8px 0 13px; background: #fafafa; border-bottom: 1px solid var(--border-soft); }
+.code-head-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.code-glyph { font-family: var(--mono); font-size: 12px; font-weight: 800; color: var(--green); letter-spacing: -0.8px; line-height: 1; }
+.code-title { font-size: 13px; font-weight: 700; color: var(--text); line-height: 1; }
+.code-lang { margin-left: 2px; padding-left: 10px; border-left: 1px solid var(--border); font-size: 11.5px; color: var(--text-3); line-height: 1; }
+.code-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; border: none; border-radius: 6px; background: transparent; color: var(--text-3); cursor: pointer; transition: var(--transition); }
+.code-icon-btn:hover, .code-icon-btn:active { background: var(--hover); color: var(--text); }
+.code-icon-btn:focus-visible { outline: 2px solid var(--green); outline-offset: -2px; }
+.code-icon-btn svg { width: 15px; height: 15px; }
+.code-icon-btn .icon-collapse { display: none; }
+.code-icon-btn.on .icon-expand { display: none; }
+.code-icon-btn.on .icon-collapse { display: block; }
+.code-editor-area { position: relative; background: #fff; }
+.code-gutter { position: absolute; top: 0; left: 0; bottom: 0; z-index: 2; width: 46px; padding: 14px 10px 14px 0; overflow: hidden; background: #fcfcfc; border-right: 1px solid #f1f1f2; font-family: var(--mono); font-size: 12px; line-height: 21px; color: #a0a0a5; text-align: right; white-space: pre; user-select: none; pointer-events: none; }
+.practice-editor, .practice-highlight { margin: 0; padding: 14px 18px 14px 58px; font-family: var(--mono); font-size: 13px; line-height: 21px; tab-size: 4; white-space: pre; letter-spacing: normal; word-spacing: normal; }
+.practice-highlight { position: absolute; inset: 0; overflow: hidden; pointer-events: none; color: var(--text); background: #fff; }
 .practice-highlight code { display: block; font: inherit; white-space: pre; }
-.practice-editor { position: relative; z-index: 1; display: block; width: 100%; min-height: 380px; resize: vertical; border: none; border-radius: 0; background: transparent; color: transparent; -webkit-text-fill-color: transparent; caret-color: var(--text); overflow: auto; outline: none; }
+.practice-editor { position: relative; z-index: 1; display: block; width: 100%; height: 400px; min-height: 0; resize: none; border: none; border-radius: 0; background: transparent; color: transparent; -webkit-text-fill-color: transparent; caret-color: var(--text); overflow: auto; outline: none; -webkit-overflow-scrolling: touch; }
 .practice-editor::placeholder { color: var(--text-3); -webkit-text-fill-color: var(--text-3); }
-.practice-editor::selection { background: rgba(38, 179, 95, 0.22); }
+.practice-editor::selection { background: rgba(38, 179, 95, 0.20); }
+.code-statusbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 26px; padding: 0 12px; background: #fafafa; border-top: 1px solid var(--border-soft); font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; line-height: 1; }
+.code-statusbar span { white-space: nowrap; }
+.code-shell.fullscreen { position: fixed; inset: 12px; z-index: 95; border-radius: 12px; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.18); }
+.code-shell.fullscreen .code-editor-area { flex: 1; min-height: 0; }
+.code-shell.fullscreen .practice-editor { height: 100%; min-height: 0; }
+body.code-fullscreen { overflow: hidden; }
 .practice-bar { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-top: 8px; }
 .practice-btn-run { background: transparent; color: var(--green); font-weight: 600; }
 .practice-btn-run:hover { background: var(--green-dim); color: var(--green); }
@@ -352,8 +373,12 @@ body {
     .basics-box { margin-top: 0; padding: 0; }
     .practice-box { margin-top: 0; }
     .practice-body { padding: 0; }
-    .practice-editor, .practice-highlight { padding: 10px 12px; font-size: 13px; }
-    .practice-editor { min-height: 340px; }
+    .code-head { height: 38px; padding: 0 6px 0 11px; }
+    .code-gutter { width: 38px; padding: 12px 8px 12px 0; font-size: 11.5px; line-height: 20px; }
+    .practice-editor, .practice-highlight { padding: 12px 12px 12px 46px; font-size: 12.5px; line-height: 20px; }
+    .practice-editor { height: 340px; }
+    .code-statusbar { height: 25px; padding: 0 10px; font-size: 10.5px; }
+    .code-shell.fullscreen { inset: 0; border: none; border-radius: 0; }
     .answer-box { margin-top: 0; padding: 0; }
     .ans-code pre { font-size: 11.5px; -webkit-overflow-scrolling: touch; }
     .ans-code pre code { font-size: 11.5px; }
@@ -468,9 +493,27 @@ body {
             <div class="tab-panel" id="lcPanelPractice" role="tabpanel" aria-labelledby="lcTabPractice" hidden>
                 <div class="practice-box" id="lcPracticeBox">
                     <div class="practice-body">
-                        <div class="practice-editor-wrap">
-                            <pre class="practice-highlight" id="lcPracticeHighlight" aria-hidden="true"><code></code></pre>
-                            <textarea class="practice-editor" id="lcPracticeCode" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" wrap="off" placeholder="在这里写 Python 3 代码…"></textarea>
+                        <div class="code-shell" id="lcCodeShell">
+                            <div class="code-head">
+                                <div class="code-head-left">
+                                    <span class="code-glyph" aria-hidden="true">&lt;/&gt;</span>
+                                    <span class="code-title">代码</span>
+                                    <span class="code-lang">Python 3</span>
+                                </div>
+                                <button class="code-icon-btn" id="lcPracticeFull" type="button" title="全屏编辑" aria-label="全屏编辑" aria-pressed="false">
+                                    <svg class="icon-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+                                    <svg class="icon-collapse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8H5a2 2 0 0 1-2-2V3M16 8h3a2 2 0 0 0 2-2V3M8 16H5a2 2 0 0 0-2 2v3M16 16h3a2 2 0 0 1 2 2v3"/></svg>
+                                </button>
+                            </div>
+                            <div class="code-editor-area">
+                                <div class="code-gutter" id="lcCodeGutter" aria-hidden="true">1</div>
+                                <pre class="practice-highlight" id="lcPracticeHighlight" aria-hidden="true"><code></code></pre>
+                                <textarea class="practice-editor" id="lcPracticeCode" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" wrap="off" placeholder="在这里写 Python 3 代码…"></textarea>
+                            </div>
+                            <div class="code-statusbar">
+                                <span id="lcCodeSaved">已存储</span>
+                                <span id="lcCodePos">行 1, 列 1</span>
+                            </div>
                         </div>
                         <div class="practice-bar">
                             <button class="action-btn practice-btn-run" id="lcPracticeRun" type="button">运行并判题</button>
@@ -861,14 +904,67 @@ body {
         el.className = 'practice-status' + (cls ? ' ' + cls : '');
     }
 
+    function syncPracticeScroll() {
+        var editor = document.getElementById('lcPracticeCode');
+        var pre = document.getElementById('lcPracticeHighlight');
+        var gutter = document.getElementById('lcCodeGutter');
+        if (!editor) return;
+        if (pre) { pre.scrollTop = editor.scrollTop; pre.scrollLeft = editor.scrollLeft; }
+        if (gutter) gutter.scrollTop = editor.scrollTop;
+    }
+
+    function syncCodeGutter() {
+        var editor = document.getElementById('lcPracticeCode');
+        var gutter = document.getElementById('lcCodeGutter');
+        if (!editor || !gutter) return;
+        var codeLines = (editor.value || '').split('\n').length + 1;
+        var count = Math.max(codeLines, 1);
+        if (gutter.getAttribute('data-n') !== String(count)) {
+            var nums = [];
+            for (var i = 1; i <= count; i++) nums.push(i);
+            gutter.textContent = nums.join('\n');
+            gutter.setAttribute('data-n', String(count));
+        }
+        gutter.scrollTop = editor.scrollTop;
+    }
+
+    function updateCodePos() {
+        var editor = document.getElementById('lcPracticeCode');
+        var pos = document.getElementById('lcCodePos');
+        if (!editor || !pos) return;
+        var start = typeof editor.selectionStart === 'number' ? editor.selectionStart : 0;
+        var rows = (editor.value || '').slice(0, start).split('\n');
+        pos.textContent = '行 ' + rows.length + ', 列 ' + (rows[rows.length - 1].length + 1);
+    }
+
     function syncPracticeHighlight() {
         var editor = document.getElementById('lcPracticeCode');
         var pre = document.getElementById('lcPracticeHighlight');
         if (!editor || !pre || !pre.firstElementChild) return;
         var code = editor.value || '';
         pre.firstElementChild.innerHTML = highlightPy(code) + (code && code.charAt(code.length - 1) === '\n' ? ' ' : '');
-        pre.scrollTop = editor.scrollTop;
-        pre.scrollLeft = editor.scrollLeft;
+        syncPracticeScroll();
+        syncCodeGutter();
+        updateCodePos();
+    }
+
+    function setCodeFullscreen(on) {
+        var shell = document.getElementById('lcCodeShell');
+        var btn = document.getElementById('lcPracticeFull');
+        if (!shell || !btn) return;
+        shell.classList.toggle('fullscreen', !!on);
+        btn.classList.toggle('on', !!on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        btn.title = on ? '退出全屏' : '全屏编辑';
+        btn.setAttribute('aria-label', btn.title);
+        document.body.classList.toggle('code-fullscreen', !!on);
+        requestAnimationFrame(function () {
+            syncPracticeHighlight();
+            if (on) {
+                var editor = document.getElementById('lcPracticeCode');
+                if (editor) editor.focus();
+            }
+        });
     }
 
     function setPracticeRunning(running) {
@@ -910,6 +1006,7 @@ body {
         box.style.display = '';
         practiceSlug = p.slug;
         editor.value = (typeof drafts[p.slug] === 'string') ? drafts[p.slug] : prac.template;
+        try { editor.selectionStart = editor.selectionEnd = 0; } catch (e) {}
         editor.scrollTop = 0;
         editor.scrollLeft = 0;
         syncPracticeHighlight();
@@ -1334,7 +1431,9 @@ json.dumps(_run(), ensure_ascii=False)`;
             var panel = document.getElementById('lcPanel' + key.charAt(0).toUpperCase() + key.slice(1));
             if (panel) panel.hidden = key !== name;
         }
+        if (name !== 'practice') setCodeFullscreen(false);
         if (name === 'answer') ensureAnswerOpen();
+        if (name === 'practice') syncPracticeHighlight();
         if (isMobile()) window.scrollTo(0, 0);
         else document.getElementById('lcDetail').scrollTop = 0;
         console.log('[easylc] tab=' + name);
@@ -1497,7 +1596,23 @@ json.dumps(_run(), ensure_ascii=False)`;
         copyText(problemCopyText(p), this);
     });
     document.getElementById('lcPracticeCode').addEventListener('input', onPracticeEditorInput);
-    document.getElementById('lcPracticeCode').addEventListener('scroll', syncPracticeHighlight, { passive: true });
+    document.getElementById('lcPracticeCode').addEventListener('scroll', syncPracticeScroll, { passive: true });
+    document.getElementById('lcPracticeCode').addEventListener('keyup', updateCodePos);
+    document.getElementById('lcPracticeCode').addEventListener('click', updateCodePos);
+    document.getElementById('lcPracticeCode').addEventListener('select', updateCodePos);
+    document.getElementById('lcPracticeFull').addEventListener('click', function () {
+        setCodeFullscreen(!document.getElementById('lcCodeShell').classList.contains('fullscreen'));
+    });
+    document.addEventListener('keydown', function (e) {
+        var shell = document.getElementById('lcCodeShell');
+        if (e.key === 'Escape' && shell && shell.classList.contains('fullscreen')) {
+            e.preventDefault();
+            setCodeFullscreen(false);
+        }
+    });
+    window.addEventListener('resize', function () {
+        if (!document.getElementById('lcPanelPractice').hidden) syncCodeGutter();
+    });
     document.getElementById('lcPracticeCode').addEventListener('keydown', function (e) {
         if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runPractice(); return; }
         if (e.isComposing) return;
@@ -1522,6 +1637,7 @@ json.dumps(_run(), ensure_ascii=False)`;
         delete drafts[p.slug];
         saveDrafts();
         editor.value = prac.template;
+        try { editor.selectionStart = editor.selectionEnd = 0; } catch (e) {}
         editor.scrollTop = 0;
         editor.scrollLeft = 0;
         syncPracticeHighlight();
