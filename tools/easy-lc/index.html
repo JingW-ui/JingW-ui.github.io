@@ -259,8 +259,11 @@ body.mob-list-open .mob-list-bar { display: flex; align-items: center; justify-c
 .basics-idx { flex: none; width: 24px; height: 24px; margin-top: 1px; border-radius: 7px; background: var(--green-dim); color: var(--green); font-family: var(--mono); font-size: 11.5px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
 .basics-name { font-size: 15px; font-weight: 700; color: var(--text); line-height: 1.55; word-break: break-word; }
 .basics-desc { margin: 6px 0 0 34px; font-size: 13px; color: var(--text-2); line-height: 1.75; word-break: break-word; }
-.basics-visual { margin: 11px 0 0 34px; padding: 11px 13px; border: 1px solid #edf0f2; border-radius: 10px; background: #fafbfc; overflow-x: auto; }
-.basics-code { margin: 10px 0 0 34px; border: 1px solid #e6e9ec; border-radius: 10px; overflow: hidden; background: #f7f8fa; }
+.basics-body { margin: 11px 0 0 34px; display: flex; flex-direction: column; gap: 10px; }
+.basics-body.single { display: block; }
+.basics-body.single .basics-code { margin-top: 0; }
+.basics-visual { padding: 11px 13px; border: 1px solid #edf0f2; border-radius: 10px; background: #fafbfc; overflow-x: auto; }
+.basics-code { border: 1px solid #e6e9ec; border-radius: 10px; overflow: hidden; background: #f7f8fa; }
 .basics-code-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 5px 8px 5px 12px; background: #eef1f3; border-bottom: 1px solid #e2e6e9; }
 .basics-code-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 700; color: var(--text-2); }
 .basics-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); display: inline-block; }
@@ -270,6 +273,18 @@ body.mob-list-open .mob-list-bar { display: flex; align-items: center; justify-c
 .basics-copy:focus-visible { outline: 2px solid var(--green); outline-offset: 1px; }
 .basics-code pre { margin: 0; padding: 10px 13px; background: #f7f8fa; overflow-x: auto; font-family: var(--mono); font-size: 12.5px; line-height: 1.7; color: var(--text); }
 .basics-code pre code { font-family: inherit; white-space: pre; word-break: normal; }
+/* 宽屏桌面：图解与示例并排，充分利用卡片右侧空间 */
+@media (min-width: 1200px) {
+    .basics-body:not(.single) { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr); gap: 10px; align-items: stretch; }
+    .basics-body:not(.single) .basics-visual { display: flex; flex-direction: column; justify-content: center; }
+    .basics-body:not(.single) .basics-code { display: flex; flex-direction: column; min-width: 0; }
+    .basics-body:not(.single) .basics-code pre { flex: 1; display: flex; align-items: center; padding: 12px 14px; overflow-x: visible; }
+    .basics-body:not(.single) .basics-code pre code { display: block; width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.75; }
+    .basics-body:not(.single) .bv-pill { font-size: 12.5px; padding: 6px 10px; }
+    .basics-body:not(.single) .bv-val { min-width: 40px; padding: 6px 9px; font-size: 13px; }
+    .basics-body:not(.single) .bv-col { min-width: 40px; }
+    .basics-body:not(.single) .bv-tree-side, .basics-body:not(.single) .bv-stack-side { min-width: 120px; flex-basis: 120px; }
+}
 /* 图文演示组件 */
 .bv-flow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .bv-unit { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; max-width: 100%; }
@@ -519,7 +534,7 @@ body.is-resizing-code, body.is-resizing-code * { cursor: row-resize !important; 
     .basics-title { font-size: 15px; }
     .basics-list { gap: 10px; }
     .basics-item { padding: 13px 13px 14px; }
-    .basics-desc, .basics-visual, .basics-code { margin-left: 0; }
+    .basics-desc, .basics-body { margin-left: 0; }
     .basics-desc { margin-top: 7px; }
     .basics-visual { padding: 10px; }
     .basics-code pre { font-size: 11.5px; padding: 9px 11px; }
@@ -1405,11 +1420,13 @@ body.is-resizing-code, body.is-resizing-code * { cursor: row-resize !important; 
                 + '<div class="basics-item-head"><span class="basics-idx">' + (idx < 10 ? '0' : '') + idx + '</span><div class="basics-name">' + esc(b.title) + '</div></div>';
             if (b.desc) h += '<div class="basics-desc">' + esc(b.desc) + '</div>';
             var vis = bvVisualHtml(b);
+            h += '<div class="basics-body' + (vis && b.example ? '' : ' single') + '">';
             if (vis) h += '<div class="basics-visual">' + vis + '</div>';
             if (b.example) {
                 h += '<div class="basics-code"><div class="basics-code-bar"><span class="basics-code-tag"><span class="basics-dot"></span>示例</span><button class="basics-copy" type="button">复制</button></div>'
                     + '<pre><code>' + highlightPy(b.example) + '</code></pre></div>';
             }
+            h += '</div>';
             h += '</li>';
         }
         box.style.display = h ? '' : 'none';
