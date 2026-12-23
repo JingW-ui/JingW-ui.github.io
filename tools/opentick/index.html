@@ -1240,7 +1240,8 @@ footer{background:var(--panel);border-top:1px solid var(--border);display:flex;f
   }
 
   async function connect() {
-    const onPages = typeof location !== 'undefined' && (location.protocol === 'file:' || /github\.io$/.test(location.hostname));
+    const localHost = typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+    const onPages = typeof location !== 'undefined' && (location.protocol === 'file:' || !localHost);
     if (!onPages) {
       try {
         const ctl = new AbortController();
