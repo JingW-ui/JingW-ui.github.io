@@ -40,14 +40,19 @@ body {
 }
 /* —— 顶栏（LC 导航条式样）—— */
 .topbar { position: sticky; top: 0; z-index: 40; background: var(--bg); border-bottom: 1px solid var(--border-soft); }
-.topbar-inner { max-width: 1200px; margin: 0 auto; padding: 0 16px; display: flex; align-items: center; gap: 12px; height: 56px; }
+.topbar-inner { max-width: 1480px; margin: 0 auto; padding: 0 16px; display: flex; align-items: center; gap: 12px; height: 56px; }
 .brand-ic { width: 34px; height: 34px; border-radius: 8px; background: var(--orange); color: #fff; font-family: 'Courier New', monospace; font-weight: 800; font-size: 12.5px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; letter-spacing: -1px; }
 .brand-t h1 { font-size: 16px; font-weight: 700; color: var(--text); line-height: 1.25; letter-spacing: -0.01em; }
 .brand-t .sub { font-size: 11px; color: var(--text-3); line-height: 1.3; }
 .top-stats { margin-left: auto; display: flex; align-items: center; gap: 16px; font-size: 12.5px; color: var(--text-2); white-space: nowrap; }
 .top-stats .ts-num { font-family: 'Courier New', monospace; font-weight: 700; color: var(--text); }
 .top-stats .ts-num.green { color: var(--green); }
-.wrap { max-width: 1200px; margin: 0 auto; padding: 0 16px 24px; }
+.topbar-list-btn { margin-left: 4px; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border: none; border-radius: 7px; background: transparent; color: var(--text-2); font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer; transition: var(--transition); white-space: nowrap; }
+.topbar-list-btn:hover { background: var(--hover); color: var(--text); }
+.topbar-list-btn:active { background: var(--hover); color: var(--text); }
+.topbar-list-btn:focus-visible { outline: 2px solid var(--green); outline-offset: -2px; }
+.topbar-list-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+.wrap { max-width: 1480px; margin: 0 auto; padding: 0 16px 16px; }
 /* —— 工具栏 —— */
 .toolbar { margin-top: 16px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .search-box { position: relative; flex: 1 1 220px; max-width: 340px; }
@@ -102,9 +107,34 @@ body {
 .round-clear:disabled { opacity: 0.4; cursor: default; }
 .lc-toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 8px); background: #1a1a1a; color: #fff; font-size: 12.5px; padding: 8px 14px; border-radius: 8px; opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease; z-index: 80; max-width: calc(100vw - 32px); text-align: center; }
 .lc-toast.show { opacity: 1; transform: translate(-50%, 0); }
-/* —— 双栏主体 —— */
-.lc-body { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 16px; align-items: start; margin-top: 16px; }
-.list-panel { position: sticky; top: 72px; max-height: calc(100vh - 88px); overflow-y: auto; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); }
+/* —— LeetCode 风格刷题工作台：左题面 / 右代码，题库为左侧抽屉 —— */
+.lc-body { display: block; margin-top: 10px; }
+.drawer-mask { display: none; }
+.list-panel { display: none; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+@media (min-width: 961px) {
+    body.mob-list-open { overflow: hidden; }
+    body.mob-list-open .drawer-mask { display: block; position: fixed; inset: 0; z-index: 100; background: rgba(0, 0, 0, 0.28); }
+    body.mob-list-open .list-panel {
+        display: block; position: fixed; left: 0; top: 0; bottom: 0; z-index: 110;
+        width: min(390px, 92vw); max-height: none; overflow-y: auto; overflow-x: hidden;
+        background: var(--bg); border: none; border-right: 1px solid var(--border);
+        border-radius: 0; box-shadow: 16px 0 48px rgba(0, 0, 0, 0.14); padding: 0 0 24px;
+    }
+}
+body.mob-list-open .mob-list-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 14px; border-bottom: 1px solid var(--border-soft); background: var(--bg); }
+.mob-list-back { padding: 6px 10px; font-size: 12px; font-weight: 600; }
+.mob-list-hint { font-size: 11.5px; color: var(--text-3); }
+.list-panel .toolbar {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center;
+    margin: 0; padding: 12px 14px 10px; background: transparent; border: none; border-bottom: 1px solid var(--border-soft); border-radius: 0;
+}
+.list-panel .search-box { grid-column: 1 / -1; max-width: none; width: 100%; flex: none; }
+.list-panel .search-box input { height: 36px; }
+.list-panel .lc-dd { grid-row: 2; grid-column: 1; min-width: 0; }
+.list-panel .lc-dd-btn { width: 100%; justify-content: space-between; gap: 10px; height: 36px; }
+.list-panel .round-clear { grid-row: 2; grid-column: 2; height: 36px; }
+.list-panel .progress-box { grid-row: 3; grid-column: 1 / -1; max-width: none; width: 100%; margin-left: 0; }
+.list-panel .lc-dd-pop { top: 42px; min-width: min(300px, calc(100vw - 28px)); }
 .list-meta { font-size: 11.5px; color: var(--text-3); padding: 10px 14px; border-bottom: 1px solid var(--border-soft); }
 .lc-list { list-style: none; }
 .lc-item { display: flex; gap: 12px; padding: 8px 14px 8px 12px; border-bottom: 1px solid var(--border-soft); border-left: 2px solid transparent; cursor: pointer; transition: var(--transition); }
@@ -131,8 +161,21 @@ body {
 .lc-tag { font-size: 10.5px; color: var(--text-2); background: var(--panel-2); border: 1px solid var(--border-soft); padding: 1px 8px; border-radius: 4px; white-space: nowrap; }
 .lc-tag.more { color: var(--text-3); }
 .lc-empty { padding: 26px 10px; text-align: center; color: var(--text-3); font-size: 12.5px; }
-/* —— 详情面板 —— */
-.detail-panel { position: sticky; top: 72px; max-height: calc(100vh - 88px); overflow-y: auto; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 26px 18px; }
+/* —— 刷题工作台（桌面：左题面 / 右代码）—— */
+.detail-panel {
+    position: sticky; top: 68px; height: calc(100vh - 80px); max-height: none;
+    display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+    overflow: hidden; padding: 0;
+}
+.left-pane { grid-column: 1; grid-row: 2; min-height: 0; overflow-y: auto; border-right: 1px solid var(--border-soft); background: var(--panel); }
+.left-scroll { padding: 18px 24px 20px; }
+.right-pane { grid-column: 2; grid-row: 1 / span 2; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: #fafafa; }
+.right-pane .tab-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-top: 0; }
+.right-pane .tab-panel[hidden] { display: none; }
+.right-pane .practice-box, .right-pane .practice-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.problem-head[hidden] { display: none; }
 .detail-top { display: flex; gap: 14px; align-items: flex-start; }
 .detail-no { font-family: 'Courier New', monospace; font-size: 14px; font-weight: 800; color: var(--green); background: var(--green-dim); border: 1px solid var(--green-border); padding: 5px 10px; border-radius: 8px; flex-shrink: 0; line-height: 1.3; }
 .detail-h { min-width: 0; flex: 1; }
@@ -144,23 +187,25 @@ body {
 .lc-diff { font-size: 11px; font-weight: 600; color: var(--green); background: var(--green-dim); border: 1px solid var(--green-border); padding: 2px 10px; border-radius: 4px; }
 .detail-meta .lc-tag { cursor: pointer; transition: var(--transition); }
 .detail-meta .lc-tag:hover { color: var(--text); border-color: var(--border); background: var(--hover); }
-/* —— 详情板块切换 —— */
+/* —— 板块切换（桌面在左栏顶部，与右栏代码头对齐）—— */
 .detail-tabs {
-    position: sticky; top: -20px; z-index: 6; display: flex; align-items: center; gap: 2px;
-    margin: 14px -26px 0; padding: 0 16px; background: var(--panel);
-    border-bottom: 1px solid var(--border-soft);
+    grid-column: 1; grid-row: 1; position: static; z-index: 2; display: flex; align-items: center; gap: 2px;
+    height: 44px; margin: 0; padding: 0 10px; background: var(--panel);
+    border-bottom: 1px solid var(--border-soft); border-right: 1px solid var(--border-soft);
 }
 .detail-tab {
-    appearance: none; background: transparent; border: none; border-radius: 7px 7px 0 0;
-    padding: 9px 14px 10px; font: inherit; font-size: 13px; font-weight: 500;
+    appearance: none; background: transparent; border: none; border-radius: 0;
+    display: inline-flex; align-items: center; height: 44px;
+    padding: 0 12px; font: inherit; font-size: 13px; font-weight: 500;
     color: var(--text-3); cursor: pointer; position: relative; white-space: nowrap;
     transition: color .15s ease, background .15s ease;
 }
 .detail-tab:hover { color: var(--text); background: var(--hover); }
 .detail-tab:active { background: var(--hover); color: var(--text); }
 .detail-tab.on { color: var(--text); font-weight: 700; }
-.detail-tab.on::after { content: ''; position: absolute; left: 14px; right: 14px; bottom: 0; height: 2px; background: var(--text); border-radius: 2px 2px 0 0; }
+.detail-tab.on::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; background: var(--text); border-radius: 2px 2px 0 0; }
 .detail-tab:focus-visible { outline: 2px solid var(--green); outline-offset: -2px; }
+#lcTabPractice { display: none; }
 .tab-panel { padding-top: 14px; }
 .tab-panel[hidden] { display: none; }
 /* —— 按钮（无边框低调文本按钮）—— */
@@ -210,9 +255,9 @@ body {
 /* —— 代码练习（LeetCode 风格编辑器）—— */
 .practice-box { margin-top: 0; border: none; border-radius: 0; background: transparent; overflow: visible; }
 .practice-body { padding: 0; }
-.code-shell { display: flex; flex-direction: column; width: 100%; border: 1px solid var(--border); border-radius: 10px; background: #fff; overflow: hidden; }
-.code-shell:focus-within { border-color: #c9c9c9; box-shadow: 0 0 0 2px #f2f2f3; }
-.code-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 40px; padding: 0 8px 0 13px; background: #fafafa; border-bottom: 1px solid var(--border-soft); }
+.code-shell { display: flex; flex-direction: column; width: 100%; flex: 1; min-height: 0; border: none; border-radius: 0; background: #fff; overflow: hidden; }
+.code-shell:focus-within { border-color: transparent; box-shadow: none; }
+.code-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 44px; padding: 0 12px 0 16px; background: #fafafa; border-bottom: 1px solid var(--border-soft); }
 .code-head-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .code-glyph { font-family: var(--mono); font-size: 12px; font-weight: 800; color: var(--green); letter-spacing: -0.8px; line-height: 1; }
 .code-title { font-size: 13px; font-weight: 700; color: var(--text); line-height: 1; }
@@ -224,28 +269,33 @@ body {
 .code-icon-btn .icon-collapse { display: none; }
 .code-icon-btn.on .icon-expand { display: none; }
 .code-icon-btn.on .icon-collapse { display: block; }
-.code-editor-area { position: relative; background: #fff; }
+.code-editor-area { position: relative; background: #fff; flex: 1; min-height: 0; }
 .code-gutter { position: absolute; top: 0; left: 0; bottom: 0; z-index: 2; width: 46px; padding: 14px 10px 14px 0; overflow: hidden; background: #fcfcfc; border-right: 1px solid #f1f1f2; font-family: var(--mono); font-size: 12px; line-height: 21px; color: #a0a0a5; text-align: right; white-space: pre; user-select: none; pointer-events: none; }
 .practice-editor, .practice-highlight { margin: 0; padding: 14px 18px 14px 58px; font-family: var(--mono); font-size: 13px; line-height: 21px; tab-size: 4; white-space: pre; letter-spacing: normal; word-spacing: normal; }
 .practice-highlight { position: absolute; inset: 0; overflow: hidden; pointer-events: none; color: var(--text); background: #fff; }
 .practice-highlight code { display: block; font: inherit; white-space: pre; }
-.practice-editor { position: relative; z-index: 1; display: block; width: 100%; height: 400px; min-height: 0; resize: none; border: none; border-radius: 0; background: transparent; color: transparent; -webkit-text-fill-color: transparent; caret-color: var(--text); overflow: auto; outline: none; -webkit-overflow-scrolling: touch; }
+.practice-editor { position: relative; z-index: 1; display: block; width: 100%; height: 100%; min-height: 0; resize: none; border: none; border-radius: 0; background: transparent; color: transparent; -webkit-text-fill-color: transparent; caret-color: var(--text); overflow: auto; outline: none; -webkit-overflow-scrolling: touch; }
 .practice-editor::placeholder { color: var(--text-3); -webkit-text-fill-color: var(--text-3); }
 .practice-editor::selection { background: rgba(38, 179, 95, 0.20); }
 .code-statusbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 26px; padding: 0 12px; background: #fafafa; border-top: 1px solid var(--border-soft); font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; line-height: 1; }
 .code-statusbar span { white-space: nowrap; }
-.code-shell.fullscreen { position: fixed; inset: 12px; z-index: 95; border-radius: 12px; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.18); }
+.code-shell.fullscreen { position: fixed; inset: 12px; width: auto; z-index: 95; border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.18); }
+.code-shell.fullscreen:focus-within { border-color: #c9c9c9; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.18), 0 0 0 2px #f2f2f3; }
 .code-shell.fullscreen .code-editor-area { flex: 1; min-height: 0; }
 .code-shell.fullscreen .practice-editor { height: 100%; min-height: 0; }
 body.code-fullscreen { overflow: hidden; }
-.practice-bar { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-top: 8px; }
+body.code-fullscreen .detail-panel { z-index: 96; }
+.practice-bottom { flex-shrink: 0; max-height: 42%; overflow-y: auto; background: #fff; padding: 10px 14px 14px; border-top: 1px solid var(--border-soft); }
+.practice-bar { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-top: 0; }
 .practice-btn-run { background: transparent; color: var(--green); font-weight: 600; }
 .practice-btn-run:hover { background: var(--green-dim); color: var(--green); }
 .practice-btn-run:disabled { opacity: 0.55; cursor: default; }
-.practice-status { font-size: 12px; color: var(--text-3); line-height: 1.6; }
+.practice-status { margin-left: auto; font-size: 12px; color: var(--text-3); line-height: 1.6; text-align: right; }
 .practice-status.ok { color: var(--green); font-weight: 600; }
 .practice-status.err { color: #cf222e; }
-.practice-results { margin-top: 10px; }
+.practice-results { margin-top: 8px; }
+.practice-results:empty { display: none; }
+.practice-nav { display: none; }
 .practice-summary { font-size: 12.5px; font-weight: 600; padding: 8px 10px; border-radius: 8px; margin-bottom: 8px; background: var(--bg); border: 1px solid var(--border-soft); color: var(--text-2); }
 .practice-summary.ok { color: var(--green); border-color: var(--green-border); background: var(--green-dim); }
 .practice-summary.err { color: #cf222e; border-color: #f0c2c0; background: #fff5f5; }
@@ -303,36 +353,31 @@ body.code-fullscreen { overflow: hidden; }
 .lc-foot { text-align: center; font-size: 11.5px; color: var(--text-3); padding: 18px 10px 4px; line-height: 1.9; }
 .lc-foot a { color: var(--text-2); text-decoration: none; }
 .lc-foot a:hover { color: var(--green); text-decoration: underline; }
-/* —— 移动端：题目为默认主体，题库列表按需切换 —— */
+/* —— 移动端：题目为默认主体，题库列表按需切换；刷题为单栏 —— */
 .mob-back { display: none; }
-.mob-detail-bar, .mob-list-bar { display: none; }
+.mob-detail-bar { display: none; }
 @media (max-width: 960px) {
     .topbar-inner { height: 52px; padding: 0 12px; gap: 10px; }
     .brand-ic { width: 32px; height: 32px; font-size: 12px; }
     .brand-t h1 { font-size: 15.5px; }
+    .topbar-list-btn { display: none; }
     .wrap { --mob-gutter: 12px; padding: 0 var(--mob-gutter) calc(20px + env(safe-area-inset-bottom)); }
-    .toolbar { display: none; margin-top: 10px; padding: 10px; gap: 8px; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
-    body.mob-list-open .toolbar { display: grid; }
-    .search-box { grid-column: 1 / -1; max-width: none; width: 100%; }
-    .search-box input { height: 38px; font-size: 13.5px; }
-    .lc-dd { grid-row: 2; grid-column: 1; min-width: 0; }
-    .lc-dd-btn { height: 36px; justify-content: space-between; gap: 10px; }
-    .round-clear { grid-row: 2; grid-column: 3; height: 36px; }
-    .progress-box { grid-row: 2; grid-column: 2; max-width: none; min-width: 0; width: auto; margin-left: 0; }
-    .lc-body { grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 0; }
-    body.mob-list-open .lc-body { margin-top: 10px; }
-    .list-panel { display: none; position: static; max-height: none; overflow: visible; min-width: 0; max-width: 100%; }
+    .lc-body { margin-top: 0; }
+    .list-panel { display: none; position: static; max-height: none; overflow: visible; min-width: 0; max-width: 100%; border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); }
     body.mob-list-open .list-panel { display: block; }
-    .mob-list-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--border-soft); background: var(--bg); border-radius: 11px 11px 0 0; }
-    .mob-list-back { padding: 6px 10px; font-size: 12px; font-weight: 600; }
-    .mob-list-hint { font-size: 11.5px; color: var(--text-3); }
+    body.mob-list-open .drawer-mask { display: none; }
+    .list-panel .toolbar { padding: 10px 12px; }
+    .search-box input { height: 38px; font-size: 13.5px; }
+    .list-panel .lc-dd-btn { height: 36px; }
+    .list-panel .round-clear { height: 36px; }
+    .mob-list-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--border-soft); background: var(--bg); }
     .list-meta { padding: 8px 12px; }
     .lc-item { min-width: 0; padding: 7px 10px 7px 9px; gap: 10px; }
     .lc-item:active { background: var(--hover); }
     .lc-check { width: 18px; height: 18px; margin-top: 2px; }
     .lc-item-tags { flex-shrink: 1; min-width: 0; }
     .detail-panel {
-        display: block; position: static; inset: auto; z-index: auto; max-height: none;
+        display: block; position: static; inset: auto; z-index: auto; height: auto; max-height: none;
         border-radius: 0; border: none; background: var(--bg);
         margin: 0 calc(-1 * var(--mob-gutter));
         padding: 0 var(--mob-gutter) calc(28px + env(safe-area-inset-bottom));
@@ -353,7 +398,22 @@ body.code-fullscreen { overflow: hidden; }
     .mob-back:hover { background: var(--hover); color: var(--text); }
     .mob-back:active { background: var(--hover); color: var(--text); }
     .mob-detail-progress { font-size: 11.5px; color: var(--text-3); white-space: nowrap; }
-    .detail-top { gap: 10px; margin-top: 14px; }
+    .detail-tabs {
+        grid-column: auto; grid-row: auto; top: 104px; height: auto;
+        margin: 0 calc(-1 * var(--mob-gutter)); padding: 0 var(--mob-gutter);
+        border-right: none;
+    }
+    .detail-tab { flex: 1; height: auto; justify-content: center; padding: 10px 4px 11px; font-size: 13.5px; text-align: center; }
+    .detail-tab.on::after { left: 22%; right: 22%; bottom: 0; }
+    #lcTabPractice { display: inline-flex; }
+    .left-pane { display: block; overflow: visible; border-right: none; }
+    .right-pane { display: block; overflow: visible; background: transparent; }
+    .detail-panel[data-tab="practice"] .left-pane { display: none; }
+    .detail-panel:not([data-tab="practice"]) .right-pane { display: none; }
+    .left-scroll { padding: 12px 0 0; }
+    .right-pane .tab-panel { display: block; flex: none; min-height: 0; padding-top: 12px; }
+    .right-pane .tab-panel[hidden] { display: none; }
+    .detail-top { gap: 10px; margin-top: 0; }
     .detail-no { font-size: 13px; padding: 4px 8px; }
     .detail-h h2 { font-size: 17px; }
     .detail-meta { gap: 6px; margin-top: 10px; }
@@ -364,21 +424,28 @@ body.code-fullscreen { overflow: hidden; }
     .detail-actions .btn-done.on { background: var(--green-dim); }
     .detail-actions .btn-done.on:hover, .detail-actions .btn-done.on:active { background: #dcf2e5; color: var(--green); }
     .detail-actions .action-btn svg { width: 13px; height: 13px; }
-    .detail-tabs { top: 104px; margin: 12px calc(-1 * var(--mob-gutter)) 0; padding: 0 var(--mob-gutter); }
-    .detail-tab { flex: 1; padding: 10px 4px 11px; font-size: 13.5px; text-align: center; }
-    .detail-tab.on::after { left: 22%; right: 22%; }
     .tab-panel { padding-top: 12px; }
     .lc-content { line-height: 1.75; }
     .lc-content pre { -webkit-overflow-scrolling: touch; }
     .basics-box { margin-top: 0; padding: 0; }
-    .practice-box { margin-top: 0; }
-    .practice-body { padding: 0; }
+    .practice-box { margin-top: 0; flex: none; min-height: 0; display: block; }
+    .practice-body { padding: 0; flex: none; min-height: 0; display: block; }
+    .code-shell { flex: none; min-height: 0; border: 1px solid var(--border); border-radius: 10px; }
+    .code-shell:focus-within { border-color: #c9c9c9; box-shadow: 0 0 0 2px #f2f2f3; }
     .code-head { height: 38px; padding: 0 6px 0 11px; }
+    .code-editor-area { flex: none; }
     .code-gutter { width: 38px; padding: 12px 8px 12px 0; font-size: 11.5px; line-height: 20px; }
     .practice-editor, .practice-highlight { padding: 12px 12px 12px 46px; font-size: 12.5px; line-height: 20px; }
     .practice-editor { height: 340px; }
     .code-statusbar { height: 25px; padding: 0 10px; font-size: 10.5px; }
     .code-shell.fullscreen { inset: 0; border: none; border-radius: 0; }
+    .practice-bottom { max-height: none; overflow: visible; padding: 0; border-top: none; background: transparent; }
+    .practice-bar { margin-top: 8px; }
+    .practice-status { margin-left: 0; text-align: left; }
+    .practice-results { margin-top: 10px; }
+    .practice-nav { display: flex; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-soft); }
+    .practice-nav .action-btn { flex: 1; justify-content: center; }
+    .practice-nav .action-btn:disabled { opacity: 0.35; cursor: default; pointer-events: none; }
     .answer-box { margin-top: 0; padding: 0; }
     .ans-code pre { font-size: 11.5px; -webkit-overflow-scrolling: touch; }
     .ans-code pre code { font-size: 11.5px; }
@@ -386,11 +453,6 @@ body.code-fullscreen { overflow: hidden; }
 }
 @media (max-width: 560px) {
     .wrap { --mob-gutter: 10px; padding-left: var(--mob-gutter); padding-right: var(--mob-gutter); }
-    .toolbar { border-radius: 10px; grid-template-columns: minmax(0, 1fr) auto; }
-    .lc-dd { grid-column: 1; }
-    .lc-dd-btn { width: 100%; }
-    .round-clear { grid-column: 2; }
-    .progress-box { grid-row: 3; grid-column: 1 / -1; width: 100%; }
     .lc-zh { font-size: 13px; }
     .lc-en { font-size: 10.5px; }
     .lc-tag { font-size: 10px; padding: 1px 6px; }
@@ -408,6 +470,7 @@ body.code-fullscreen { overflow: hidden; }
 </style>
 </head>
 <body>
+<div class="drawer-mask" id="lcDrawerMask"></div>
 <header class="topbar">
     <div class="topbar-inner">
         <div class="brand-ic">&lt;/&gt;</div>
@@ -415,6 +478,10 @@ body.code-fullscreen { overflow: hidden; }
             <h1>LeetCode 简单题 30</h1>
             <div class="sub">Top Interview 150 · 离线题库</div>
         </div>
+        <button class="topbar-list-btn" id="lcDeskListBtn" type="button" aria-label="打开题目列表">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+            题目列表
+        </button>
         <div class="top-stats">
             <span><span class="ts-num" id="statTotal">–</span> 道简单题</span>
             <span>已完成 <span class="ts-num green" id="statDone">–</span></span>
@@ -424,25 +491,24 @@ body.code-fullscreen { overflow: hidden; }
 </header>
 
 <div class="wrap">
-    <div class="toolbar">
-        <div class="search-box">
-            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-            <input id="lcSearch" type="search" placeholder="搜索题号 / 标题 / 标签…" autocomplete="off">
-        </div>
-        <div class="lc-dd" id="lcDd">
-            <button class="lc-dd-btn" id="lcDdBtn" type="button"><span id="lcDdLabel">标签：全部</span><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
-            <div class="lc-dd-pop" id="lcDdPop"></div>
-        </div>
-        <div class="progress-box">
-            <div class="progress-label"><span>第 <span id="lcRoundNo">1</span> 轮 · 完成进度</span><span id="lcDoneNum">–</span></div>
-            <div class="progress-bar"><div id="lcDoneBar"></div></div>
-            <div class="round-history" id="lcRoundHistory"></div>
-        </div>
-        <button class="round-clear" id="lcClearDone" type="button">清空已标记</button>
-    </div>
-
     <div class="lc-body">
-        <section class="list-panel">
+        <section class="list-panel" aria-label="题目列表">
+            <div class="toolbar">
+                <div class="search-box">
+                    <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+                    <input id="lcSearch" type="search" placeholder="搜索题号 / 标题 / 标签…" autocomplete="off">
+                </div>
+                <div class="lc-dd" id="lcDd">
+                    <button class="lc-dd-btn" id="lcDdBtn" type="button"><span id="lcDdLabel">标签：全部</span><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+                    <div class="lc-dd-pop" id="lcDdPop"></div>
+                </div>
+                <div class="progress-box">
+                    <div class="progress-label"><span>第 <span id="lcRoundNo">1</span> 轮 · 完成进度</span><span id="lcDoneNum">–</span></div>
+                    <div class="progress-bar"><div id="lcDoneBar"></div></div>
+                    <div class="round-history" id="lcRoundHistory"></div>
+                </div>
+                <button class="round-clear" id="lcClearDone" type="button">清空已标记</button>
+            </div>
             <div class="mob-list-bar">
                 <button class="action-btn mob-list-back" id="lcMobBackBtn" type="button">← 返回题目</button>
                 <span class="mob-list-hint">选择题号</span>
@@ -451,27 +517,10 @@ body.code-fullscreen { overflow: hidden; }
             <ul class="lc-list" id="lcListItems"></ul>
         </section>
 
-        <aside class="detail-panel" id="lcDetail">
+        <aside class="detail-panel" id="lcDetail" data-tab="problem">
             <div class="mob-detail-bar">
                 <button class="action-btn mob-back" id="lcClose" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>题目列表</button>
                 <span class="mob-detail-progress" id="lcMobProgress"></span>
-            </div>
-            <div class="detail-top">
-                <div class="detail-no" id="lcDetailNo">–</div>
-                <div class="detail-h">
-                    <h2 id="lcDetailZh">–</h2>
-                    <div class="detail-en" id="lcDetailEn">–</div>
-                </div>
-            </div>
-            <div class="detail-meta">
-                <span class="lc-diff">简单</span>
-                <span id="lcDetailTags" class="lc-item-tags"></span>
-                <span class="spacer"></span>
-                <div class="detail-actions">
-                    <button class="action-btn btn-done" id="lcDetailDone" type="button"></button>
-                    <button class="action-btn" id="lcDetailCopy" type="button" title="复制题号、标题、链接、标签和题面纯文本">复制本题</button>
-                    <a class="action-btn" id="lcDetailLink" href="#" target="_blank" rel="noopener">打开原题 ↗</a>
-                </div>
             </div>
             <nav class="detail-tabs" id="lcDetailTabs" role="tablist" aria-label="题目板块">
                 <button class="detail-tab on" id="lcTabProblem" data-tab="problem" type="button" role="tab" aria-selected="true" aria-controls="lcPanelProblem">题目</button>
@@ -479,61 +528,92 @@ body.code-fullscreen { overflow: hidden; }
                 <button class="detail-tab" id="lcTabPractice" data-tab="practice" type="button" role="tab" aria-selected="false" aria-controls="lcPanelPractice">刷题</button>
                 <button class="detail-tab" id="lcTabAnswer" data-tab="answer" type="button" role="tab" aria-selected="false" aria-controls="lcPanelAnswer">答案</button>
             </nav>
-            <div class="tab-panel" id="lcPanelProblem" role="tabpanel" aria-labelledby="lcTabProblem">
-                <div class="lc-content" id="lcDetailContent"></div>
-            </div>
-            <div class="tab-panel" id="lcPanelBasics" role="tabpanel" aria-labelledby="lcTabBasics" hidden>
-                <section class="basics-box" id="lcBasicsBox" aria-label="前置基础知识">
-                    <div class="basics-head">
-                        <div class="basics-sub">做题前先确认这些语法和内置方法</div>
+            <section class="left-pane" id="lcLeftPane" aria-label="题目内容">
+                <div class="left-scroll" id="lcLeftScroll">
+                    <div class="problem-head" id="lcProblemHead">
+                        <div class="detail-top">
+                            <div class="detail-no" id="lcDetailNo">–</div>
+                            <div class="detail-h">
+                                <h2 id="lcDetailZh">–</h2>
+                                <div class="detail-en" id="lcDetailEn">–</div>
+                            </div>
+                        </div>
+                        <div class="detail-meta">
+                            <span class="lc-diff">简单</span>
+                            <span id="lcDetailTags" class="lc-item-tags"></span>
+                            <span class="spacer"></span>
+                            <div class="detail-actions">
+                                <button class="action-btn btn-done" id="lcDetailDone" type="button"></button>
+                                <button class="action-btn" id="lcDetailCopy" type="button" title="复制题号、标题、链接、标签和题面纯文本">复制本题</button>
+                                <a class="action-btn" id="lcDetailLink" href="#" target="_blank" rel="noopener">打开原题 ↗</a>
+                            </div>
+                        </div>
                     </div>
-                    <ul class="basics-list" id="lcBasicsList"></ul>
-                </section>
-            </div>
-            <div class="tab-panel" id="lcPanelPractice" role="tabpanel" aria-labelledby="lcTabPractice" hidden>
-                <div class="practice-box" id="lcPracticeBox">
-                    <div class="practice-body">
-                        <div class="code-shell" id="lcCodeShell">
-                            <div class="code-head">
-                                <div class="code-head-left">
-                                    <span class="code-glyph" aria-hidden="true">&lt;/&gt;</span>
-                                    <span class="code-title">代码</span>
-                                    <span class="code-lang">Python 3</span>
+                    <div class="tab-panel" id="lcPanelProblem" role="tabpanel" aria-labelledby="lcTabProblem">
+                        <div class="lc-content" id="lcDetailContent"></div>
+                    </div>
+                    <div class="tab-panel" id="lcPanelBasics" role="tabpanel" aria-labelledby="lcTabBasics" hidden>
+                        <section class="basics-box" id="lcBasicsBox" aria-label="前置基础知识">
+                            <div class="basics-head">
+                                <div class="basics-sub">做题前先确认这些语法和内置方法</div>
+                            </div>
+                            <ul class="basics-list" id="lcBasicsList"></ul>
+                        </section>
+                    </div>
+                    <div class="tab-panel" id="lcPanelAnswer" role="tabpanel" aria-labelledby="lcTabAnswer" hidden>
+                        <div class="answer-box" id="lcAnswerBox">
+                            <div class="answer-body" id="lcAnswerBody"></div>
+                        </div>
+                    </div>
+                    <div class="detail-nav">
+                        <button class="action-btn" id="lcPrev" type="button">← 上一题</button>
+                        <button class="action-btn" id="lcNext" type="button">下一题 →</button>
+                    </div>
+                </div>
+            </section>
+            <section class="right-pane" id="lcRightPane" aria-label="代码编辑与判题">
+                <div class="tab-panel" id="lcPanelPractice" role="tabpanel" aria-labelledby="lcTabPractice" hidden>
+                    <div class="practice-box" id="lcPracticeBox">
+                        <div class="practice-body">
+                            <div class="code-shell" id="lcCodeShell">
+                                <div class="code-head">
+                                    <div class="code-head-left">
+                                        <span class="code-glyph" aria-hidden="true">&lt;/&gt;</span>
+                                        <span class="code-title">代码</span>
+                                        <span class="code-lang">Python 3</span>
+                                    </div>
+                                    <button class="code-icon-btn" id="lcPracticeFull" type="button" title="全屏编辑" aria-label="全屏编辑" aria-pressed="false">
+                                        <svg class="icon-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+                                        <svg class="icon-collapse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8H5a2 2 0 0 1-2-2V3M16 8h3a2 2 0 0 0 2-2V3M8 16H5a2 2 0 0 0-2 2v3M16 16h3a2 2 0 0 1 2 2v3"/></svg>
+                                    </button>
                                 </div>
-                                <button class="code-icon-btn" id="lcPracticeFull" type="button" title="全屏编辑" aria-label="全屏编辑" aria-pressed="false">
-                                    <svg class="icon-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
-                                    <svg class="icon-collapse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8H5a2 2 0 0 1-2-2V3M16 8h3a2 2 0 0 0 2-2V3M8 16H5a2 2 0 0 0-2 2v3M16 16h3a2 2 0 0 1 2 2v3"/></svg>
-                                </button>
+                                <div class="code-editor-area">
+                                    <div class="code-gutter" id="lcCodeGutter" aria-hidden="true">1</div>
+                                    <pre class="practice-highlight" id="lcPracticeHighlight" aria-hidden="true"><code></code></pre>
+                                    <textarea class="practice-editor" id="lcPracticeCode" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" wrap="off" placeholder="在这里写 Python 3 代码…"></textarea>
+                                </div>
+                                <div class="code-statusbar">
+                                    <span id="lcCodeSaved">已存储</span>
+                                    <span id="lcCodePos">行 1, 列 1</span>
+                                </div>
                             </div>
-                            <div class="code-editor-area">
-                                <div class="code-gutter" id="lcCodeGutter" aria-hidden="true">1</div>
-                                <pre class="practice-highlight" id="lcPracticeHighlight" aria-hidden="true"><code></code></pre>
-                                <textarea class="practice-editor" id="lcPracticeCode" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" wrap="off" placeholder="在这里写 Python 3 代码…"></textarea>
-                            </div>
-                            <div class="code-statusbar">
-                                <span id="lcCodeSaved">已存储</span>
-                                <span id="lcCodePos">行 1, 列 1</span>
+                            <div class="practice-bottom">
+                                <div class="practice-bar">
+                                    <button class="action-btn practice-btn-run" id="lcPracticeRun" type="button">运行并判题</button>
+                                    <button class="action-btn" id="lcPracticeReset" type="button">重置模板</button>
+                                    <button class="action-btn" id="lcPracticeCopy" type="button">复制代码</button>
+                                    <span class="practice-status" id="lcPracticeStatus" role="status" aria-live="polite"></span>
+                                </div>
+                                <div class="practice-results" id="lcPracticeResults"></div>
                             </div>
                         </div>
-                        <div class="practice-bar">
-                            <button class="action-btn practice-btn-run" id="lcPracticeRun" type="button">运行并判题</button>
-                            <button class="action-btn" id="lcPracticeReset" type="button">重置模板</button>
-                            <button class="action-btn" id="lcPracticeCopy" type="button">复制代码</button>
-                            <span class="practice-status" id="lcPracticeStatus" role="status" aria-live="polite"></span>
-                        </div>
-                        <div class="practice-results" id="lcPracticeResults"></div>
                     </div>
                 </div>
-            </div>
-            <div class="tab-panel" id="lcPanelAnswer" role="tabpanel" aria-labelledby="lcTabAnswer" hidden>
-                <div class="answer-box" id="lcAnswerBox">
-                    <div class="answer-body" id="lcAnswerBody"></div>
+                <div class="practice-nav">
+                    <button class="action-btn js-nav-prev" id="lcPrevM" type="button">← 上一题</button>
+                    <button class="action-btn js-nav-next" id="lcNextM" type="button">下一题 →</button>
                 </div>
-            </div>
-            <div class="detail-nav">
-                <button class="action-btn" id="lcPrev" type="button">← 上一题</button>
-                <button class="action-btn" id="lcNext" type="button">下一题 →</button>
-            </div>
+            </section>
         </aside>
     </div>
 
@@ -790,9 +870,10 @@ body.code-fullscreen { overflow: hidden; }
     /* 上一题 / 下一题 跟随当前筛选结果；若当前题被筛掉，则跳到筛选结果的首/尾题 */
     function updateNav() {
         var view = state.view, pos = view.indexOf(state.sel);
-        var prev = document.getElementById('lcPrev'), next = document.getElementById('lcNext');
-        prev.disabled = !view.length || (pos !== -1 && pos <= 0);
-        next.disabled = !view.length || (pos !== -1 && pos >= view.length - 1);
+        var disabledPrev = !view.length || (pos !== -1 && pos <= 0);
+        var disabledNext = !view.length || (pos !== -1 && pos >= view.length - 1);
+        ['lcPrev', 'lcPrevM'].forEach(function (id) { var b = document.getElementById(id); if (b) b.disabled = disabledPrev; });
+        ['lcNext', 'lcNextM'].forEach(function (id) { var b = document.getElementById(id); if (b) b.disabled = disabledNext; });
     }
     function stepSel(delta) {
         var view = state.view;
@@ -1418,7 +1499,11 @@ json.dumps(_run(), ensure_ascii=False)`;
 
     function setDetailTab(name) {
         if (DETAIL_TABS.indexOf(name) === -1) name = 'problem';
+        var mobile = isMobile();
+        if (!mobile && name === 'practice') name = 'problem';
         state.tab = name;
+        var detail = document.getElementById('lcDetail');
+        detail.setAttribute('data-tab', name);
         var tabs = document.querySelectorAll('.detail-tab');
         for (var i = 0; i < tabs.length; i++) {
             var on = tabs[i].getAttribute('data-tab') === name;
@@ -1426,16 +1511,23 @@ json.dumps(_run(), ensure_ascii=False)`;
             tabs[i].setAttribute('aria-selected', on ? 'true' : 'false');
             tabs[i].tabIndex = on ? 0 : -1;
         }
+        var head = document.getElementById('lcProblemHead');
+        if (head) head.hidden = name !== 'problem';
         for (var j = 0; j < DETAIL_TABS.length; j++) {
             var key = DETAIL_TABS[j];
             var panel = document.getElementById('lcPanel' + key.charAt(0).toUpperCase() + key.slice(1));
-            if (panel) panel.hidden = key !== name;
+            if (!panel) continue;
+            if (key === 'practice') panel.hidden = mobile ? name !== 'practice' : false;
+            else panel.hidden = key !== name;
         }
         if (name !== 'practice') setCodeFullscreen(false);
         if (name === 'answer') ensureAnswerOpen();
         if (name === 'practice') syncPracticeHighlight();
-        if (isMobile()) window.scrollTo(0, 0);
-        else document.getElementById('lcDetail').scrollTop = 0;
+        if (mobile) window.scrollTo(0, 0);
+        else {
+            var lp = document.getElementById('lcLeftPane');
+            if (lp) lp.scrollTop = 0;
+        }
         console.log('[easylc] tab=' + name);
     }
 
@@ -1511,7 +1603,8 @@ json.dumps(_run(), ensure_ascii=False)`;
         btn.innerHTML = (isDone ? ICON_DONE : ICON_TODO) + (isDone ? '已完成' : '标记完成');
         btn.className = 'action-btn btn-done' + (isDone ? ' on' : '');
         document.getElementById('lcDetailLink').href = 'https://leetcode.cn/problems/' + p.slug + '/';
-        document.getElementById('lcDetail').scrollTop = 0;
+        var lp = document.getElementById('lcLeftPane');
+        if (lp) lp.scrollTop = 0;
         if (isMobile()) window.scrollTo(0, 0);
         try { window.history.replaceState(null, '', '#p' + (i + 1)); } catch (e) {}
         renderList();
@@ -1536,18 +1629,17 @@ json.dumps(_run(), ensure_ascii=False)`;
 
     function isMobile() { return window.matchMedia('(max-width: 960px)').matches; }
     function openMobileList() {
-        if (!isMobile()) return;
         document.body.classList.add('mob-list-open');
         toggleDd(false);
         renderList();
-        window.scrollTo(0, 0);
-        console.log('[easylc] mobile view=list');
+        if (isMobile()) window.scrollTo(0, 0);
+        console.log('[easylc] view=list');
     }
     function closeMobileList() {
         document.body.classList.remove('mob-list-open');
         toggleDd(false);
-        window.scrollTo(0, 0);
-        console.log('[easylc] mobile view=detail idx=' + state.sel);
+        if (isMobile()) window.scrollTo(0, 0);
+        console.log('[easylc] view=detail idx=' + state.sel);
     }
 
     document.getElementById('lcSearch').addEventListener('input', function (e) {
@@ -1569,7 +1661,7 @@ json.dumps(_run(), ensure_ascii=False)`;
         var li = e.target.closest('.lc-item');
         if (!li) return;
         openDetail(parseInt(li.getAttribute('data-i'), 10));
-        if (isMobile()) closeMobileList();
+        closeMobileList();
     });
     document.getElementById('lcListItems').addEventListener('keydown', function (e) {
         if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -1577,7 +1669,7 @@ json.dumps(_run(), ensure_ascii=False)`;
         if (!li || e.target !== li) return; /* 勾选按钮自己处理 Enter / 空格 */
         e.preventDefault();
         openDetail(parseInt(li.getAttribute('data-i'), 10));
-        if (isMobile()) closeMobileList();
+        closeMobileList();
     });
     document.getElementById('lcDetailTags').addEventListener('click', function (e) {
         var t = e.target.closest('.lc-tag');
@@ -1585,10 +1677,11 @@ json.dumps(_run(), ensure_ascii=False)`;
         var raw = t.getAttribute('data-tag') || '';
         state.tag = tagToGroup[raw] ? tagToGroup[raw].key : raw;
         renderDd(); renderList();
-        if (isMobile()) openMobileList();
-        else window.scrollTo({ top: 0, behavior: 'smooth' });
+        openMobileList();
     });
     document.getElementById('lcMobBackBtn').addEventListener('click', closeMobileList);
+    document.getElementById('lcDrawerMask').addEventListener('click', closeMobileList);
+    document.getElementById('lcDeskListBtn').addEventListener('click', openMobileList);
     document.getElementById('lcDetailDone').addEventListener('click', function () { toggleDone(state.sel); });
     document.getElementById('lcDetailCopy').addEventListener('click', function () {
         var p = DATA[state.sel];
@@ -1611,7 +1704,13 @@ json.dumps(_run(), ensure_ascii=False)`;
         }
     });
     window.addEventListener('resize', function () {
-        if (!document.getElementById('lcPanelPractice').hidden) syncCodeGutter();
+        if (!isMobile()) {
+            document.getElementById('lcPanelPractice').hidden = false;
+            if (state.tab === 'practice') { setDetailTab('problem'); return; }
+        } else {
+            document.getElementById('lcPanelPractice').hidden = state.tab !== 'practice';
+        }
+        syncCodeGutter();
     });
     document.getElementById('lcPracticeCode').addEventListener('keydown', function (e) {
         if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runPractice(); return; }
@@ -1657,8 +1756,8 @@ json.dumps(_run(), ensure_ascii=False)`;
     document.getElementById('lcDetailTabs').addEventListener('keydown', function (e) {
         var b = e.target.closest('.detail-tab');
         if (!b) return;
-        var btns = this.querySelectorAll('.detail-tab');
-        var idx = Array.prototype.indexOf.call(btns, b), next = null;
+        var btns = Array.prototype.filter.call(this.querySelectorAll('.detail-tab'), function (t) { return getComputedStyle(t).display !== 'none'; });
+        var idx = btns.indexOf(b), next = null;
         if (e.key === 'ArrowRight') next = (idx + 1) % btns.length;
         else if (e.key === 'ArrowLeft') next = (idx + btns.length - 1) % btns.length;
         else if (e.key === 'Home') next = 0;
@@ -1684,8 +1783,9 @@ json.dumps(_run(), ensure_ascii=False)`;
     });
     document.getElementById('lcPrev').addEventListener('click', function () { stepSel(-1); });
     document.getElementById('lcNext').addEventListener('click', function () { stepSel(1); });
+    document.getElementById('lcPrevM').addEventListener('click', function () { stepSel(-1); });
+    document.getElementById('lcNextM').addEventListener('click', function () { stepSel(1); });
     document.getElementById('lcClose').addEventListener('click', openMobileList);
-    window.addEventListener('resize', function () { if (!isMobile()) document.body.classList.remove('mob-list-open'); });
     document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') {
             toggleDd(false);
