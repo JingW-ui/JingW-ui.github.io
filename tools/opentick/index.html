@@ -196,7 +196,7 @@ footer{background:var(--panel);border-top:1px solid var(--border);display:flex;f
     <canvas id="chart"></canvas>
     <div class="float-tools" id="floatTools"></div>
     <div class="hint" id="hint"></div>
-    <div class="maker" id="maker"><div><b>OpenTick 模拟交易终端</b><span class="muted">K 线、技术指标、画线与 10× 模拟盘，仅用于学习研究，不构成投资建议。默认使用本地模拟行情，在网址后加 <code>?data=live</code> 可尝试公开实时行情。</span></div>
+    <div class="maker" id="maker"><div><b>OpenTick 模拟交易终端</b><span class="muted">K 线、技术指标、画线与 10× 模拟盘，仅用于学习研究，不构成投资建议。默认尝试获取公开实时行情，获取失败时自动回退为本地模拟数据；可在网址后加 <code>?data=local</code> 强制使用本地模拟行情。</span></div>
       <button class="follow" id="makerStart" type="button">开始体验</button><button class="x" id="makerX" title="关闭">✕</button></div>
     <div class="replay-bar" id="replayBar" title="回放只移动图表，下单、持仓和提醒仍按当前价格计算。">
       <span class="muted" id="rpLabel" style="margin-right:6px">回放</span>
@@ -1037,7 +1037,7 @@ footer{background:var(--panel);border-top:1px solid var(--border);display:flex;f
       this.WS = opts.WebSocket || (typeof WebSocket !== 'undefined' ? WebSocket : null);
       this.cache = new Map(); this.inflight = new Map();
       this.book = {}; this.change = {}; this.vol = {}; this.lastTrade = {}; this.bookCache = {};
-      this.lastTradeId = {}; this.lastBookId = {}; this.stale = false; this.lastMsg = 0;
+      this.lastTradeId = {}; this.lastBookId = {}; this.stale = false; this.lastMsg = 0; this.firstMsgAt = 0;
       for (const m of this.markets) {
         const id = m.inst.id;
         m.inst = { ...m.inst, symbol: LIVE_PAIRS[id], quote: 'USDT', tick: LIVE_TICKS[id] };
@@ -1047,8 +1047,27 @@ footer{background:var(--panel);border-top:1px solid var(--border);display:flex;f
     }
     static async create(opts = {}) {
       const be = new LiveBackend(opts);
-      await be.start(opts.timeoutMs || 8000);
-      return be;
+      const timeoutMs = opts.timeoutMs || 8000;
+      const started = Date.now();
+      try {
+        await be.start(timeoutMs);
+        await be.waitForFeed(Math.max(1500, timeoutMs - (Date.now() - started)));
+        return be;
+      } catch (err) {
+        be.close();
+        throw err;
+      }
+    }
+    waitForFeed(timeoutMs) {
+      if (!this.WS) return Promise.reject(new Error('WebSocket unavailable'));
+      if (this.firstMsgAt) return Promise.resolve();
+      return new Promise((resolve, reject) => {
+        const started = Date.now();
+        const timer = setInterval(() => {
+          if (this.firstMsgAt) { clearInterval(timer); resolve(); }
+          else if (Date.now() - started >= timeoutMs) { clearInterval(timer); reject(new Error('Live stream timeout')); }
+        }, 100);
+      });
     }
     async getJson(path, timeoutMs = 8000) {
       const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -1154,6 +1173,7 @@ footer{background:var(--panel);border-top:1px solid var(--border);display:flex;f
         const d = msg && msg.data; if (!d || !d.s) return;
         const m = this.markets.find((x) => x.pair === d.s); if (!m) return;
         this.lastMsg = Date.now();
+        if (!this.firstMsgAt) this.firstMsgAt = this.lastMsg;
         if (this.stale) {
           // Back after a gap: refetch candles on the next request so the missing bars fill in.
           this.stale = false;
@@ -1254,10 +1274,10 @@ footer{background:var(--panel);border-top:1px solid var(--border);display:flex;f
         }
       } catch (_) { /* no server: fall through to the in-browser engine */ }
     }
-    // 站点默认使用本地模拟行情，打开即用、不依赖境外行情接口；
-    // 仅在显式追加 ?data=live 时尝试连接 Binance 公开行情，失败自动回退模拟数据。
-    const wantLive = typeof location !== 'undefined' && /[?&]data=live\b/.test(location.search);
-    if (wantLive) {
+    // 默认优先尝试 Binance 公开行情（REST + WebSocket），确认能收到实时数据后才启用；
+    // 获取不到或首条实时流超时则自动回退本地模拟数据；?data=local 可强制离线模拟。
+    const forcedLocal = typeof location !== 'undefined' && /[?&]data=local\b/.test(location.search);
+    if (!forcedLocal) {
       try { return await LiveBackend.create({ timeoutMs: 5000 }); } catch (_) { /* 公开行情不可达：回退模拟数据 */ }
     }
     return new LocalBackend();
@@ -1320,13 +1340,16 @@ function toast(title, body, cls = '') {
 }
 
 // ---------- backend ----------
+$('mode').textContent = '连接实时行情…';
 S.be = await OT.connect();
 const live = S.be.source === 'binance';
+const forcedLocal = /[?&]data=local\b/.test(location.search);
 $('mode').textContent = S.be.kind === 'server' ? (S.be.server === 'dev' ? '实时 · 本地服务' : '实时 · 本地服务') : live ? '实时 · 公开行情' : '模拟 · 本地数据';
 $('mode').classList.toggle('live', S.be.kind === 'server' || live);
 $('mode').title = S.be.kind === 'server' ? '已连接 OpenTick 服务'
   : live ? '使用公开市场行情，仅支持模拟交易'
   : '当前使用本地模拟行情，仅用于图表与模拟交易学习';
+if (!live && S.be.kind !== 'server' && !forcedLocal) toast('实时行情暂不可用', '已自动切换为本地模拟数据', 'warn');
 S.instruments = await S.be.instruments();
 if (!S.instruments.some((i) => i.id === S.symbol)) S.symbol = S.instruments[0].id;
 for (const i of S.instruments) S.quotes[i.id] = { last: i.last, bid: i.bid, ask: i.ask, change24h: i.change24h };
