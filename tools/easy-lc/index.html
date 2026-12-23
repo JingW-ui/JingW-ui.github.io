@@ -208,17 +208,13 @@ body {
 .basics-ex { display: inline-block; margin-top: 5px; padding: 2px 7px; border: 1px solid var(--border-soft); border-radius: 5px; background: var(--panel-2); font-family: 'Courier New', monospace; font-size: 11.5px; color: var(--text-2); line-height: 1.65; word-break: break-word; white-space: pre-wrap; max-width: 100%; }
 /* —— 代码练习（独立板块）—— */
 .practice-box { margin-top: 0; border: none; border-radius: 0; background: transparent; overflow: visible; }
-.practice-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
-.practice-meta { font-size: 11.5px; color: var(--text-3); }
 .practice-body { padding: 0; }
-.practice-hint { font-size: 12px; color: var(--text-2); line-height: 1.7; margin-bottom: 10px; }
-.practice-hint code { font-family: 'Courier New', monospace; font-size: 11.5px; background: var(--bg); border: 1px solid var(--border-soft); padding: 1px 5px; border-radius: 4px; color: var(--text); }
 .practice-editor-wrap { position: relative; width: 100%; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); overflow: hidden; }
 .practice-editor-wrap:focus-within { border-color: #bdbdbd; box-shadow: 0 0 0 2px #f0f0f1; }
 .practice-editor, .practice-highlight { margin: 0; padding: 12px 14px; font-family: 'Courier New', monospace; font-size: 13px; line-height: 1.6; tab-size: 4; white-space: pre; letter-spacing: normal; word-spacing: normal; }
 .practice-highlight { position: absolute; inset: 0; overflow: hidden; pointer-events: none; color: var(--text); background: var(--bg); }
 .practice-highlight code { display: block; font: inherit; white-space: pre; }
-.practice-editor { position: relative; z-index: 1; display: block; width: 100%; min-height: 260px; resize: vertical; border: none; border-radius: 0; background: transparent; color: transparent; -webkit-text-fill-color: transparent; caret-color: var(--text); overflow: auto; outline: none; }
+.practice-editor { position: relative; z-index: 1; display: block; width: 100%; min-height: 380px; resize: vertical; border: none; border-radius: 0; background: transparent; color: transparent; -webkit-text-fill-color: transparent; caret-color: var(--text); overflow: auto; outline: none; }
 .practice-editor::placeholder { color: var(--text-3); -webkit-text-fill-color: var(--text-3); }
 .practice-editor::selection { background: rgba(38, 179, 95, 0.22); }
 .practice-bar { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-top: 8px; }
@@ -341,9 +337,12 @@ body {
     .detail-h h2 { font-size: 17px; }
     .detail-meta { gap: 6px; margin-top: 10px; }
     .detail-meta .spacer { display: none; }
-    .detail-actions { width: 100%; display: flex; gap: 4px; }
-    .detail-actions .action-btn { flex: 1; justify-content: center; padding-left: 6px; padding-right: 6px; white-space: nowrap; }
-    .detail-actions .action-btn svg { width: 12px; height: 12px; }
+    .detail-actions { width: 100%; display: flex; align-items: center; gap: 2px; padding: 2px; background: var(--panel-2); border-radius: 10px; }
+    .detail-actions .action-btn { flex: 1; justify-content: center; min-height: 36px; padding: 0 4px; font-size: 12.5px; white-space: nowrap; border-radius: 8px; }
+    .detail-actions .action-btn:hover, .detail-actions .action-btn:active { background: #e8e8ea; color: var(--text); }
+    .detail-actions .btn-done.on { background: var(--green-dim); }
+    .detail-actions .btn-done.on:hover, .detail-actions .btn-done.on:active { background: #dcf2e5; color: var(--green); }
+    .detail-actions .action-btn svg { width: 13px; height: 13px; }
     .detail-tabs { top: 104px; margin: 12px calc(-1 * var(--mob-gutter)) 0; padding: 0 var(--mob-gutter); }
     .detail-tab { flex: 1; padding: 10px 4px 11px; font-size: 13.5px; text-align: center; }
     .detail-tab.on::after { left: 22%; right: 22%; }
@@ -354,7 +353,7 @@ body {
     .practice-box { margin-top: 0; }
     .practice-body { padding: 0; }
     .practice-editor, .practice-highlight { padding: 10px 12px; font-size: 13px; }
-    .practice-editor { min-height: 220px; }
+    .practice-editor { min-height: 340px; }
     .answer-box { margin-top: 0; padding: 0; }
     .ans-code pre { font-size: 11.5px; -webkit-overflow-scrolling: touch; }
     .ans-code pre code { font-size: 11.5px; }
@@ -371,7 +370,7 @@ body {
     .lc-en { font-size: 10.5px; }
     .lc-tag { font-size: 10px; padding: 1px 6px; }
     .lc-item-tags { gap: 4px; }
-    .detail-actions .action-btn { font-size: 12px; padding: 7px 4px; }
+    .detail-actions .action-btn { font-size: 12px; }
     .lc-content { font-size: 13.5px; }
     .lc-content pre, .lc-content pre code { font-size: 11.5px; }
     .practice-editor, .practice-highlight { font-size: 12.5px; }
@@ -469,8 +468,6 @@ body {
             <div class="tab-panel" id="lcPanelPractice" role="tabpanel" aria-labelledby="lcTabPractice" hidden>
                 <div class="practice-box" id="lcPracticeBox">
                     <div class="practice-body">
-                        <div class="practice-top"><span class="practice-meta" id="lcPracticeMeta">Python 3 · 自动判题</span></div>
-                        <div class="practice-hint">在下面编写 <code>class Solution</code>（输入区支持 Python 语法高亮），点击「运行并判题」会在本机浏览器里执行 Python 3，并按题面给出的测试用例检查结果。代码只保存在当前浏览器，不会上传。</div>
                         <div class="practice-editor-wrap">
                             <pre class="practice-highlight" id="lcPracticeHighlight" aria-hidden="true"><code></code></pre>
                             <textarea class="practice-editor" id="lcPracticeCode" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" wrap="off" placeholder="在这里写 Python 3 代码…"></textarea>
@@ -898,7 +895,6 @@ body {
     function renderPractice(p) {
         var box = document.getElementById('lcPracticeBox');
         var editor = document.getElementById('lcPracticeCode');
-        var meta = document.getElementById('lcPracticeMeta');
         var results = document.getElementById('lcPracticeResults');
         var rec = ANSWERS[p.slug], prac = rec && rec.practice;
         cancelPracticeRun();
@@ -917,7 +913,6 @@ body {
         editor.scrollTop = 0;
         editor.scrollLeft = 0;
         syncPracticeHighlight();
-        meta.textContent = 'Python 3 · 共 ' + prac.cases.length + ' 个测试用例';
     }
 
     function onPracticeEditorInput() {
