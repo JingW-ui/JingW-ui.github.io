@@ -11,8 +11,8 @@
   <title>狼人杀 · 上帝端</title>
   <link rel="manifest" href="manifest.json?v=20261220c">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="css/base.css?v=20261224f">
-  <link rel="stylesheet" href="css/host.css?v=20261224f">
+  <link rel="stylesheet" href="css/base.css?v=20261224g">
+  <link rel="stylesheet" href="css/host.css?v=20261224g">
 </head>
 <body class="host-body">
   <header class="topbar">
@@ -59,6 +59,7 @@
       <div class="lobby-count">
         <span id="playerCountText">0 / 12</span>
         <span id="roomStatusText"></span>
+        <button id="btnLockToggle" type="button" class="link-btn lobby-lock">锁定房间</button>
       </div>
       <div id="lobbyPlayers" class="lobby-players"></div>
       <p id="lobbyBoardText" class="lobby-board"></p>
@@ -73,9 +74,12 @@
   <section id="playScreen" class="screen hidden">
     <div id="director" class="director">
       <div class="director-inner">
-        <div id="stageMeta" class="director-meta"></div>
+        <button id="stageMeta" type="button" class="director-meta" title="查看流程与历史节点"></button>
         <button id="flowHint" type="button" class="flow-hint hidden"></button>
-        <div class="cue-card"><p id="cueText" class="cue-text"></p></div>
+        <div class="cue-card">
+          <p id="cueText" class="cue-text"></p>
+          <div id="roleMeta" class="cue-role hidden"></div>
+        </div>
         <div id="actionPanel" class="action-panel hidden"></div>
 
         <div id="cueActions" class="cue-actions">
@@ -85,7 +89,8 @@
         <button id="btnPrev" type="button" class="link-btn">上一步</button>
 
         <div id="finishActions" class="finish-actions hidden">
-          <button id="btnNextGame" type="button" class="btn big">下一局</button>
+          <button id="btnNextGame" type="button" class="btn big">再来一局</button>
+          <button id="btnReopen2" type="button" class="btn big ghost">重开房间</button>
           <button id="btnReplayWin" type="button" class="btn big ghost">播报结果</button>
           <button id="btnReset2" type="button" class="btn big ghost dim">重置房间</button>
         </div>
@@ -136,6 +141,8 @@
       </div>
       <div class="sheet-list">
         <button type="button" class="sheet-btn" data-more="flow">流程设置</button>
+        <button type="button" class="sheet-btn" data-more="history">历史节点</button>
+        <button type="button" class="sheet-btn" id="moreAutoNarr" data-more="autonarr">自动播报：开</button>
         <button type="button" class="sheet-btn" data-more="howl">播放狼嚎</button>
         <button type="button" class="sheet-btn" data-more="seats">全场身份</button>
         <button type="button" class="sheet-btn" data-more="gallery">全部卡牌</button>
@@ -187,16 +194,33 @@
     </div>
   </div>
 
+  <!-- 流程总览 / 历史节点 -->
+  <div id="progressModal" class="modal hidden">
+    <div class="modal-card sheet-card progress-card">
+      <div class="modal-head">
+        <h2>本局进度</h2>
+        <button id="progressClose" class="icon-btn" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-tabs">
+        <div id="progressTabs" class="seg">
+          <button type="button" data-pg="flow" class="seg-btn active">流程</button>
+          <button type="button" data-pg="history" class="seg-btn">历史节点</button>
+        </div>
+      </div>
+      <div id="progressBody" class="modal-body progress-body"></div>
+    </div>
+  </div>
+
   <div id="toast" class="toast hidden"></div>
 
-  <script src="js/config.js?v=20261224f"></script>
-  <script src="js/roles.js?v=20261224f"></script>
-  <script src="js/flow.js?v=20261224f"></script>
-  <script src="js/api.js?v=20261224f"></script>
-  <script src="js/audio.js?v=20261224f"></script>
-  <script src="js/qrcode-generator.js?v=20261224f"></script>
-  <script src="js/gallery.js?v=20261224f"></script>
-  <script src="js/host.js?v=20261224f"></script>
+  <script src="js/config.js?v=20261224g"></script>
+  <script src="js/roles.js?v=20261224g"></script>
+  <script src="js/flow.js?v=20261224g"></script>
+  <script src="js/api.js?v=20261224g"></script>
+  <script src="js/audio.js?v=20261224g"></script>
+  <script src="js/qrcode-generator.js?v=20261224g"></script>
+  <script src="js/gallery.js?v=20261224g"></script>
+  <script src="js/host.js?v=20261224g"></script>
   <script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.)/.test(location.hostname))) { addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }</script>
 </body>
 </html>

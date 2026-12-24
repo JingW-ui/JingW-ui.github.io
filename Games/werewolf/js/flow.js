@@ -200,11 +200,8 @@
       }
     });
 
+    // 天亮结算与昨晚结果合并为同一屏，由天亮面板展示并在播报时连读
     steps.push({ key: 'day_break', text: '天亮了', narr: 'day_break', phase: 'day' });
-    if (g.dawn && g.dawn.resolved && g.dawn.round === g.round && g.dawn.text) {
-      var peaceful = !g.dawn.deaths || g.dawn.deaths.length === 0;
-      steps.push({ key: 'dawn_report', text: g.dawn.text, narr: peaceful ? 'peaceful_night' : '', phase: 'day' });
-    }
     steps.push({ key: 'speak', text: '请发言', narr: 'speak', phase: 'day' });
     if ((counts.knight || 0) > 0) {
       steps.push({ key: 'knight_duel', role: 'knight', action: 'knight', text: '骑士可发动决斗', narr: 'knight_duel', phase: 'day' });
@@ -386,6 +383,81 @@
     return out;
   }
 
+  /* 历史主要节点：按回合汇总每夜行动、天亮结果与骑士决斗，用于上帝端回溯 */
+  function historyNodes(game, players) {
+    var g = game || {};
+    players = players || [];
+    var out = [];
+    var checks = g.checks || [];
+    var histByRound = {};
+    var maxRound = g.round || 1;
+    (g.history || []).forEach(function (h) {
+      histByRound[h.round] = h;
+      if (h.round > maxRound) maxRound = h.round;
+    });
+    function boardHas(role) {
+      return players.some(function (p) { return p.role === role; });
+    }
+    for (var r = 1; r <= maxRound; r++) {
+      var h = histByRound[r];
+      var live = !h && r === (g.round || 1);
+      if (!h && !live) continue;
+      var c = g.cur || {};
+      var nodes = [];
+      function add(role, label, value, detail) {
+        nodes.push({ round: r, phase: 'night', role: role, label: label, value: value, detail: detail || '' });
+      }
+      var guardTarget = h ? h.guardTarget : (c.guardDone ? c.guardTarget : null);
+      if (guardTarget != null) add('guard', '守卫', '守护 ' + guardTarget + ' 号');
+      var wolfDone = h ? true : !!c.wolfDone;
+      if (wolfDone) {
+        var wt = h ? h.wolfTarget : c.wolfTarget;
+        add('wolf', '狼队', wt != null ? '袭击 ' + wt + ' 号' : '空刀');
+      }
+      if (g.wolfChild && g.wolfChild.decidedRound === r) {
+        add('wolf_child', '狼孩子', g.wolfChild.model != null ? '榜样 ' + g.wolfChild.model + ' 号' : '未选榜样');
+      }
+      var chk = checks.filter(function (x) { return x.round === r; })[0];
+      if (chk && chk.seat != null) {
+        add('seer', '预言家', '查验 ' + chk.seat + ' 号 · ' + (chk.result === 'wolf' ? '狼人' : '好人'));
+      } else if (live && c.seerDone && c.seerTarget != null) {
+        add('seer', '预言家', '查验 ' + c.seerTarget + ' 号 · ' + (c.seerResult === 'wolf' ? '狼人' : '好人'));
+      }
+      var witchHas = boardHas('witch') || (h && (h.saved || h.poisoned != null)) || (live && c.witchDone && (c.witchSave || c.witchPoison != null));
+      if (witchHas) {
+        var wv = '';
+        if (h) {
+          if (h.saved && h.wolfTarget != null) wv = '解药救 ' + h.wolfTarget + ' 号';
+          else if (h.poisoned != null) wv = '毒药 ' + h.poisoned + ' 号';
+          else if (boardHas('witch')) wv = '不用药';
+        } else if (c.witchDone) {
+          if (c.witchSave && c.wolfTarget != null) wv = '解药救 ' + c.wolfTarget + ' 号';
+          else if (!c.witchSave && c.witchPoison != null) wv = '毒药 ' + c.witchPoison + ' 号';
+          else wv = '不用药';
+        }
+        if (wv) add('witch', '女巫', wv);
+      }
+      if (h) {
+        nodes.push({
+          round: r, phase: 'dawn', role: 'dawn', label: '天亮',
+          value: h.text || '', detail: (h.notes || []).join(' · '),
+        });
+      }
+      var duel = h && h.duel;
+      if (!duel && g.day && g.day.round === r && g.day.knightDone && g.day.knightTarget != null) {
+        duel = { target: g.day.knightTarget, result: g.day.knightResult };
+      }
+      if (duel) {
+        nodes.push({
+          round: r, phase: 'day', role: 'knight', label: '骑士',
+          value: '决斗 ' + duel.target + ' 号 · ' + (duel.result === 'win' ? '对方出局' : '骑士出局'), detail: '',
+        });
+      }
+      for (var i = 0; i < nodes.length; i++) out.push(nodes[i]);
+    }
+    return out;
+  }
+
   window.WWFlow = {
     initial: initial,
     normalize: normalize,
@@ -404,5 +476,6 @@
     knightDuel: knightDuel,
     wolfChildModelSeat: wolfChildModelSeat,
     historySummary: historySummary,
+    historyNodes: historyNodes,
   };
 })();
