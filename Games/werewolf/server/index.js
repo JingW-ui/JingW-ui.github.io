@@ -16,7 +16,10 @@
  *   POST /api/join     玩家加入/重连       -> { ok, playerToken, seat, roomId }
  *   POST /api/state    轮询状态（可带 v）   -> { ok, you, room } | { ok, unchanged:true, version }
  *   POST /api/action   上帝操作（token=godToken）
- *        action: updateSettings | kick | start | deal | phase | mark | finish | reset
+ *        action: updateSettings | kick | start | deal | phase | flow | mark | finish | reset
+ *
+ *   flow：一步原子写入提词（phase/round/line）+ 上帝端流程记录 game + 可选出局座位 deaths。
+ *         只允许上帝调用；game 仅随 GodView 下发，不会暴露给玩家。
  *
  * 部署备忘（已实测踩过的坑）：
  *   1) FC 3.0 的 Node.js 16 事件函数运行时是 callback 风格，handler 必须以 callback(null, 响应) 结束，
@@ -214,6 +217,7 @@ function godView(state) {
     locked: !!state.locked,
     settings: state.settings || { auto: true, manual: null },
     board: state.board || null,
+    game: state.game || null,
     playedAt: state.playedAt || null,
     createdAt: state.createdAt,
     updatedAt: state.updatedAt,
@@ -271,6 +275,7 @@ async function apiCreate(client, body, context) {
       line: '',
       winner: null,
       board: null,
+      game: null,
       settings: { auto: true, manual: null },
       playedAt: null,
       players: [],
@@ -425,6 +430,7 @@ async function apiAction(client, body) {
         state.winner = null;
         state.playedAt = Date.now();
         state.board = { roles: roles.slice(), counts: countRoles(roles) };
+        state.game = null;
         return { ok: true, room: godView(state) };
       }
 
@@ -433,6 +439,35 @@ async function apiAction(client, body) {
         if (typeof body.phase === 'string') state.phase = body.phase.slice(0, 24);
         if (body.round !== undefined && Number.isFinite(Number(body.round))) state.round = Math.max(0, Math.floor(Number(body.round)));
         if (typeof body.line === 'string') state.line = body.line.slice(0, 60);
+        return { ok: true, room: godView(state) };
+      }
+
+      case 'flow': {
+        if (state.status !== 'playing') return { abort: true, ok: false, error: 'not_playing' };
+        if (typeof body.phase === 'string') state.phase = body.phase.slice(0, 24);
+        if (body.round !== undefined && Number.isFinite(Number(body.round))) state.round = Math.max(0, Math.floor(Number(body.round)));
+        if (typeof body.line === 'string') state.line = body.line.slice(0, 60);
+        if (body.game === null) {
+          state.game = null;
+        } else if (body.game && typeof body.game === 'object' && !Array.isArray(body.game)) {
+          let encoded;
+          try {
+            encoded = JSON.stringify(body.game);
+          } catch (e) {
+            return { abort: true, ok: false, error: 'bad_game' };
+          }
+          if (encoded.length > 40000) return { abort: true, ok: false, error: 'bad_game' };
+          state.game = JSON.parse(encoded);
+        } else if (body.game !== undefined) {
+          return { abort: true, ok: false, error: 'bad_game' };
+        }
+        if (Array.isArray(body.deaths)) {
+          for (const rawSeat of body.deaths) {
+            const seat = Number(rawSeat);
+            const p = players.find((x) => x.seat === seat);
+            if (p) p.alive = false;
+          }
+        }
         return { ok: true, room: godView(state) };
       }
 
@@ -462,6 +497,7 @@ async function apiAction(client, body) {
         state.line = '';
         state.winner = null;
         state.board = null;
+        state.game = null;
         state.playedAt = null;
         for (const p of players) {
           p.role = null;

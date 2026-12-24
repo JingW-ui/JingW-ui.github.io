@@ -6,10 +6,18 @@ window.WWApi = (function () {
     return (window.WW_CONFIG && window.WW_CONFIG.API_BASE) || '';
   }
 
-  function post(path, body, timeoutMs) {
+  function post(path, body, timeoutMs, outerSignal) {
     timeoutMs = timeoutMs || 9000;
     var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, timeoutMs) : null;
+    var onOuterAbort = null;
+    if (ctrl && outerSignal) {
+      if (outerSignal.aborted) ctrl.abort();
+      else {
+        onOuterAbort = function () { ctrl.abort(); };
+        outerSignal.addEventListener('abort', onOuterAbort, { once: true });
+      }
+    }
     return fetch(base() + path, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -27,6 +35,7 @@ window.WWApi = (function () {
       return { ok: false, error: aborted ? 'timeout' : 'network', message: String((e && e.message) || e) };
     }).finally(function () {
       if (timer) clearTimeout(timer);
+      if (onOuterAbort && outerSignal) outerSignal.removeEventListener('abort', onOuterAbort);
     });
   }
 
@@ -39,8 +48,8 @@ window.WWApi = (function () {
       if (v !== undefined && v !== null) b.v = v;
       return post('/api/state', b);
     },
-    action: function (room, token, action, extra) {
-      return post('/api/action', Object.assign({ room: room, token: token, action: action }, extra || {}));
+    action: function (room, token, action, extra, opts) {
+      return post('/api/action', Object.assign({ room: room, token: token, action: action }, extra || {}), opts && opts.timeoutMs, opts && opts.signal);
     },
   };
 })();

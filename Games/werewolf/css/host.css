@@ -126,29 +126,50 @@
 .director {
   flex: 1;
   display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 12px 18px 10px;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.director-inner {
+  width: 100%;
+  max-width: 560px;
+  margin: auto 0;
+  display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 18px 22px 10px;
-  min-height: 0;
 }
 .director-meta {
   font-size: 12px;
   color: var(--muted);
   letter-spacing: 0.14em;
   font-variant-numeric: tabular-nums;
-  margin-bottom: 8px;
+  margin-bottom: 2px;
   text-align: center;
 }
+.flow-hint {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.45;
+  text-align: center;
+  padding: 2px 8px 6px;
+  cursor: pointer;
+}
+.flow-hint:hover { color: var(--text); }
 .cue-card {
   width: 100%;
   max-width: 560px;
-  flex: 1;
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 12px 0 20px;
-  min-height: 160px;
+  padding: 8px 0 16px;
+  min-height: clamp(120px, 22vh, 200px);
 }
 .cue-text {
   font-size: clamp(40px, 12vw, 72px);
@@ -159,6 +180,92 @@
   text-align: center;
   overflow-wrap: anywhere;
 }
+.director.has-panel .cue-card { min-height: 0; padding: 2px 0 8px; }
+.director.has-panel .cue-text { font-size: clamp(28px, 8vw, 40px); }
+
+/* 夜间的目标选择 / 记录面板 */
+.action-panel {
+  width: 100%;
+  background: #080808;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px;
+  margin: 0 0 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.panel-head { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); letter-spacing: 0.04em; }
+.panel-tpl { color: #777; text-align: right; }
+.panel-hint { font-size: 12px; color: var(--muted); line-height: 1.55; margin: 0; }
+.seat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.seat-btn {
+  min-height: 46px;
+  padding: 5px 4px;
+  border-radius: 9px;
+  border: 1px solid var(--line-2);
+  background: #0a0a0a;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  font: inherit;
+  line-height: 1.15;
+}
+.seat-btn b { font-size: 13px; font-variant-numeric: tabular-nums; }
+.seat-btn span { font-size: 10px; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seat-btn.active { background: var(--text); border-color: var(--text); color: #000; }
+.seat-btn.active span { color: rgba(0, 0, 0, 0.65); }
+.seat-btn:disabled { opacity: 0.35; cursor: default; }
+.mini-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.mini-btn {
+  flex: 1;
+  min-width: 88px;
+  min-height: 40px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--line-2);
+  background: #111;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.mini-btn.active { background: var(--text); border-color: var(--text); color: #000; font-weight: 600; }
+.mini-btn:disabled { opacity: 0.35; cursor: default; }
+.record-line {
+  display: flex;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text);
+  line-height: 1.55;
+  border-top: 1px solid var(--line);
+  padding-top: 7px;
+}
+.record-k { color: var(--muted); flex: none; }
+.seer-result {
+  font-size: 15px;
+  color: var(--text);
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: #111;
+  text-align: center;
+}
+.seer-wolf { font-weight: 700; }
+.seer-good { color: var(--muted); }
+.dawn-title { font-size: 20px; font-weight: 700; color: var(--text); line-height: 1.35; }
+.dawn-notes { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--text); line-height: 1.55; }
+.dawn-notes span::before { content: '· '; color: var(--muted); }
+.dawn-sub { font-size: 11px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 6px; }
+.flow-tpl { font-size: 14px; color: var(--text); line-height: 1.5; margin: 0 0 12px; }
+.flow-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+#flowOrderBox { margin-bottom: 12px; }
+#flowOrderSeg { margin-bottom: 0; }
+.flow-tpl + #flowOrderBox { margin-top: 0; }
+.modal-body .switch-row { margin: 10px 0; }
 .cue-actions {
   width: 100%;
   max-width: 460px;

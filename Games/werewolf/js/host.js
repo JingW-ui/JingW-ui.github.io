@@ -22,6 +22,10 @@
     syncPayload: null,        // 待同步的当前提词
     syncAttempt: 0,
     syncFailToastShown: false,
+    flowSending: false,       // 同时只允许一个流程同步请求在途，避免乱序覆盖
+    flowAbort: null,
+    uiPoison: false,          // 女巫面板当前是否处于“选毒药目标”状态
+    gameFresh: false,         // 服务端尚无 game 时，本地先初始化并在渲染后补同步
   };
 
   /* ---------------- 小工具 ---------------- */
@@ -90,38 +94,66 @@
     return { valid: true, roles: ar, counts: WW.countsOf(ar), source: 'auto' };
   }
 
-  /* ---------------- 本轮提词脚本 ----------------
-   * 天黑请闭眼 → 各角色（睁眼 / 闭眼）→ 天亮了 → 请发言 → 请投票 →（下一步进入下一夜）
-   * 只列出板子里实际存在的角色；每句默认上帝自己念，需要时点「播报」。
+  /* ---------------- 流程状态 / 提词脚本 ----------------
+   * 夜晚目标选择、结果记录与天亮结算由 js/flow.js 统一计算；
+   * 服务端 game 字段保存本局流程进度，上帝刷新或换设备可续接。
    */
-  function buildSteps(counts) {
-    var steps = [];
-    steps.push({ key: 'night_close', text: '天黑请闭眼', narr: 'night_close', phase: 'night' });
-    WW.nightSteps(counts || {}).forEach(function (s) {
-      var nm = s.label || WW.ROLES[s.role].name;
-      steps.push({ key: 'open:' + s.role, role: s.role, text: nm + '请睁眼', narr: s.open, phase: 'night' });
-      steps.push({ key: 'close:' + s.role, role: s.role, text: nm + '请闭眼', narr: s.close, phase: 'night' });
-    });
-    steps.push({ key: 'day_break', text: '天亮了', narr: 'day_break', phase: 'day' });
-    steps.push({ key: 'speak', text: '请发言', narr: 'speak', phase: 'day' });
-    if ((counts.knight || 0) > 0) {
-      steps.push({ key: 'knight_duel', role: 'knight', text: '骑士可发动决斗', narr: 'knight_duel', phase: 'day' });
+  function flowCounts() { return (H.room && H.room.board && H.room.board.counts) || {}; }
+  function flowPlayers() { return (H.room && H.room.players) || []; }
+
+  function ensureGame(force) {
+    var r = H.room;
+    if (!r) return WWFlow.initial({});
+    if (force || !r.game) {
+      r.game = WWFlow.initial(flowCounts());
+      if ((r.round || 0) > 0) r.game.round = r.round;
+      H.gameFresh = true;
+      return r.game;
     }
-    steps.push({ key: 'vote', text: '请投票', narr: 'vote', phase: 'day' });
-    return steps;
+    r.game = WWFlow.normalize(r.game, flowCounts());
+    return r.game;
   }
 
-  /* 当前停在哪一句：服务端 line 就是当前提词 */
+  /* 当前停在哪一句：服务端 line 就是当前提词；steps 随流程状态与顺序模板变化 */
   function currentPos() {
     var r = H.room || {};
-    var counts = (r.board && r.board.counts) || {};
-    var steps = buildSteps(counts);
+    var g = ensureGame();
+    var steps = WWFlow.buildSteps(flowCounts(), g, flowPlayers());
     var line = String(r.line || '').trim();
     var idx = 0;
     for (var i = 0; i < steps.length; i++) {
       if (steps[i].text === line) { idx = i; break; }
     }
-    return { steps: steps, idx: idx };
+    return { steps: steps, idx: idx, game: g };
+  }
+
+  /* 夜间/白天状态或提词变化后，延迟到当前渲染结束再补同步初始 game */
+  function scheduleFreshGameSync() {
+    if (!H.gameFresh) return;
+    setTimeout(function () {
+      if (!H.gameFresh || !H.room || H.room.status !== 'playing') return;
+      H.gameFresh = false;
+      queueFlowSync();
+    }, 0);
+  }
+
+  /* 统一的流程同步：phase/round/line + 完整 game + 可选出局座位，一步原子提交。
+   * 同一时间只发送一个 flow 请求；在途期间的新改动只保留最新快照，等旧请求结束后再发，
+   * 保证服务端不会因为请求乱序而回退到旧步骤/旧记录。
+   */
+  function queueFlowSync(deaths) {
+    var r = H.room; if (!r || r.status !== 'playing') return;
+    var g = ensureGame();
+    var pos = currentPos();
+    var st = pos.steps[pos.idx];
+    H.pending = ++H.stepSeq;
+    H.gameFresh = false;
+    H.syncPayload = { phase: st.phase, round: r.round || 1, line: st.text, game: g };
+    if (deaths && deaths.length) H.syncPayload.deaths = deaths.slice();
+    H.syncAttempt = 0;
+    H.syncFailToastShown = false;
+    if (H.syncTimer) { clearTimeout(H.syncTimer); H.syncTimer = null; }
+    if (!H.flowSending) flushStepSync(H.pending);
   }
 
   /* ---------------- 渲染 ---------------- */
@@ -139,6 +171,7 @@
     if (H.modalOpen) renderSettings();
     if (H.room && playerCount() > 0) { /* modal 内容按需刷新 */ }
     if (!$('seatsModal').classList.contains('hidden')) renderSeatsModal();
+    if (!$('flowModal').classList.contains('hidden')) renderFlowModal();
   }
 
   function renderLobby() {
@@ -165,24 +198,300 @@
     var r = H.room;
     var finished = r.status === 'finished';
     $('ambientBar').classList.toggle('hidden', finished);
+    $('flowHint').classList.toggle('hidden', finished);
     if (finished) {
       $('stageMeta').textContent = '结算';
       $('cueText').textContent = r.winner === 'wolf' ? '狼人胜利' : '好人胜利';
       $('cueActions').classList.add('hidden');
       $('btnPrev').classList.add('hidden');
       $('finishActions').classList.remove('hidden');
+      $('actionPanel').classList.add('hidden');
+      $('actionPanel').innerHTML = '';
+      $('director').classList.remove('has-panel');
       return;
     }
     $('finishActions').classList.add('hidden');
     $('cueActions').classList.remove('hidden');
     var pos = currentPos();
+    var g = pos.game;
     var st = pos.steps[pos.idx];
     var night = st.phase === 'night';
     var round = r.round || 1;
     $('stageMeta').textContent = (night ? '第 ' + round + ' 夜' : '第 ' + round + ' 天') + ' · ' + (pos.idx + 1) + ' / ' + pos.steps.length;
+    $('flowHint').textContent = g.template + ' · ' + WWFlow.orderText(flowCounts(), g.rules) +
+      (g.rules.order === 'guard_first' ? '（守卫先）' : '（狼人先）') + ' · 流程设置';
     $('cueText').textContent = st.text;
     $('btnPrev').classList.toggle('hidden', pos.idx === 0);
+    var hasPanel = renderActionPanel(st, g, pos);
+    $('director').classList.toggle('has-panel', hasPanel);
+    $('actionPanel').classList.toggle('hidden', !hasPanel);
     renderAmbient();
+    if (H.gameFresh) scheduleFreshGameSync();
+  }
+
+  function alivePlayersSorted() {
+    return (flowPlayers() || []).filter(function (p) { return p.alive !== false; })
+      .slice().sort(function (a, b) { return a.seat - b.seat; });
+  }
+  function witchSelfSeat() {
+    var list = (flowPlayers() || []).filter(function (p) { return p.alive !== false && p.role === 'witch'; });
+    return list.length ? list[0].seat : null;
+  }
+  function canWitchSave(g) {
+    if (!g.potions.antidote || g.cur.wolfTarget == null) return false;
+    if (!g.rules.witchSelfSave && witchSelfSeat() === g.cur.wolfTarget) return false;
+    return true;
+  }
+  function markLocalDead(deaths) {
+    if (!deaths || !deaths.length) return;
+    var r = H.room; if (!r) return;
+    (r.players || []).forEach(function (p) {
+      if (deaths.indexOf(p.seat) >= 0) p.alive = false;
+    });
+  }
+  function panelHead(title, g) {
+    return '<div class="panel-head"><span>' + esc(title) + '</span><span class="panel-tpl">' + esc(g.template) + '</span></div>';
+  }
+  function miniBtn(act, label, active, disabled) {
+    return '<button type="button" class="mini-btn' + (active ? ' active' : '') + '" data-act="' + act + '"' +
+      (disabled ? ' disabled' : '') + '>' + esc(label) + '</button>';
+  }
+  function seatGridHtml(players, selectedSeat, disabledReasonFn) {
+    if (!players.length) return '<p class="panel-hint">没有存活玩家</p>';
+    return '<div class="seat-grid">' + players.map(function (p) {
+      var reason = disabledReasonFn ? disabledReasonFn(p) : '';
+      var dis = !!reason;
+      return '<button type="button" class="seat-btn' + (selectedSeat === p.seat ? ' active' : '') + '" data-act="seat" data-seat="' + p.seat + '"' +
+        (dis ? ' disabled' : '') + '><b>' + p.seat + ' 号</b><span>' + esc(p.name) + (dis ? ' · ' + esc(reason) : '') + '</span></button>';
+    }).join('') + '</div>';
+  }
+  function roleRecordHtml(role, g) {
+    var c = g.cur;
+    var text = '';
+    if (role === 'guard') {
+      text = c.guardDone ? (c.guardTarget != null ? '已守护 ' + c.guardTarget + ' 号' : '空守') : '尚未记录（下一步将按空守处理）';
+    } else if (role === 'werewolf') {
+      text = c.wolfDone ? (c.wolfTarget != null ? '狼队刀口：' + c.wolfTarget + ' 号' : '本夜空刀') : '尚未记录（下一步将按空刀处理）';
+      if (g.wolfChild && g.wolfChild.turned) text += ' · 狼孩子已入狼队';
+    } else if (role === 'wolf_child') {
+      if (g.wolfChild && g.wolfChild.model != null) text = '榜样：' + g.wolfChild.model + ' 号（首夜选定）';
+      else if (g.wolfChild && g.wolfChild.decidedRound > 0) text = '首夜未选榜样';
+      else text = '尚未选择（下一步将按不选择处理）';
+    } else if (role === 'seer') {
+      if (!c.seerDone) text = '尚未记录（下一步将按本夜不验处理）';
+      else if (c.seerResult && c.seerTarget != null) text = '查验 ' + c.seerTarget + ' 号 → ' + (c.seerResult === 'wolf' ? '狼人' : '好人');
+      else text = '本夜不验';
+    } else if (role === 'witch') {
+      if (!c.witchDone) text = '尚未记录（下一步将按不用药处理）';
+      else if (c.witchSave && c.wolfTarget != null) text = '解药救 ' + c.wolfTarget + ' 号';
+      else if (c.witchPoison != null) text = '毒药 ' + c.witchPoison + ' 号';
+      else text = '本夜不用药';
+      text += ' · 解药' + (g.potions.antidote ? '可用' : '已用') + ' · 毒药' + (g.potions.poison ? '可用' : '已用');
+    } else if (role === 'knight') {
+      text = g.day && g.day.round === g.round && g.day.knightDone ? '已处理骑士决斗' : '骑士尚未发动决斗';
+    }
+    return '<div class="record-line"><span class="record-k">记录</span><span>' + esc(text) + '</span></div>';
+  }
+  function dawnPanelHtml(g, st) {
+    var d = g.dawn || {};
+    if (!(d.resolved && d.round === g.round)) {
+      return '<p class="panel-hint">点击“下一步”将自动结算本夜。</p>';
+    }
+    var h = '';
+    if (st.key === 'day_break') h += '<div class="dawn-title">' + esc(d.text) + '</div>';
+    var notes = d.notes || [];
+    h += '<div class="dawn-notes">' + (notes.length
+      ? notes.map(function (n) { return '<span>' + esc(n) + '</span>'; }).join('')
+      : '<span>本夜无额外事件</span>') + '</div>';
+    h += '<div class="dawn-sub">剩余药剂：解药 ' + (g.potions.antidote ? '可用' : '已用') +
+      ' · 毒药 ' + (g.potions.poison ? '可用' : '已用') + '</div>';
+    return h;
+  }
+  function knightPanelHtml(g) {
+    var d = (g.day && g.day.round === g.round) ? g.day : null;
+    if (d && d.knightDone) {
+      var res = d.knightResult === 'win'
+        ? ('决斗 ' + d.knightTarget + ' 号 · 对方是狼人，对方出局')
+        : ('决斗 ' + d.knightTarget + ' 号 · 对方是好人，骑士出局');
+      return '<div class="dawn-title">' + esc(res) + '</div>' + roleRecordHtml('knight', g);
+    }
+    var alive = alivePlayersSorted();
+    var knights = alive.filter(function (p) { return p.role === 'knight'; });
+    if (!knights.length) return '<p class="panel-hint">骑士已出局，本步跳过。</p>';
+    return '<p class="panel-hint">选择决斗对象；对方是狼人则对方出局，否则骑士出局。</p>' +
+      seatGridHtml(alive, null, function (p) { return p.role === 'knight' ? '骑士' : ''; }) +
+      '<div class="mini-actions">' + miniBtn('knight_skip', '不发动', false, false) + '</div>';
+  }
+
+  /* 渲染当前步骤的操作/记录面板；返回是否显示面板 */
+  function renderActionPanel(st, g, pos) {
+    var el = $('actionPanel');
+    var role = st.role;
+    var locked = WWFlow.nightLocked(g);
+    var c = g.cur;
+    var h = '';
+    var isClose = st.key.indexOf('close:') === 0;
+
+    if (st.phase === 'night' && st.key !== 'night_close') {
+      if (isClose) {
+        h = panelHead('本夜记录', g) + roleRecordHtml(role, g);
+      } else if (st.action === 'guard') {
+        var lastSeat = (g.lastGuard && g.lastGuard.round === g.round - 1) ? g.lastGuard.seat : null;
+        h = panelHead('守卫行动', g) +
+          '<p class="panel-hint">选择本夜守护目标' + (lastSeat != null ? '；' + lastSeat + ' 号昨夜已守，不可连守' : '') + '。</p>' +
+          seatGridHtml(alivePlayersSorted(), c.guardTarget, function (p) {
+            if (locked) return '已结算';
+            return lastSeat === p.seat ? '昨夜已守' : '';
+          }) +
+          '<div class="mini-actions">' + miniBtn('guard_skip', '空守', c.guardDone && c.guardTarget == null, locked) + '</div>' +
+          roleRecordHtml('guard', g);
+      } else if (st.action === 'wolf') {
+        h = panelHead('狼队行动', g) +
+          '<p class="panel-hint">确认狼队后选择今晚袭击目标；可自刀或空刀。</p>' +
+          seatGridHtml(alivePlayersSorted(), c.wolfTarget, locked ? function () { return '已结算'; } : null) +
+          '<div class="mini-actions">' + miniBtn('wolf_skip', '空刀', c.wolfDone && c.wolfTarget == null, locked) + '</div>' +
+          roleRecordHtml('werewolf', g);
+      } else if (st.action === 'wolf_child') {
+        var wc = g.wolfChild || {};
+        if (wc.model != null || wc.decidedRound > 0) {
+          h = panelHead('狼孩子行动', g) + roleRecordHtml('wolf_child', g);
+        } else {
+          h = panelHead('狼孩子行动', g) +
+            '<p class="panel-hint">首夜选择一名榜样；榜样出局后，下一夜进入狼队。</p>' +
+            seatGridHtml(alivePlayersSorted(), null, function (p) {
+              if (locked) return '已结算';
+              return p.role === 'wolf_child' ? '狼孩子' : '';
+            }) +
+            '<div class="mini-actions">' + miniBtn('wc_skip', '不选榜样', locked, locked) + '</div>' +
+            roleRecordHtml('wolf_child', g);
+        }
+      } else if (st.action === 'seer') {
+        var resultHtml = '';
+        if (c.seerDone && c.seerTarget != null && c.seerResult) {
+          resultHtml = '<div class="seer-result">查验 <b>' + c.seerTarget + ' 号</b> → ' +
+            '<span class="seer-' + c.seerResult + '">' + (c.seerResult === 'wolf' ? '狼人' : '好人') + '</span></div>';
+        }
+        h = panelHead('预言家查验', g) +
+          '<p class="panel-hint">选择查验目标，结果只给上帝看。</p>' +
+          seatGridHtml(alivePlayersSorted(), c.seerTarget, locked ? function () { return '已结算'; } : null) +
+          '<div class="mini-actions">' + miniBtn('seer_skip', '本夜不验', c.seerDone && c.seerTarget == null, locked) + '</div>' +
+          resultHtml + roleRecordHtml('seer', g);
+      } else if (st.action === 'witch') {
+        var wolfT = c.wolfTarget;
+        var info = wolfT != null ? ('今晚 ' + wolfT + ' 号被狼人袭击') : '今晚无人被袭击（空刀）';
+        if (wolfT != null && !g.rules.witchSelfSave && witchSelfSeat() === wolfT) info += '；本局女巫不可自救';
+        var saveDis = locked || !canWitchSave(g);
+        var poisonDis = locked || !g.potions.poison;
+        h = panelHead('女巫行动', g) +
+          '<p class="panel-hint">' + esc(info) + '</p>' +
+          '<div class="mini-actions">' +
+            miniBtn('witch_save', canWitchSave(g) ? ('解药救 ' + wolfT + ' 号') : '解药不可用', c.witchDone && c.witchSave, saveDis) +
+            miniBtn('witch_poison_toggle', c.witchPoison != null ? ('毒药：' + c.witchPoison + ' 号') : '使用毒药', c.witchDone && !c.witchSave && c.witchPoison != null, poisonDis) +
+            miniBtn('witch_skip', '不用药', c.witchDone && !c.witchSave && c.witchPoison == null, locked) +
+          '</div>';
+        if (H.uiPoison && !locked && g.potions.poison) {
+          h += '<p class="panel-hint">选择毒药目标（每晚解药/毒药最多用一瓶）。</p>' +
+            seatGridHtml(alivePlayersSorted(), c.witchPoison, null) +
+            '<div class="mini-actions">' + miniBtn('witch_poison_toggle', '取消选毒', false, false) + '</div>';
+        }
+        h += roleRecordHtml('witch', g);
+      }
+    } else if (st.key === 'day_break' || st.key === 'dawn_report') {
+      h = panelHead('天亮结算', g) + dawnPanelHtml(g, st);
+    } else if (st.action === 'knight') {
+      h = panelHead('骑士决斗', g) + knightPanelHtml(g);
+    } else {
+      el.innerHTML = '';
+      return false;
+    }
+    el.innerHTML = h;
+    return true;
+  }
+
+  function commitFlowChange(deaths) {
+    renderAll();
+    queueFlowSync(deaths);
+  }
+
+  function handlePanelAction(act, seat) {
+    var pos = currentPos();
+    var g = pos.game;
+    var r = H.room;
+    if (!r || r.status !== 'playing') return;
+    var st = pos.steps[pos.idx];
+    var c = g.cur;
+    var stepAct = st.action;
+    var locked = WWFlow.nightLocked(g) && st.phase === 'night';
+
+    if (stepAct === 'guard') {
+      if (locked) return;
+      if (act === 'seat') { c.guardDone = true; c.guardTarget = seat; }
+      else if (act === 'guard_skip') { c.guardDone = true; c.guardTarget = null; }
+      else return;
+    } else if (stepAct === 'wolf') {
+      if (locked) return;
+      if (act === 'seat') { c.wolfDone = true; c.wolfTarget = seat; }
+      else if (act === 'wolf_skip') { c.wolfDone = true; c.wolfTarget = null; }
+      else return;
+    } else if (stepAct === 'wolf_child') {
+      if (locked) return;
+      if (g.wolfChild.model != null || g.wolfChild.decidedRound > 0) return;
+      if (act === 'seat') {
+        var p = alivePlayersSorted().filter(function (x) { return x.seat === seat; })[0];
+        if (!p || p.role === 'wolf_child') return;
+        g.wolfChild.model = seat;
+        g.wolfChild.decidedRound = g.round;
+        c.wolfChildDone = true;
+      } else if (act === 'wc_skip') {
+        g.wolfChild.decidedRound = g.round;
+        c.wolfChildDone = true;
+      } else return;
+    } else if (stepAct === 'seer') {
+      if (locked) return;
+      if (act === 'seat') {
+        c.seerDone = true; c.seerTarget = seat;
+        c.seerResult = WWFlow.seerResultFor(g, r.players, seat);
+        g.checks = (g.checks || []).filter(function (x) { return x.round !== g.round; });
+        g.checks.push({ round: g.round, seat: seat, result: c.seerResult });
+      } else if (act === 'seer_skip') {
+        c.seerDone = true; c.seerTarget = null; c.seerResult = null;
+        g.checks = (g.checks || []).filter(function (x) { return x.round !== g.round; });
+      } else return;
+    } else if (stepAct === 'witch') {
+      if (locked) return;
+      if (act === 'witch_save') {
+        if (!canWitchSave(g)) return;
+        c.witchDone = true; c.witchSave = true; c.witchPoison = null;
+        H.uiPoison = false;
+      } else if (act === 'witch_poison_toggle') {
+        if (!g.potions.poison) return;
+        H.uiPoison = !H.uiPoison;
+        renderAll();
+        return;
+      } else if (act === 'seat') {
+        if (!g.potions.poison) return;
+        c.witchDone = true; c.witchSave = false; c.witchPoison = seat;
+        H.uiPoison = false;
+      } else if (act === 'witch_skip') {
+        c.witchDone = true; c.witchSave = false; c.witchPoison = null;
+        H.uiPoison = false;
+      } else return;
+    } else if (stepAct === 'knight') {
+      if (act === 'seat') {
+        var duel = WWFlow.knightDuel(g, r.players, seat);
+        if (!duel) return;
+        markLocalDead(duel.deaths);
+        commitFlowChange(duel.deaths);
+        return;
+      } else if (act === 'knight_skip') {
+        if (!g.day || g.day.round !== g.round) g.day = { round: g.round, knightDone: false, knightTarget: null, knightResult: null, knightDeaths: [] };
+        g.day.knightDone = true;
+        WWFlow.completeStepIfNeeded(g, st);
+      } else return;
+    } else {
+      return;
+    }
+    commitFlowChange();
   }
 
   function renderAmbient() {
@@ -376,16 +685,26 @@
     H.syncAttempt = 0;
     H.syncFailToastShown = false;
     if (H.syncTimer) { clearTimeout(H.syncTimer); H.syncTimer = null; }
+    if (H.flowAbort) { try { H.flowAbort.abort(); } catch (e) {} H.flowAbort = null; }
+    H.flowSending = false;
   }
 
   /* 把当前提词同步给服务端；失败不打断现场，保留本地提词并退避重试 */
   function flushStepSync(my) {
-    if (H.pending !== my) return;
+    if (H.flowSending) return;
     if (!H.room || H.room.status !== 'playing') { H.pending = 0; return; }
     var payload = H.syncPayload;
-    if (!payload) { H.pending = 0; return; }
-    WWApi.action(H.roomId, H.godToken, 'phase', payload).then(function (j) {
-      if (H.pending !== my) return;
+    if (!payload || H.pending !== my) return;
+    H.flowSending = true;
+    H.flowAbort = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    WWApi.action(H.roomId, H.godToken, 'flow', payload, H.flowAbort ? { signal: H.flowAbort.signal } : null).then(function (j) {
+      H.flowSending = false;
+      H.flowAbort = null;
+      // 在途期间本地又有更新：丢弃旧响应，立刻把最新状态发出去
+      if (H.pending !== my) {
+        if (H.room && H.room.status === 'playing') flushStepSync(H.pending);
+        return;
+      }
       if (j && j.ok) {
         H.pending = 0;
         H.syncTimer = null;
@@ -422,31 +741,42 @@
     });
   }
 
-  /* 切到某一句提词：本地立即更新（不等网络），后台同步给服务端（玩家手机字幕跟着变） */
+  /* 切到某一句提词：本地立即更新（不等网络），后台整步同步给服务端（玩家手机字幕跟着变） */
   function enterStep(step, round) {
     var r = H.room; if (!r) return;
+    var g = ensureGame();
+    var deaths = null;
+    // 进入「天亮了」时自动结算本夜；结算幂等，重复进入不会重复扣药/标记出局
+    if (step.key === 'day_break') {
+      var out = WWFlow.resolveDawn(g, r.players, round);
+      if (out.newlyResolved) {
+        deaths = out.deaths;
+        markLocalDead(deaths);
+      }
+    }
     WWAudio.unlock();
     r.phase = step.phase;
     r.line = step.text;
     r.round = round;
+    H.uiPoison = false;
     if (step.key === 'night_close') WWAudio.ambientStart('night_ambience', NIGHT_VOL);
     else if (step.key === 'day_break') WWAudio.ambientStart('day_ambient', DAY_VOL);
-    var my = ++H.stepSeq;
-    H.pending = my;
-    H.syncPayload = { phase: step.phase, round: round, line: step.text };
-    H.syncAttempt = 0;
-    if (H.syncTimer) { clearTimeout(H.syncTimer); H.syncTimer = null; }
     renderAll();
-    flushStepSync(my);
+    queueFlowSync(deaths);
   }
 
   function goStep(dir) {
     var r = H.room; if (!r || r.status !== 'playing') return;
     var pos = currentPos();
+    var g = pos.game;
     var round = r.round || 1;
     if (dir > 0) {
+      WWFlow.completeStepIfNeeded(g, pos.steps[pos.idx]);
       if (pos.idx + 1 < pos.steps.length) enterStep(pos.steps[pos.idx + 1], round);
-      else enterStep(pos.steps[0], round + 1);
+      else {
+        WWFlow.resetNight(g, round + 1);
+        enterStep(pos.steps[0], round + 1);
+      }
     } else if (dir < 0 && pos.idx > 0) {
       enterStep(pos.steps[pos.idx - 1], round);
     }
@@ -615,9 +945,10 @@
     cancelStepSync();
     try { localStorage.removeItem(LS_KEY); } catch (e) {}
     H.roomId = ''; H.godToken = ''; H.room = null; H.version = null;
-    H.failCount = 0;
+    H.failCount = 0; H.uiPoison = false; H.gameFresh = false;
     WWAudio.stopSeq(); WWAudio.ambientStop();
     closeSettings();
+    closeFlowModal();
     $('moreModal').classList.add('hidden');
     $('seatsModal').classList.add('hidden');
     showCreate();
@@ -663,6 +994,40 @@
   }
   function closeSeats() { $('seatsModal').classList.add('hidden'); }
 
+  /* ---------------- 流程设置 ---------------- */
+  function openFlowModal() {
+    if (!H.room || H.room.status !== 'playing') return;
+    ensureGame();
+    H.uiPoison = false;
+    renderFlowModal();
+    $('flowModal').classList.remove('hidden');
+  }
+  function closeFlowModal() { $('flowModal').classList.add('hidden'); }
+  function renderFlowModal() {
+    if (!$('flowModal')) return;
+    if (!H.room || H.room.status !== 'playing') return;
+    var g = ensureGame();
+    var counts = flowCounts();
+    var hasGuard = (counts.guard || 0) > 0;
+    $('flowTemplate').textContent = '板型：' + g.template + ' · 夜晚顺序：' + WWFlow.orderText(counts, g.rules);
+    $('flowOrderBox').classList.toggle('hidden', !hasGuard);
+    var btns = document.querySelectorAll('#flowOrderSeg .seg-btn');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle('active', btns[i].getAttribute('data-order') === g.rules.order);
+    }
+    $('flowSelfSave').checked = !!g.rules.witchSelfSave;
+    $('flowSameDies').checked = !!g.rules.sameGuardSaveDies;
+    $('flowOrderText').textContent = '女巫' + (g.rules.witchSelfSave ? '可自救' : '不可自救') +
+      ' · 同守同救' + (g.rules.sameGuardSaveDies ? '死亡' : '存活') +
+      (hasGuard ? '' : '（无守卫时顺序切换不影响流程）') + ' · 修改即时生效';
+  }
+  function flowRulesChanged() {
+    var g = ensureGame();
+    H.uiPoison = false;
+    renderAll();
+    queueFlowSync();
+  }
+
   function bindEvents() {
     $('btnCreate').addEventListener('click', doCreate);
     $('hostNameInput').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') doCreate(); });
@@ -674,12 +1039,42 @@
     $('moreModal').addEventListener('click', function (ev) { if (ev.target === $('moreModal')) closeMore(); });
     $('seatsClose').addEventListener('click', closeSeats);
     $('seatsModal').addEventListener('click', function (ev) { if (ev.target === $('seatsModal')) closeSeats(); });
+    $('flowHint').addEventListener('click', openFlowModal);
+    $('btnFlowClose').addEventListener('click', closeFlowModal);
+    $('btnFlowDone').addEventListener('click', closeFlowModal);
+    $('flowModal').addEventListener('click', function (ev) { if (ev.target === $('flowModal')) closeFlowModal(); });
+    $('flowOrderSeg').addEventListener('click', function (ev) {
+      var b = ev.target.closest('button[data-order]'); if (!b) return;
+      var g = ensureGame();
+      var order = b.getAttribute('data-order');
+      if (g.rules.order === order) return;
+      g.rules.order = order;
+      flowRulesChanged();
+      renderFlowModal();
+    });
+    $('flowSelfSave').addEventListener('change', function () {
+      var g = ensureGame();
+      g.rules.witchSelfSave = !!$('flowSelfSave').checked;
+      flowRulesChanged();
+    });
+    $('flowSameDies').addEventListener('change', function () {
+      var g = ensureGame();
+      g.rules.sameGuardSaveDies = !!$('flowSameDies').checked;
+      flowRulesChanged();
+    });
+    $('actionPanel').addEventListener('click', function (ev) {
+      var b = ev.target.closest('button[data-act]'); if (!b || b.disabled) return;
+      var act = b.getAttribute('data-act');
+      var seat = b.getAttribute('data-seat');
+      handlePanelAction(act, seat ? parseInt(seat, 10) : null);
+    });
 
     $('moreModal').addEventListener('click', function (ev) {
       var b = ev.target.closest('button[data-more]'); if (!b) return;
       var k = b.getAttribute('data-more');
       closeMore();
       if (k === 'seats') openSeats();
+      else if (k === 'flow') openFlowModal();
       else if (k === 'gallery') { if (window.WWGallery) window.WWGallery.open(); }
       else if (k === 'restart') doRestart();
       else if (k === 'finish_wolf') doFinish('wolf');
