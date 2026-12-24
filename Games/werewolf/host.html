@@ -11,8 +11,8 @@
   <title>狼人杀 · 上帝端</title>
   <link rel="manifest" href="manifest.json?v=20261220c">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="css/base.css?v=20261224c">
-  <link rel="stylesheet" href="css/host.css?v=20261224c">
+  <link rel="stylesheet" href="css/base.css?v=20261224e">
+  <link rel="stylesheet" href="css/host.css?v=20261224e">
 </head>
 <body class="host-body">
   <header class="topbar">
@@ -22,7 +22,7 @@
     </div>
     <div class="top-status">
       <span id="netBadge" class="badge ok">已连接</span>
-      <button id="btnGalleryTop" class="icon-btn" data-open-gallery>卡牌</button>
+      <button id="btnGalleryTop" class="icon-btn" data-open-gallery>图鉴</button>
       <button id="btnSettingsTop" class="icon-btn hidden">设置</button>
       <button id="btnMore" class="icon-btn hidden">更多</button>
     </div>
@@ -44,11 +44,17 @@
   <!-- ② 大厅：全屏二维码 + 入座名单 -->
   <section id="lobbyScreen" class="screen hidden">
     <div class="lobby-wrap">
-      <p class="lobby-eyebrow">扫码入座</p>
+      <div class="lobby-qr-head">
+        <span class="lobby-eyebrow">扫码入座</span>
+        <button id="btnQrToggle" type="button" class="link-btn qr-toggle">收起</button>
+      </div>
       <div class="qr-box"><div id="qrTarget" class="qr-code"></div></div>
       <div class="lobby-code">
-        <strong id="roomCodeText" class="room-code">----</strong>
-        <button id="btnCopyLink" type="button" class="link-btn">复制链接</button>
+        <button id="roomCodeText" type="button" class="room-code" title="点击复制房间号">----</button>
+      </div>
+      <div class="lobby-copy-row">
+        <button id="btnCopyCode" type="button" class="link-btn">复制房间号</button>
+        <button id="btnCopyLink" type="button" class="link-btn">复制邀请链接</button>
       </div>
       <div class="lobby-count">
         <span id="playerCountText">0 / 12</span>
@@ -87,9 +93,6 @@
     </div>
 
     <div id="ambientBar" class="ambient-bar">
-      <button type="button" class="amb-btn" data-amb="howl">狼嚎</button>
-      <button type="button" class="amb-btn" data-amb="night">夜晚</button>
-      <button type="button" class="amb-btn" data-amb="day">白天</button>
       <button type="button" class="amb-btn" data-amb="mute">静音</button>
     </div>
   </section>
@@ -133,6 +136,7 @@
       </div>
       <div class="sheet-list">
         <button type="button" class="sheet-btn" data-more="flow">流程设置</button>
+        <button type="button" class="sheet-btn" data-more="howl">播放狼嚎</button>
         <button type="button" class="sheet-btn" data-more="seats">全场身份</button>
         <button type="button" class="sheet-btn" data-more="gallery">全部卡牌</button>
         <button type="button" class="sheet-btn" data-more="restart">重新发牌</button>
@@ -184,14 +188,14 @@
 
   <div id="toast" class="toast hidden"></div>
 
-  <script src="js/config.js?v=20261224c"></script>
-  <script src="js/roles.js?v=20261224c"></script>
-  <script src="js/flow.js?v=20261224c"></script>
-  <script src="js/api.js?v=20261224c"></script>
-  <script src="js/audio.js?v=20261224c"></script>
-  <script src="js/qrcode-generator.js?v=20261224c"></script>
-  <script src="js/gallery.js?v=20261224c"></script>
-  <script src="js/host.js?v=20261224c"></script>
+  <script src="js/config.js?v=20261224e"></script>
+  <script src="js/roles.js?v=20261224e"></script>
+  <script src="js/flow.js?v=20261224e"></script>
+  <script src="js/api.js?v=20261224e"></script>
+  <script src="js/audio.js?v=20261224e"></script>
+  <script src="js/qrcode-generator.js?v=20261224e"></script>
+  <script src="js/gallery.js?v=20261224e"></script>
+  <script src="js/host.js?v=20261224e"></script>
   <script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.)/.test(location.hostname))) { addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }</script>
 </body>
 </html>

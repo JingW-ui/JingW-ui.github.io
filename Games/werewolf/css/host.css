@@ -56,26 +56,37 @@
   gap: 14px;
   text-align: center;
 }
+.lobby-qr-head { display: flex; align-items: center; gap: 4px; }
 .lobby-eyebrow { font-size: 12px; color: var(--muted); letter-spacing: 0.14em; }
+.qr-toggle { font-size: 12px; padding: 4px 6px; }
 .qr-box {
-  width: min(70vw, 300px);
+  width: min(48vw, 200px);
   aspect-ratio: 1 / 1;
   background: #ffffff;
-  padding: 10px;
+  padding: 9px;
   border-radius: 12px;
   flex: none;
 }
+.lobby-wrap.qr-collapsed .qr-box { display: none; }
 .qr-code { width: 100%; height: 100%; }
 .qr-code svg { width: 100%; height: 100%; display: block; }
-.lobby-code { display: flex; align-items: baseline; gap: 12px; }
+.lobby-code { display: flex; align-items: baseline; justify-content: center; gap: 12px; }
 .room-code {
-  font-size: 34px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-family: inherit;
+  font-size: 42px;
   font-weight: 700;
   letter-spacing: 0.16em;
   font-variant-numeric: tabular-nums;
   color: var(--text);
-  line-height: 1.15;
+  line-height: 1.1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
+.room-code:active { opacity: 0.65; }
+.lobby-copy-row { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
 .link-btn {
   border: 0;
   background: transparent;
@@ -246,6 +257,23 @@
   padding-top: 7px;
 }
 .record-k { color: var(--muted); flex: none; }
+.night-summary { display: flex; flex-wrap: wrap; gap: 6px; }
+.night-chip {
+  border: 1px solid var(--line-2);
+  background: #0a0a0a;
+  color: var(--text);
+  border-radius: 999px;
+  padding: 4px 9px;
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.3;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.night-chip.pending { color: var(--muted); }
+.night-chip.current { background: var(--text); border-color: var(--text); color: #000; font-weight: 600; }
+.night-chip:disabled { opacity: 0.4; cursor: default; }
+.night-chip.current:disabled { opacity: 1; }
 .seer-result {
   font-size: 15px;
   color: var(--text);
@@ -298,16 +326,17 @@
   width: 100%;
   max-width: 560px;
   margin: 0 auto;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  display: flex;
+  justify-content: center;
   gap: 8px;
-  padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
+  padding: 8px 16px calc(10px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--line);
   background: #000;
   flex: none;
 }
 .amb-btn {
-  padding: 14px 4px;
+  min-width: 168px;
+  padding: 10px 18px;
   border-radius: 10px;
   border: 1px solid var(--line-2);
   background: #0a0a0a;

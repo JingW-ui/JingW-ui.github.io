@@ -19,6 +19,7 @@
     lastStatus: '', lastRound: 0, lastPlayedAt: null,  // 用于识别「下一局 / 重新发牌」后重新亮牌
     failCount: 0,
     autoNick: true, joinTries: 0,  // 随机昵称重名时自动换一个重试
+    roomLocked: false,              // 扫码带入房间号时锁定房间，只填昵称
   };
 
   function lsKey() { return 'ww_player_v1_' + P.roomId; }
@@ -75,6 +76,13 @@
   function joinErr(j) { return JOIN_ERR[j && j.error] || ('加入失败：' + ((j && j.error) || '未知错误')); }
 
   function normRoom(v) { return String(v == null ? '' : v).trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); }
+  function setRoomLocked(locked) {
+    P.roomLocked = !!locked;
+    var row = $('roomLockedRow'), inp = $('joinRoomInput');
+    if (row) row.classList.toggle('hidden', !P.roomLocked);
+    if (inp) inp.classList.toggle('hidden', P.roomLocked);
+    if ($('roomLockedCode')) $('roomLockedCode').textContent = P.roomId || '----';
+  }
   function fillRandomNick(exclude, keepAuto) {
     var input = $('joinNameInput'); if (!input) return;
     if (keepAuto !== true) P.autoNick = true;
@@ -333,6 +341,10 @@
     $('joinRoomInput').addEventListener('input', function () { this.value = normRoom(this.value); });
     $('joinRoomInput').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') $('joinNameInput').focus(); });
     $('joinNameInput').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') doJoin(); });
+    $('btnChangeRoom').addEventListener('click', function () {
+      setRoomLocked(false);
+      setTimeout(function () { try { $('joinRoomInput').focus(); $('joinRoomInput').select(); } catch (e) {} }, 30);
+    });
     $('idCard').addEventListener('click', tapCard);
     $('idCard').addEventListener('keydown', function (ev) {
       if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); tapCard(); }
@@ -352,6 +364,7 @@
     P.roomId = q;
     $('pRoomCode').textContent = q || '----';
     $('joinRoomInput').value = q;
+    setRoomLocked(!!q);
     fillRandomNick();
     if (!q) { showScreen('join'); return; }
     var saved = null;
@@ -361,7 +374,13 @@
       tryRejoin();
     } else {
       showScreen('join');
-      setTimeout(function () { try { $('joinNameInput').select(); } catch (e) {} }, 200);
+      setTimeout(function () {
+        try {
+          var el = P.roomLocked ? $('joinNameInput') : $('joinRoomInput');
+          el.focus();
+          if (el.select) el.select();
+        } catch (e) {}
+      }, 200);
     }
   }
 

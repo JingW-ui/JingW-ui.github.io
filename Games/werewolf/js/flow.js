@@ -117,6 +117,27 @@
     return !!(game.dawn && game.dawn.resolved && game.dawn.round === r);
   }
 
+  /* 当前动作步骤是否已完成（必须选目标或明确点空过/不发动，才允许下一步） */
+  function stepResolved(game, step, players) {
+    if (!game || !step || !step.action) return true;
+    var a = step.action;
+    var c = game.cur || {};
+    if (step.phase === 'night') {
+      if (nightLocked(game)) return true;
+      if (a === 'guard') return !!c.guardDone;
+      if (a === 'wolf') return !!c.wolfDone;
+      if (a === 'wolf_child') return !!(c.wolfChildDone || (game.wolfChild && (game.wolfChild.model != null || game.wolfChild.decidedRound > 0)));
+      if (a === 'seer') return !!c.seerDone;
+      if (a === 'witch') return !!c.witchDone;
+    }
+    if (a === 'knight') {
+      if (game.day && game.day.round === game.round && game.day.knightDone) return true;
+      var hasKnight = (players || []).some(function (p) { return p.alive !== false && p.role === 'knight'; });
+      return !hasKnight;
+    }
+    return true;
+  }
+
   function isWolfNow(game, p) {
     if (!p || !p.role) return false;
     if (p.role === 'werewolf' || p.role === 'white_wolf_king') return true;
@@ -373,6 +394,7 @@
     orderText: orderText,
     resetNight: resetNight,
     nightLocked: nightLocked,
+    stepResolved: stepResolved,
     isWolfNow: isWolfNow,
     seerResultFor: seerResultFor,
     buildSteps: buildSteps,

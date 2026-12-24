@@ -205,4 +205,27 @@ test('normalize 兼容旧 game 与 20 人自动板子', () => {
   assert.strictEqual(clone(g20).round, 1);
 });
 
+test('动作步骤未选目标/空过时不允许下一步，结算后不可回退', () => {
+  const g = F.initial(counts);
+  const steps = F.buildSteps(counts, g, players);
+  const guardStep = steps.find((s) => s.action === 'guard');
+  assert.strictEqual(F.stepResolved(g, guardStep, players), false);
+  g.cur.guardDone = true;
+  g.cur.guardTarget = null;
+  assert.strictEqual(F.stepResolved(g, guardStep, players), true);
+  g.cur.guardDone = false;
+  g.cur.wolfDone = true;
+  g.cur.wolfTarget = 3;
+  assert.strictEqual(F.stepResolved(g, steps.find((s) => s.action === 'wolf'), players), true);
+  assert.strictEqual(F.stepResolved(g, steps.find((s) => s.action === 'seer'), players), false);
+  // 骑士出局后该步骤自动视为完成
+  const deadKnight = players.map((p) => p.role === 'knight' ? Object.assign({}, p, { alive: false }) : p);
+  assert.strictEqual(F.stepResolved(g, { phase: 'day', action: 'knight' }, deadKnight), true);
+  assert.strictEqual(F.stepResolved(g, { phase: 'day', action: 'knight' }, players), false);
+  // 天亮结算后夜间步骤锁定，不能回退修改
+  F.resolveDawn(g, players);
+  assert.strictEqual(F.nightLocked(g), true);
+  assert.strictEqual(F.stepResolved(g, steps.find((s) => s.action === 'seer'), players), true);
+});
+
 console.log('\n' + passed + ' JavaScript flow tests passed.');
