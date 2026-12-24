@@ -148,4 +148,4 @@ cd Games/werewolf; node tests/flow_test.js
 
 ## 六、素材与许可
 
-见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)：卡牌为 AI 生成（暗夜黑金·奇幻厚涂方案 A）；法官旁白用站长本人克隆音色合成；音效为 AI 生成；二维码库 qrcode-generator（MIT）。
+见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)：卡牌为 AI 生成（暗夜黑金·奇幻厚涂方案 A）；法官旁白用站长本人克隆音色合成；狼嚎为 CC0 真实狼群录音（Freesound / Paresh），其余音效为 AI 生成；二维码库 qrcode-generator（MIT）。

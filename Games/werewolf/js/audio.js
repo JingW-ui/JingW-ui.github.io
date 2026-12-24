@@ -37,7 +37,7 @@ window.WWAudio = (function () {
 
   function urlOf(kind, name) {
     if (kind === 'narrator') return NARR_DIR + name + '.mp3';
-    return SFX_DIR + name + '.mp3?v=20261224h';
+    return SFX_DIR + name + '.mp3?v=20261224i';
   }
 
   function makeAudio(kind, name) {

@@ -18,7 +18,8 @@
 ## 声音素材
 
 - `assets/audio/narrator/*.mp3`（35 条法官旁白）：**用站长本人提供的参考录音做声线参考，经 AI 语音合成/转换生成**，只用于本项目流程播报。
-- `assets/audio/sfx/*.mp3`（8 个音效：狼嚎、夜晚氛围、清晨氛围、倒牌、胜利、翻牌、发牌、法槌）：**本仓库用 AI 音频生成工具原创生成**，未采样任何影视/游戏原声。
+- `assets/audio/sfx/wolf_howl.mp3`：真实狼群录音剪辑，素材来自 Freesound 作品 **“wolves.wav” by Paresh**（ID 158780，录制于华盛顿州 Wolf Haven International 狼保护中心），许可 **CC0 1.0 公有领域**（https://creativecommons.org/publicdomain/zero/1.0/）；仅做截段、轻度均衡与响度处理。
+- 其余 `assets/audio/sfx/*.mp3`（7 个音效：夜晚氛围、清晨氛围、倒牌、胜利、翻牌、发牌、法槌）：**本仓库用 AI 音频生成工具原创生成**，未采样任何影视/游戏原声。
 
 ## 文本
 
