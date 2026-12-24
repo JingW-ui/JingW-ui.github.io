@@ -907,6 +907,44 @@
     action('reset').then(function (j) { if (j && j.ok) { renderAll(); toast('已回到大厅'); } });
   }
 
+  /* 重开房间：结束旧房间（清掉旧身份）并创建全新房间，回到带二维码的大厅，玩家重新扫码入座 */
+  function doReopen() {
+    if (!H.room || H.reopening) return;
+    if (!window.confirm('重开房间？\n将创建新房间并生成新二维码，当前房间作废，玩家需要重新扫码入座。')) return;
+    var oldRoomId = H.roomId, oldToken = H.godToken;
+    var name = (H.room && H.room.hostName) || $('hostNameInput').value.trim() || '上帝';
+    H.reopening = true;
+    stopPolling();
+    cancelStepSync();
+    H.failCount = 0; H.uiPoison = false; H.gameFresh = false; H.polling = false;
+    WWAudio.stopSeq(); WWAudio.ambientStop();
+    closeSettings(); closeFlowModal(); closeSeats();
+    $('moreModal').classList.add('hidden');
+    toast('正在重开房间…', 4000);
+    var finish = function (j) {
+      H.reopening = false;
+      if (j && j.ok && j.roomId && j.godToken) {
+        WWAudio.unlock();
+        H.roomId = j.roomId; H.godToken = j.godToken; H.room = j.room;
+        H.version = typeof j.version === 'number' ? j.version : null;
+        H.failCount = 0; H.uiPoison = false; H.gameFresh = false; H.polling = false;
+        H.qrCollapsed = false; H.qrTouched = false;
+        saveHostSession();
+        enterMain();
+        toast('已重开房间，请让玩家重新扫码入座', 3200);
+      } else {
+        toast('重开失败：' + errText(j || { error: 'network' }), 3600);
+        if (H.room) startPolling();
+      }
+    };
+    // 旧房间先重置，避免旧玩家手机继续显示上一局身份；失败不影响新房间创建
+    WWApi.action(oldRoomId, oldToken, 'reset').then(function () {
+      return WWApi.create(name);
+    }, function () {
+      return WWApi.create(name);
+    }).then(finish, function () { finish(null); });
+  }
+
   function doFinish(winner) {
     if (!window.confirm('判定' + (winner === 'wolf' ? '狼人' : '好人') + '胜利？')) return;
     cancelStepSync();
@@ -966,9 +1004,11 @@
     if (H.polling || !H.roomId || !H.godToken) return;
     if (document.hidden) return;
     H.polling = true;
+    var pollRoomId = H.roomId;
     // 连续失败后恢复时拉一次全量状态（不带版本号）
     var useVersion = H.failCount > 0 ? undefined : H.version;
     WWApi.state(H.roomId, H.godToken, useVersion).then(function (j) {
+      if (pollRoomId !== H.roomId) return; // 已切到新房间，丢弃旧房间的延迟响应
       H.polling = false;
       if (j && j.ok) {
         H.failCount = 0;
@@ -1159,6 +1199,7 @@
       else if (k === 'restart') doRestart();
       else if (k === 'finish_wolf') doFinish('wolf');
       else if (k === 'finish_good') doFinish('good');
+      else if (k === 'reopen') doReopen();
       else if (k === 'reset') doReset();
     });
 
