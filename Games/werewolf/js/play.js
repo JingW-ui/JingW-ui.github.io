@@ -68,7 +68,7 @@
     el.textContent = msg; el.classList.remove('hidden');
   }
   var JOIN_ERR = {
-    name_required: '请先填一个昵称', bad_room: '房间号是 4 位字母 / 数字', room_not_found: '房间不存在，检查一下房间号',
+    name_required: '请先填一个昵称', bad_room: '房间号是 4 位数字', room_not_found: '房间不存在，检查一下房间号',
     room_locked: '房间已锁定，暂时不能加入了', room_started: '游戏已经开始了，无法中途加入', room_full: '房间已满员',
     name_taken: '昵称已被占用，换一个吧',
     network: '网络不通，请检查网络后重试', timeout: '请求超时，请再点一次',
@@ -116,7 +116,7 @@
   function doJoin() {
     var room = normRoom($('joinRoomInput').value);
     var name = $('joinNameInput').value.trim();
-    if (room.length !== 4) { setJoinError('房间号是 4 位字母 / 数字'); return; }
+    if (room.length !== 4) { setJoinError('房间号是 4 位数字'); return; }
     if (!name) { setJoinError('请先填昵称'); return; }
     var btn = $('btnJoin'); if (btn.disabled) return;
     btn.disabled = true; btn.textContent = '入座中…';
@@ -332,13 +332,13 @@
   function bind() {
     $('btnJoin').addEventListener('click', doJoin);
     $('joinNameInput').addEventListener('input', function () { P.autoNick = false; P.joinTries = 0; });
-    $('joinRoomInput').addEventListener('input', function () { P.joinTries = 0; this.value = normRoom(this.value); });
+    $('joinRoomInput').addEventListener('input', function () { P.joinTries = 0; this.value = String(this.value || '').replace(/[^0-9]/g, '').slice(0, 4); });
     $('btnRerollNick').addEventListener('click', function () {
       P.joinTries = 0;
       fillRandomNick($('joinNameInput').value.trim());
       vibrate(10);
     });
-    $('joinRoomInput').addEventListener('input', function () { this.value = normRoom(this.value); });
+    $('joinRoomInput').addEventListener('input', function () { this.value = String(this.value || '').replace(/[^0-9]/g, '').slice(0, 4); });
     $('joinRoomInput').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') $('joinNameInput').focus(); });
     $('joinNameInput').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') doJoin(); });
     $('btnChangeRoom').addEventListener('click', function () {

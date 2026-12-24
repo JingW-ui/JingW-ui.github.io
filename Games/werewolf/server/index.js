@@ -40,7 +40,8 @@ const MAX_PLAYERS = 20;
 const MIN_PLAYERS = 2;
 const ROOM_TTL_MS = 24 * 60 * 60 * 1000; // 房间 24 小时后自动视为过期
 const ROLE_KEYS = ['werewolf', 'white_wolf_king', 'seer', 'witch', 'hunter', 'guard', 'knight', 'wolf_child', 'villager'];
-const ROOM_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const ROOM_DIGITS_MIN = 1000;
+const ROOM_DIGITS_MAX = 10000; // 4 位纯数字房间号，首位非 0，方便口头报号与手机数字键盘输入
 
 const Long = TableStore.Long;
 
@@ -168,13 +169,12 @@ function randToken() {
 }
 
 function genRoomId() {
-  let s = '';
-  for (let i = 0; i < 4; i++) s += ROOM_CHARS[crypto.randomInt(0, ROOM_CHARS.length)];
-  return s;
+  return String(crypto.randomInt(ROOM_DIGITS_MIN, ROOM_DIGITS_MAX));
 }
 
 function normRoom(v) {
   const s = String(v == null ? '' : v).trim().toUpperCase();
+  // 新房间是 4 位纯数字；同时兼容旧版 4 位大写字母/数字房间（24h 过期）
   return /^[A-Z0-9]{4}$/.test(s) ? s : '';
 }
 
@@ -256,7 +256,7 @@ function playerView(state, p) {
 
 async function apiCreate(client, body, context) {
   const hostName = cleanName(body.hostName) || '上帝';
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 20; i++) {
     const roomId = genRoomId();
     const now = Date.now();
     const state = {

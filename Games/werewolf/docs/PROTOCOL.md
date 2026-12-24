@@ -8,7 +8,7 @@
 
 ## 0. 约定
 
-- 房间号 `room`：4 位大写字母/数字（去掉了易混的 `0 O 1 I L`），服务端会 `trim + toUpperCase`。
+- 房间号 `room`：新创建的房间为 4 位纯数字（首位非 0，如 `4821`），服务端会 `trim + toUpperCase`；同时兼容旧版 4 位大写字母/数字房间（24h 过期）。
 - 凭证：
   - **上帝**：`godToken`（`/api/create` 返回，仅存上帝设备）。
   - **玩家**：`playerToken`（`/api/join` 返回，存玩家设备 localStorage）。
@@ -24,12 +24,12 @@
 
 请求：`{ "hostName": "上帝" }`（可空，默认「上帝」）
 
-响应：`{ "ok": true, "roomId": "AB3D", "godToken": "<32位hex>", "room": <GodView> }`
+响应：`{ "ok": true, "roomId": "4821", "godToken": "<32位hex>", "room": <GodView> }`
 （注意：create 的响应顶层没有 `version`，首次 `/api/state` 拉一次全量。）
 
 ## 2. POST `/api/join` 入座 / 重连（玩家）
 
-请求：`{ "room": "AB3D", "name": "张三", "token": "<已有 playerToken，可省略>" }`
+请求：`{ "room": "4821", "name": "张三", "token": "<已有 playerToken，可省略>" }`
 
 - **带 `token`**：若 token 在房间内 → `{ ok:true, roomId, playerToken, seat, rejoined:true }`（任何状态都可重连，不发新座位）。
 - **不带 `token`**：仅在大厅阶段可入座，分配最小空座位号。
@@ -40,7 +40,7 @@
 
 ## 3. POST `/api/state` 拉取状态（上帝 / 玩家通用）
 
-请求：`{ "room": "AB3D", "token": "<godToken 或 playerToken>", "v": 12 }`（`v` 可省略）
+请求：`{ "room": "4821", "token": "<godToken 或 playerToken>", "v": 12 }`（`v` 可省略）
 
 响应：
 - 上帝：`{ ok:true, you:'god', version: 13, room: <GodView> }`
@@ -52,7 +52,7 @@
 
 ```json
 {
-  "roomId": "AB3D", "hostName": "上帝",
+  "roomId": "4821", "hostName": "上帝",
   "status": "lobby | playing | finished",
   "round": 0, "phase": "lobby | night | day | over", "line": "天黑请闭眼",
   "winner": null,                       // null | "wolf" | "good"
@@ -69,7 +69,7 @@
 
 ```json
 {
-  "roomId": "AB3D", "status": "playing", "round": 1, "phase": "night", "line": "天黑请闭眼",
+  "roomId": "4821", "status": "playing", "round": 1, "phase": "night", "line": "天黑请闭眼",
   "winner": null, "seat": 3, "name": "张三",
   "myRole": "seer",                     // 大厅阶段为 null；只有自己能拿到
   "alive": true, "playerCount": 6,
@@ -80,7 +80,7 @@
 
 ## 4. POST `/api/action` 上帝操作
 
-请求：`{ "room": "AB3D", "token": "<godToken>", "action": "<动作名>", ...参数 }`
+请求：`{ "room": "4821", "token": "<godToken>", "action": "<动作名>", ...参数 }`
 成功响应：`{ ok:true, version: 14, room: <GodView> }`（所有 action 都带顶层 `version`）
 失败错误码：`forbidden`（token 不是上帝）、`bad_request`、`room_not_found/room_expired`、`unknown_action`，以及各动作的错误：
 
