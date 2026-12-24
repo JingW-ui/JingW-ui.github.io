@@ -269,8 +269,6 @@
     if (P.shownRoleKey !== s.myRole) {
       P.shownRoleKey = s.myRole;
       $('cardFrontImg').src = role.card;
-      $('roleName').textContent = role.name;
-      $('roleIntro').textContent = role.brief || '';
     }
 
     // 新发到一张牌：先亮正面 3 秒，再自动盖牌
@@ -285,18 +283,7 @@
     $('deadStamp').classList.toggle('hidden', !dead);
     $('idCard').classList.toggle('is-dead', dead);
 
-    // 阶段字幕（跟上帝大屏同步）
-    var ticker = $('gameTicker');
-    if (s.status === 'playing') {
-      var line = s.line || '';
-      if (!line) line = s.phase === 'night' ? '夜晚' : '白天';
-      ticker.textContent = line;
-      ticker.classList.remove('hidden');
-    } else {
-      ticker.classList.add('hidden');
-    }
-
-    // 结算横幅
+    // 结算结果以卡片底部小标签呈现；不展示阶段字幕和身份文字
     var banner = $('resultBanner');
     if (s.status === 'finished') {
       banner.classList.remove('hidden', 'wolf', 'good');
@@ -311,8 +298,6 @@
   function setFlipped(front, withSound) {
     P.flipped = !!front;
     $('idCard').classList.toggle('show-front', P.flipped);
-    $('roleName').classList.toggle('off', !P.flipped);
-    $('roleIntro').classList.toggle('off', !P.flipped);
     if (withSound) { try { WWAudio.sfx('flip', 0.45); } catch (e) {} }
   }
   function flashFront() {

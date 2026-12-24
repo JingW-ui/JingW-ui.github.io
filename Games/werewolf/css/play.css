@@ -51,13 +51,17 @@
 .wait-line strong { color: var(--text); font-size: 17px; font-weight: 600; margin-left: 4px; }
 .wait-sub { font-size: 13px; color: var(--muted); }
 
-/* 身份卡 */
-#cardScreen { justify-content: flex-start; padding-top: 24px; gap: 12px; }
-.card-scene { perspective: 1500px; }
+/* 身份卡：页面只保留卡片本身，尽量放大并居中 */
+#cardScreen {
+  justify-content: center;
+  gap: 0;
+  padding: 10px 12px calc(16px + env(safe-area-inset-bottom));
+}
+.card-scene { perspective: 1500px; width: 100%; display: flex; justify-content: center; }
 .id-card {
   position: relative;
-  width: min(72vw, 300px, calc((100vh - 330px) * 0.6667));
-  min-width: 170px;
+  width: min(90vw, 420px, calc((100vh - 92px) * 0.6667));
+  width: min(90vw, 420px, calc((100dvh - 92px) * 0.6667));
   aspect-ratio: 2 / 3;
   perspective: 1500px;
   cursor: pointer;
@@ -75,7 +79,7 @@
 .id-card.show-front .id-card-inner { transform: rotateY(0deg); }
 .id-face {
   position: absolute; inset: 0;
-  border-radius: 16px;
+  border-radius: 18px;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   background: #0a0a0a;
@@ -84,7 +88,7 @@
 }
 .id-face-clip {
   position: absolute; inset: 0;
-  border-radius: 16px;
+  border-radius: 18px;
   overflow: hidden;
   background: #0a0a0a;
   transform: translateZ(0);
@@ -107,28 +111,23 @@
   pointer-events: none;
 }
 
-.role-name {
-  font-size: 20px; font-weight: 600; letter-spacing: 0.14em;
-  color: var(--text); text-align: center; min-height: 1.3em;
-}
-.role-name.off { visibility: hidden; }
-.role-intro {
-  font-size: 13px; line-height: 1.7; color: var(--muted);
-  text-align: center; max-width: min(340px, 86vw); margin: 0;
-}
-.role-intro.off { visibility: hidden; }
-
-.game-ticker {
-  font-size: 13px; color: var(--muted); letter-spacing: 0.04em;
-  text-align: center; max-width: 90vw;
-}
+/* 结算结果只作为卡片底部的小标签，不额外占位、不改变卡片居中 */
 .result-banner {
-  font-size: 18px; font-weight: 600; letter-spacing: 0.14em;
-  color: var(--text); text-align: center;
+  position: absolute; left: 50%; bottom: 14px; z-index: 5;
+  transform: translateX(-50%);
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.78);
+  color: var(--text);
+  font-size: 13px; font-weight: 600; letter-spacing: 0.12em;
+  white-space: nowrap; text-indent: 0.12em;
+  pointer-events: none;
 }
 
 @media (max-height: 640px) {
-  #cardScreen { padding-top: 10px; gap: 8px; }
-  .role-name { font-size: 18px; }
-  .role-intro { font-size: 12px; line-height: 1.55; }
+  #cardScreen { padding-top: 6px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+  .id-card {
+    width: min(90vw, 420px, calc((100vh - 70px) * 0.6667));
+    width: min(90vw, 420px, calc((100dvh - 70px) * 0.6667));
+  }
 }
