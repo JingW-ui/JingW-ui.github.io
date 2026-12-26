@@ -529,20 +529,29 @@
   /* ===== 存储 ===== */
   function syncDefaultNotes() {
     var changed = false;
+    var autoMissing = [];
     DEFAULT_NOTES.forEach(function (dn) {
       if (!dn.rev) return;
+      var found = false;
       for (var i = 0; i < notes.length; i++) {
         if (notes[i] && notes[i].id === dn.id) {
+          found = true;
           if ((notes[i].rev || 0) < dn.rev) {
             notes[i].title = dn.title;
             notes[i].content = dn.content;
+            notes[i].date = dn.date;
             notes[i].rev = dn.rev;
             changed = true;
           }
           break;
         }
       }
+      if (!found && dn.auto) autoMissing.push(JSON.parse(JSON.stringify(dn)));
     });
+    if (autoMissing.length) {
+      notes = autoMissing.concat(notes);
+      changed = true;
+    }
     return changed;
   }
   function load() {
