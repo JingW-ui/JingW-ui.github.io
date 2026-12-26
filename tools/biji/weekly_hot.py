@@ -463,18 +463,31 @@ def git_targets_clean() -> bool:
     return not p.stdout.strip()
 
 
+def pick_remote() -> str:
+    """Use the local GitHub remote when present (github), otherwise origin (cloud VM clone)."""
+    p = run_git(["remote"], check=False)
+    remotes = set(p.stdout.split())
+    if "github" in remotes:
+        return "github"
+    if "origin" in remotes:
+        return "origin"
+    raise RuntimeError("未找到可用的 git 远端（需要 github 或 origin）")
+
+
 def git_sync_latest():
     if not git_targets_clean():
         raise RuntimeError("tools/biji/index.html 存在未提交改动，已中止，避免混入自动更新")
-    p = run_git(["fetch", "github"], check=False)
+    remote = pick_remote()
+    p = run_git(["fetch", remote], check=False)
     if p.returncode != 0:
-        raise RuntimeError(f"git fetch github 失败：{p.stderr.strip()}")
-    p = run_git(["merge", "--ff-only", "github/main"], check=False)
+        raise RuntimeError(f"git fetch {remote} 失败：{p.stderr.strip()}")
+    p = run_git(["merge", "--ff-only", f"{remote}/main"], check=False)
     if p.returncode != 0:
-        raise RuntimeError(f"无法快进合并 github/main：{(p.stderr or p.stdout).strip()}")
+        raise RuntimeError(f"无法快进合并 {remote}/main：{(p.stderr or p.stdout).strip()}")
+    return remote
 
 
-def git_commit_and_push(files: list[str], message: str, no_commit: bool, no_push: bool):
+def git_commit_and_push(files: list[str], message: str, no_commit: bool, no_push: bool, remote: str):
     if no_commit:
         return
     for f in files:
@@ -489,18 +502,18 @@ def git_commit_and_push(files: list[str], message: str, no_commit: bool, no_push
         raise RuntimeError(f"git commit 失败：{out}")
     if no_push:
         return
-    push = run_git(["push", "github", "main"], check=False)
+    push = run_git(["push", remote, "main"], check=False)
     if push.returncode == 0:
         return
     # Remote may have moved (e.g. stats auto-commit). Rebase our commit, then fast-forward push.
-    run_git(["fetch", "github"], check=False)
-    rebase = run_git(["rebase", "--autostash", "github/main"], check=False)
+    run_git(["fetch", remote], check=False)
+    rebase = run_git(["rebase", "--autostash", f"{remote}/main"], check=False)
     if rebase.returncode != 0:
         run_git(["rebase", "--abort"], check=False)
         raise RuntimeError(f"远端有新提交，自动变基失败，已中止：{(rebase.stderr or rebase.stdout).strip()}")
-    push2 = run_git(["push", "github", "main"], check=False)
+    push2 = run_git(["push", remote, "main"], check=False)
     if push2.returncode != 0:
-        raise RuntimeError(f"git push github main 失败：{push2.stderr.strip()}")
+        raise RuntimeError(f"git push {remote} main 失败：{push2.stderr.strip()}")
 
 
 def main() -> int:
@@ -521,8 +534,9 @@ def main() -> int:
     week_start = run_date - timedelta(days=run_date.weekday())
     week_end = week_start + timedelta(days=4)
 
+    remote = "github"
     if not args.dry_run:
-        git_sync_latest()
+        remote = git_sync_latest()
 
     day = fetch_day(run_date)
     payload = load_week_payload(week_start, week_end)
@@ -546,7 +560,7 @@ def main() -> int:
         rel_data = data_path.relative_to(ROOT).as_posix()
         files = ["tools/biji/index.html", rel_data]
         msg = f"feat(biji): {'新增' if created else '更新'}每周热点笔记 {run_date.isoformat()}"
-        git_commit_and_push(files, msg, args.no_commit, args.no_push)
+        git_commit_and_push(files, msg, args.no_commit, args.no_push, remote)
     except Exception:
         # Files are updated; leave them for inspection. Re-raise for the scheduler to report.
         raise
@@ -556,7 +570,7 @@ def main() -> int:
     if day["errors"]:
         print("接口提示：" + "；".join(day["errors"]))
     print(f"数据文件：{data_path}")
-    print("已完成提交" + ("" if args.no_push else "并推送到 github/main"))
+    print("已完成提交" + ("" if args.no_push else f"并推送到 {remote}/main"))
     return 0
 
 
