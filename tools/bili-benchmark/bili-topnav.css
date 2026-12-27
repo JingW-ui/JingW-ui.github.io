@@ -414,7 +414,7 @@ body.bui-shell-page #videoFilters .vfilter.active { background: var(--b-pink-sof
 
 
 /* ==========================================================================
-   6. 弹幕分析独立页 · 参考手机端重构（弹幕概览 + 词云 + 面积曲线 + 弹幕列表）
+   6. 弹幕分析独立页 · 参考手机端（弹幕概览 + 1:1 词云 + 面积曲线；无弹幕列表）
    ========================================================================== */
 body.bui-shell-page #page-danmaku .btp-body { padding-bottom: 4px; }
 body.bui-shell-page #page-danmaku .btp-vcard { background: #f6f8fa; border-color: #eef1f5; }
@@ -434,10 +434,9 @@ body.bui-shell-page #page-danmaku .bui-dm-phead {
 }
 body.bui-shell-page #page-danmaku .bui-dm-ptitle { margin: 0; font-size: 0.92rem; font-weight: 800; color: var(--b-ink); }
 body.bui-shell-page #page-danmaku .bui-dm-hint { font-size: 0.74rem; color: var(--b-muted); }
-body.bui-shell-page #page-danmaku .bui-dm-pcount { font-size: 0.74rem; color: var(--b-muted); font-weight: 500; }
 body.bui-shell-page #page-danmaku .bui-dm-sel-tag {
   font-size: 0.7rem; font-weight: 600; color: var(--b-pink-deep); background: var(--b-pink-soft);
-  border-radius: 100px; padding: 2px 9px;
+  border-radius: 100px; padding: 2px 9px; white-space: nowrap;
 }
 
 /* --- 弹幕概览：导出按钮内置标题右侧 + 三指标 --- */
@@ -459,35 +458,15 @@ body.bui-shell-page #page-danmaku .bui-dm-metric .dm-v b { font-size: 1.32rem; f
 body.bui-shell-page #page-danmaku .bui-dm-metric .dm-v small { font-size: 0.72rem; font-weight: 600; color: var(--b-muted); flex-shrink: 0; }
 body.bui-shell-page #page-danmaku .bui-dm-metric .dm-s { margin-top: 4px; font-size: 0.7rem; color: var(--b-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* --- 弹幕词云 + 高频词 Top 10 --- */
-body.bui-shell-page #page-danmaku .bui-dm-cloud-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(230px, 1fr); gap: 12px; }
-body.bui-shell-page #page-danmaku .bui-cloud {
-  min-height: 208px; align-content: center; padding: 16px 14px; background: #fff; border: 1px solid #eef1f5;
-  border-radius: 12px; gap: 8px 14px;
+/* --- 弹幕词云：1:1 方形画布 --- */
+body.bui-shell-page #page-danmaku .bui-dm-cloud-box { width: 100%; max-width: 480px; margin: 0 auto; }
+body.bui-shell-page #page-danmaku .bui-dm-cloud-box .bui-cloud {
+  width: 100%; aspect-ratio: 1 / 1; height: auto; min-height: 0; box-sizing: border-box; overflow: hidden;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; align-content: center;
+  padding: 20px 18px; background: #fff; border: 1px solid #eef1f5; border-radius: 14px;
+  gap: 6px 12px; text-align: center;
 }
 body.bui-shell-page #page-danmaku .bui-cloud-w { line-height: 1.15; }
-body.bui-shell-page #page-danmaku .bui-dm-top10 { background: #fff; border: 1px solid #eef1f5; border-radius: 12px; padding: 10px 12px; min-width: 0; }
-body.bui-shell-page #page-danmaku .bui-dm-top10-head {
-  display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;
-  font-size: 0.78rem; font-weight: 700; color: var(--b-text2);
-}
-body.bui-shell-page #page-danmaku .bui-dm-mini-btn {
-  border: 0; background: transparent; color: var(--b-muted); font-size: 0.72rem; font-weight: 600;
-  padding: 2px 7px; border-radius: 6px; cursor: pointer;
-}
-body.bui-shell-page #page-danmaku .bui-dm-mini-btn:hover { color: var(--b-pink-deep); background: var(--b-pink-soft); }
-body.bui-shell-page #page-danmaku .bui-dm-top { list-style: none; padding: 0; margin: 0; }
-body.bui-shell-page #page-danmaku .bui-dm-top li {
-  display: grid; grid-template-columns: 16px minmax(0, auto) 1fr auto; align-items: center; gap: 8px;
-  padding: 5px 0; font-size: 0.8rem; font-weight: 600; color: var(--b-ink); border-bottom: 1px solid #f3f5f7;
-}
-body.bui-shell-page #page-danmaku .bui-dm-top li:last-child { border-bottom: 0; }
-body.bui-shell-page #page-danmaku .bui-dm-top .dm-rank { font-style: normal; font-size: 0.68rem; color: var(--b-muted); font-weight: 700; text-align: center; }
-body.bui-shell-page #page-danmaku .bui-dm-top li:nth-child(-n+3) .dm-rank { color: var(--b-pink); }
-body.bui-shell-page #page-danmaku .bui-dm-top .dm-word { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-body.bui-shell-page #page-danmaku .bui-dm-top .dm-bar { height: 5px; width: 100%; max-width: 64px; justify-self: end; border-radius: 3px; background: #eef1f5; overflow: hidden; }
-body.bui-shell-page #page-danmaku .bui-dm-top .dm-bar i { display: block; height: 100%; border-radius: 3px; background: var(--b-pink); }
-body.bui-shell-page #page-danmaku .bui-dm-top .dm-cnt { font-size: 0.72rem; color: var(--b-muted); font-weight: 500; white-space: nowrap; }
 
 /* --- 弹幕时间分布：平滑面积曲线 + 16 个可点击节点 --- */
 body.bui-shell-page #page-danmaku .bui-dm-trend { position: relative; padding: 4px 2px 24px; margin-top: 2px; }
@@ -523,22 +502,6 @@ body.bui-shell-page #page-danmaku .bui-dm-col:first-child .bui-dm-col-t { left: 
 body.bui-shell-page #page-danmaku .bui-dm-col:last-child .bui-dm-col-n,
 body.bui-shell-page #page-danmaku .bui-dm-col:last-child .bui-dm-col-t { left: auto; right: 0; transform: none; }
 
-/* --- 弹幕列表与筛选 --- */
-body.bui-shell-page #page-danmaku .bui-dm-list-panel .bui-dm-phead { margin-bottom: 8px; }
-body.bui-shell-page #page-danmaku .bui-dm-filter-bar { margin: 0 0 0 auto; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-body.bui-shell-page #page-danmaku .bui-dm-filter-bar .vsearch {
-  width: 210px; height: 32px; border-radius: 8px; background: #fff; border: 1px solid #e3e6eb; padding: 0 10px; font-size: 0.78rem; outline: none;
-}
-body.bui-shell-page #page-danmaku .bui-dm-filter-bar .vsearch:focus { border-color: var(--b-pink); box-shadow: 0 0 0 3px rgba(251,114,153,.1); }
-body.bui-shell-page #page-danmaku .bui-dm-filter-bar .btn { height: 30px; padding: 0 10px; border-radius: 8px; font-size: 0.76rem; background: #fff; }
-body.bui-shell-page #page-danmaku .bui-dm-filter-bar .btn.on { background: var(--b-pink-soft); color: var(--b-pink-deep); border-color: rgba(251,114,153,.4); }
-body.bui-shell-page #page-danmaku .bui-dm-list {
-  margin-top: 8px; max-height: 56vh; overflow-y: auto; background: #fff; border: 1px solid #eef1f5; border-radius: 12px;
-}
-body.bui-shell-page #page-danmaku .bui-dm-row { padding: 8px 12px; font-size: 0.84rem; gap: 12px; align-items: baseline; }
-body.bui-shell-page #page-danmaku .bui-dm-row:hover { background: #fff6f9; }
-body.bui-shell-page #page-danmaku .bui-dm-t { color: var(--b-pink-deep); font-weight: 600; font-size: 0.76rem; }
-
 /* --- 响应式 --- */
 @media (max-width: 960px) {
   body.bui-shell-page #page-danmaku .bui-dm-panel { padding: 12px 12px 14px; border-radius: 12px; }
@@ -548,16 +511,11 @@ body.bui-shell-page #page-danmaku .bui-dm-t { color: var(--b-pink-deep); font-we
   body.bui-shell-page #page-danmaku .bui-dm-metric .dm-v b { font-size: 1.02rem; }
   body.bui-shell-page #page-danmaku .bui-dm-metric .dm-v small { font-size: 0.62rem; }
   body.bui-shell-page #page-danmaku .bui-dm-metric .dm-s { font-size: 0.62rem; }
-  body.bui-shell-page #page-danmaku .bui-dm-cloud-grid { grid-template-columns: 1fr; }
-  body.bui-shell-page #page-danmaku .bui-cloud { min-height: 170px; }
-  body.bui-shell-page #page-danmaku .bui-dm-top li { grid-template-columns: 16px minmax(0, 1fr) auto; }
-  body.bui-shell-page #page-danmaku .bui-dm-top .dm-bar { display: none; }
-  body.bui-shell-page #page-danmaku .bui-dm-filter-bar { margin-left: 0; width: 100%; }
-  body.bui-shell-page #page-danmaku .bui-dm-filter-bar .vsearch { flex: 1; width: auto; min-width: 120px; }
+  body.bui-shell-page #page-danmaku .bui-dm-cloud-box { max-width: 100%; }
+  body.bui-shell-page #page-danmaku .bui-dm-cloud-box .bui-cloud { padding: 16px 12px; border-radius: 12px; }
   body.bui-shell-page #page-danmaku .bui-dm-col:nth-child(even) .bui-dm-col-n,
   body.bui-shell-page #page-danmaku .bui-dm-col:nth-child(even) .bui-dm-col-t { display: none; }
   /* 移动端仍保留峰值节点与已选节点的数值标签 */
   body.bui-shell-page #page-danmaku .bui-dm-col.active .bui-dm-col-n,
   body.bui-shell-page #page-danmaku .bui-dm-col.peak .bui-dm-col-n { display: block; }
 }
-/* v7-danmaku-mobile-end */

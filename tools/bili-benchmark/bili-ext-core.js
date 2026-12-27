@@ -423,7 +423,7 @@
       var ratio = maxC === minC ? 0.5 : (w.count - minC) / (maxC - minC);
       var size, col, op, fw = '';
       if (isDm) {
-        size = (13 + 18 * Math.pow(Math.max(0, Math.min(1, ratio)), 0.72)).toFixed(1);
+        size = (13 + 16 * Math.pow(Math.max(0, Math.min(1, ratio)), 0.72)).toFixed(1);
         col = i < 2 ? '#c9426b' : (i < 6 ? '#18191c' : dmPalette[i % 3]);
         op = i < 2 ? '1' : '0.92';
         fw = ';font-weight:' + (i < 2 ? 900 : (i < 8 ? 800 : 700));
@@ -432,7 +432,7 @@
         col = colors[i % colors.length];
         op = (0.78 + ratio * 0.22).toFixed(2);
       }
-      return '<button type="button" class="bui-cloud-w" style="font-size:' + size + 'px;color:' + col + ';opacity:' + op + fw + '" title="出现 ' + w.count + ' 次" data-word="' + esc(w.word) + '">' + esc(w.word) + '</button>';
+      return '<button type="button" class="bui-cloud-w" style="font-size:' + size + 'px;color:' + col + ';opacity:' + op + fw + '" title="出现 ' + w.count + ' 次" data-word="' + esc(w.word) + '" data-count="' + (w.count || 0) + '">' + esc(w.word) + '</button>';
     }).join('') + '</div>';
   };
 
