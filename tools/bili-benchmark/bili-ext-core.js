@@ -412,14 +412,27 @@
 
   BUI.wordCloudHtml = function (freq, attr) {
     if (!freq || !freq.length) return '<div class="empty-note">文本太少，暂未提取到高频词。</div>';
+    var isDm = attr === 'danmaku';
     var colors = ['#c9426b', '#0969da', '#1a7f37', '#7c3aed', '#bc4c00', '#0e7490'];
-    var maxC = freq[0].count || 1, minC = freq[freq.length - 1].count || 1;
-    return '<div class="bui-cloud">' + freq.map(function (w, i) {
+    var dmPalette = ['#30363D', '#57606A', '#C94B73'];
+    var maxC = freq[0].count || 1;
+    var minC = isDm
+      ? Math.min.apply(null, freq.map(function (w) { return w.count || 0; }))
+      : (freq[freq.length - 1].count || 1);
+    return '<div class="bui-cloud' + (isDm ? ' bui-cloud-dm' : '') + '">' + freq.map(function (w, i) {
       var ratio = maxC === minC ? 0.5 : (w.count - minC) / (maxC - minC);
-      var size = (14 + ratio * 22).toFixed(1);
-      var col = colors[i % colors.length];
-      var label = attr === 'danmaku' ? w.word : w.word;
-      return '<button type="button" class="bui-cloud-w" style="font-size:' + size + 'px;color:' + col + ';opacity:' + (0.78 + ratio * 0.22).toFixed(2) + '" title="出现 ' + w.count + ' 次" data-word="' + esc(w.word) + '">' + esc(label) + '</button>';
+      var size, col, op, fw = '';
+      if (isDm) {
+        size = (13 + 18 * Math.pow(Math.max(0, Math.min(1, ratio)), 0.72)).toFixed(1);
+        col = i < 2 ? '#c9426b' : (i < 6 ? '#18191c' : dmPalette[i % 3]);
+        op = i < 2 ? '1' : '0.92';
+        fw = ';font-weight:' + (i < 2 ? 900 : (i < 8 ? 800 : 700));
+      } else {
+        size = (14 + ratio * 22).toFixed(1);
+        col = colors[i % colors.length];
+        op = (0.78 + ratio * 0.22).toFixed(2);
+      }
+      return '<button type="button" class="bui-cloud-w" style="font-size:' + size + 'px;color:' + col + ';opacity:' + op + fw + '" title="出现 ' + w.count + ' 次" data-word="' + esc(w.word) + '">' + esc(w.word) + '</button>';
     }).join('') + '</div>';
   };
 

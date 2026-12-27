@@ -167,16 +167,16 @@
       BUI.switchTab('danmaku', { bvid: '', fromRoute: opts.fromRoute, scrollTop: false });
     }
     var rec = getDmRecent();
-    var html = dmHeadHtml('', '独立页面 · 时间分布 · 峰值区间 · 词云高频词 · 多格式导出');
+    var html = dmHeadHtml('', '独立页面 · 弹幕概览 · 词云 · 时间趋势 · 多格式导出');
     html += '<div class="btp-body"><div class="btp-landing">'
       + '<div class="btp-land-badge">弹幕提取与分析 · 独立页面</div>'
       + '<h2 class="btp-land-h">拆解一条视频的弹幕节奏与观众情绪</h2>'
-      + '<p class="btp-land-desc">按视频时长分段拉取实时弹幕池（protobuf 协议本地解析），自动找出弹幕密度峰值、高频词云与时段热点，支持关键词检索与 XML / JSON / CSV / TXT / ASS 导出。</p>'
+      + '<p class="btp-land-desc">按视频时长分段拉取实时弹幕池（protobuf 协议本地解析），生成弹幕概览、词云高频词与时间分布曲线，支持关键词检索与 XML / JSON / CSV / TXT / ASS 导出。</p>'
       + '<div class="btp-land-input"><input type="text" id="buiDmLandInput" placeholder="粘贴 BV 号或 B 站视频链接" autocomplete="off" spellcheck="false">'
       + '<button type="button" class="btn" data-dm-page-act="land-jump">开始分析弹幕</button></div>'
       + '<div class="btp-feat-grid">'
-      + '<div class="btp-feat-card"><b>16 段弹幕密度分布图</b><span>直观看清全片哪一段弹幕最密集，点击柱子直接过滤该时段弹幕</span></div>'
-      + '<div class="btp-feat-card"><b>峰值区间一键聚焦</b><span>自动计算最高密度时段，一键只看峰值弹幕，分析爆点与名场面</span></div>'
+      + '<div class="btp-feat-card"><b>16 段弹幕时间曲线</b><span>按视频时长等分 16 段，粉红面积曲线直观看清全片弹幕起伏，点击节点直接过滤该时段弹幕</span></div>'
+      + '<div class="btp-feat-card"><b>峰值区间一键聚焦</b><span>自动标出最高密度时段，一键只看峰值弹幕，分析爆点与名场面</span></div>'
       + '<div class="btp-feat-card"><b>词云与高频词 Top 10</b><span>点击词云词语即可筛选包含该词的弹幕，快速读懂观众讨论焦点</span></div>'
       + '<div class="btp-feat-card"><b>关键词与时间段叠加筛选</b><span>搜索框与时段、峰值筛选可同时生效，实时显示匹配条数</span></div>'
       + '<div class="btp-feat-card"><b>五种格式一键导出</b><span>导出 XML 弹幕池、JSON、CSV 表格、带时间 TXT 以及 ASS 悬浮字幕</span></div>'
@@ -248,7 +248,7 @@
         if (!st.entries.length && !st.cancelled) throw new Error('暂未获取到弹幕' + (lastErr ? '（' + lastErr + '）' : ''));
         var sorted = sortedEntries(st.entries);
         st.data = {
-          bvid: bvid, cid: cid, title: st.info.title, owner: st.info.owner, cover: st.info.pic,
+          bvid: bvid, cid: cid, title: st.info.title, owner: st.info.owner, ownerMid: st.info.ownerMid || '', cover: st.info.pic,
           play: st.info.stat.view || 0, duration: dur, totalDanmaku: st.info.stat.danmaku || 0,
           entries: sorted, segmentsFetched: segsOk, truncated: truncated || hadFail,
           partial: hadFail || st.cancelled,
@@ -310,6 +310,63 @@
     }).join('') + (filtered.length > 1500 ? '<div class="empty-note">仅展示前 1500 条匹配弹幕，完整内容请导出查看。</div>' : '');
   }
 
+  function dmKpi(label, value, unit, sub) {
+    return '<div class="bui-dm-metric"><div class="dm-k">' + esc(label) + '</div>'
+      + '<div class="dm-v"><b>' + esc(value) + '</b>' + (unit ? '<small>' + esc(unit) + '</small>' : '') + '</div>'
+      + (sub ? '<div class="dm-s" title="' + esc(sub) + '">' + esc(sub) + '</div>' : '') + '</div>';
+  }
+
+  function trendChartHtml(mt, activeBucket) {
+    var n = mt.buckets.length;
+    var maxV = Math.max.apply(null, mt.buckets.concat([1]));
+    var VB_H = 160, BASE_Y = 150, TOP_Y = 20, SPAN = BASE_Y - TOP_Y;
+    function pxX(i) { return ((i + 0.5) / n) * 1000; }
+    function pxY(c) { return BASE_Y - (c / maxV) * SPAN; }
+    var pts = mt.buckets.map(function (c, i) { return { x: pxX(i), y: pxY(c) }; });
+    var lineD = '';
+    for (var i = 0; i < pts.length; i++) {
+      var pt = pts[i];
+      if (i === 0) lineD += 'M' + pt.x.toFixed(1) + ' ' + pt.y.toFixed(1);
+      else {
+        var q = pts[i - 1];
+        var dx = (pt.x - q.x) * 0.42;
+        lineD += ' C' + (q.x + dx).toFixed(1) + ' ' + q.y.toFixed(1) + ' ' + (pt.x - dx).toFixed(1) + ' ' + pt.y.toFixed(1) + ' ' + pt.x.toFixed(1) + ' ' + pt.y.toFixed(1);
+      }
+    }
+    var areaD = lineD + ' L' + pts[pts.length - 1].x.toFixed(1) + ' ' + BASE_Y + ' L' + pts[0].x.toFixed(1) + ' ' + BASE_Y + ' Z';
+    var band = '';
+    if (activeBucket != null && activeBucket >= 0 && activeBucket < n) {
+      band = '<rect x="' + (activeBucket / n * 1000).toFixed(1) + '" y="0" width="' + (1000 / n).toFixed(1) + '" height="' + VB_H + '" fill="rgba(251,114,153,.10)"></rect>';
+    }
+    var svg = '<svg class="bui-dm-trend-svg" viewBox="0 0 1000 ' + VB_H + '" preserveAspectRatio="none" aria-hidden="true">'
+      + '<defs><linearGradient id="buiDmAreaGrad" x1="0" y1="0" x2="0" y2="1">'
+      + '<stop offset="0%" stop-color="#fb7299" stop-opacity="0.22"></stop>'
+      + '<stop offset="100%" stop-color="#fb7299" stop-opacity="0.02"></stop>'
+      + '</linearGradient></defs>'
+      + '<line x1="0" y1="' + BASE_Y + '" x2="1000" y2="' + BASE_Y + '" stroke="#e6eaef" stroke-width="1" vector-effect="non-scaling-stroke"></line>'
+      + '<line x1="0" y1="' + (TOP_Y + SPAN / 2) + '" x2="1000" y2="' + (TOP_Y + SPAN / 2) + '" stroke="#eef1f5" stroke-width="1" vector-effect="non-scaling-stroke"></line>'
+      + '<line x1="0" y1="' + TOP_Y + '" x2="1000" y2="' + TOP_Y + '" stroke="#eef1f5" stroke-width="1" vector-effect="non-scaling-stroke"></line>'
+      + band
+      + '<path d="' + areaD + '" fill="url(#buiDmAreaGrad)"></path>'
+      + '<path d="' + lineD + '" fill="none" stroke="#fb7299" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path>'
+      + '</svg>';
+
+    var colsHtml = mt.buckets.map(function (c, j) {
+      var ratio = c / maxV;
+      var centerFromBottom = 10 + ratio * SPAN;
+      var dotBottom = centerFromBottom - 4;
+      var labelBottom = centerFromBottom + 8;
+      var isActive = activeBucket === j;
+      var cls = 'bui-dm-col' + (j === mt.peakBucket ? ' peak' : '') + (isActive ? ' active' : '');
+      return '<button type="button" class="' + cls + '" data-bucket="' + j + '" title="' + BUI.fmtClockMs(j * mt.bucketSec * 1000) + '–' + BUI.fmtClockMs((j + 1) * mt.bucketSec * 1000) + '：' + c + ' 条弹幕" aria-label="筛选 ' + BUI.fmtClockMs(j * mt.bucketSec * 1000) + ' 时段">'
+        + '<span class="bui-dm-col-n" style="bottom:' + labelBottom.toFixed(1) + 'px">' + c + '</span>'
+        + '<i class="bui-dm-col-dot" style="bottom:' + dotBottom.toFixed(1) + 'px"></i>'
+        + '<span class="bui-dm-col-t">' + BUI.fmtClockMs(j * mt.bucketSec * 1000) + '</span>'
+        + '</button>';
+    }).join('');
+    return '<div class="bui-dm-trend"><div class="bui-dm-trend-plot">' + svg + '<div class="bui-dm-trend-hits">' + colsHtml + '</div></div></div>';
+  }
+
   function renderResult() {
     var st = curDm;
     if (!st || !st.root) return;
@@ -321,46 +378,78 @@
     }
     var d = st.data, mt = st.metrics;
     var pic = picUrl(d.cover || '');
+    var upHtml = d.ownerMid
+      ? '<button type="button" class="btp-vup" data-dm-up="' + esc(d.ownerMid) + '" title="解析该 UP 主 · 查看近期投稿与画像">' + esc(d.owner || ('UID ' + d.ownerMid)) + ' ↗</button>'
+      : esc(d.owner || '');
+    var metaParts = [esc(d.bvid)];
+    if (d.owner) metaParts.push('UP主：' + upHtml);
+    if (d.play > 0) metaParts.push(fmtNum(d.play) + ' 播放');
+    metaParts.push(fmtSec(d.duration));
+    if (d.totalDanmaku > 0) metaParts.push('弹幕 ' + fmtNum(d.totalDanmaku) + ' 条');
+    var sep = ' <span class="bui-dm-sep">·</span> ';
+
     var html = '<div class="btp-vcard">'
       + '<a class="btp-vcover" href="https://www.bilibili.com/video/' + esc(d.bvid) + '" target="_blank" rel="noopener">'
       + (pic ? '<img src="' + esc(pic) + '" referrerpolicy="no-referrer" alt="" onerror="this.remove()">' : '') + '<span>' + fmtSec(d.duration) + '</span></a>'
       + '<div class="btp-vinfo"><a class="btp-vtitle" href="https://www.bilibili.com/video/' + esc(d.bvid) + '" target="_blank" rel="noopener">' + esc(d.title) + '</a>'
-      + '<div class="btp-vmeta">' + esc(d.bvid) + ' · UP主：' + esc(d.owner || '') + ' · 页面总弹幕 ' + fmtNum(d.totalDanmaku) + ' · 本次抓取 ' + fmtExact(d.entries.length) + ' 条</div></div></div>'
+      + '<div class="btp-vmeta">' + metaParts.join(sep) + '</div></div></div>'
       + '<div class="bui-sub-toolbar">'
       + '<button type="button" class="btn ghost sm" data-dm-act="retry">↻ 重新拉取弹幕</button>'
       + (BUI.openSubtitle ? '<button type="button" class="btn ghost sm" data-dm-act="go-sub">字幕提取 →</button>' : '')
+      + '<span class="hint">按视频时长等分 ' + mt.buckets.length + ' 段 · 每段约 ' + fmtSec(mt.bucketSec) + '</span>'
       + '</div>';
     if (d.truncated) html += '<div class="bui-warn-bar" style="margin-top:10px">' + (st.cancelled ? '已手动取消，以下为已抓取的弹幕样本' : d.partial ? '部分分段拉取失败，以下为部分取样结果' : '视频较长或弹幕较多，已按上限截取部分分段/弹幕（上限 24 段 / 2.4 万条）') + '</div>';
 
-    html += '<div class="kpi-grid" style="margin-top:14px">'
-      + kpi('本次抓取弹幕', fmtExact(d.entries.length), '条', '覆盖 ' + d.segmentsFetched + ' 个分段')
-      + kpi('弹幕密度', mt.perMinute.toFixed(1), '条/分钟', '平均每条 ' + mt.avgChars.toFixed(1) + ' 字')
-      + kpi('密度峰值区间', BUI.fmtClockMs(mt.peakStartSec * 1000) + '–' + BUI.fmtClockMs(mt.peakEndSec * 1000), '', '该时段 ' + mt.peakCount + ' 条弹幕')
-      + kpi('高频词 Top 1', st.freq.length ? st.freq[0].word : '—', '', st.freq.length ? '出现 ' + st.freq[0].count + ' 次' : '')
-      + '</div>';
+    // 1. 弹幕概览（参考手机端：标题右侧导出 + 三指标）
+    html += '<section class="bui-dm-panel bui-dm-overview">'
+      + '<div class="bui-dm-phead"><h3 class="bui-dm-ptitle">弹幕概览</h3>'
+      + '<div class="bui-dm-export" role="group" aria-label="导出弹幕"><span class="bui-dm-export-ico" aria-hidden="true">↓</span>'
+      + '<button type="button" data-dm-act="exp-xml" title="导出 XML 弹幕池">XML</button>'
+      + '<button type="button" data-dm-act="exp-json" title="导出 JSON">JSON</button>'
+      + '<button type="button" data-dm-act="exp-csv" title="导出 CSV 表格">CSV</button>'
+      + '<button type="button" data-dm-act="exp-txt" title="导出带时间 TXT">TXT</button>'
+      + '<button type="button" data-dm-act="exp-ass" title="导出 ASS 弹幕字幕">ASS</button>'
+      + '</div></div>'
+      + '<div class="bui-dm-metrics">'
+      + dmKpi('已分析弹幕', fmtExact(d.entries.length), '条', d.totalDanmaku > 0 ? ('视频共 ' + fmtNum(d.totalDanmaku) + ' 条') : ('共 ' + d.segmentsFetched + ' 个分段'))
+      + dmKpi('弹幕密度', mt.perMinute.toFixed(1), '条/分钟', '平均每秒 ' + (mt.perMinute / 60).toFixed(1) + ' 条')
+      + dmKpi('峰值弹幕', fmtExact(mt.peakCount), '条', BUI.fmtClockMs(mt.peakStartSec * 1000) + '–' + BUI.fmtClockMs(mt.peakEndSec * 1000))
+      + '</div></section>';
 
-    var maxB = Math.max.apply(null, mt.buckets.concat([1]));
-    html += '<div class="bui-cloud-panel" style="margin-top:14px"><div class="bui-ai-h">弹幕时间分布 <span class="hint">点击柱子可筛选该时段弹幕；粉色为密度峰值桶</span></div>'
-      + '<div class="bui-dm-chart">' + mt.buckets.map(function (c, i) {
-        var active = st.bucketFilter === i;
-        return '<button type="button" class="bui-dm-col' + (i === mt.peakBucket ? ' peak' : '') + (active ? ' active' : '') + '" data-bucket="' + i + '" title="' + BUI.fmtClockMs(i * mt.bucketSec * 1000) + '–' + BUI.fmtClockMs((i + 1) * mt.bucketSec * 1000) + '：' + c + ' 条">'
-          + '<span class="bui-dm-col-n">' + (c || '') + '</span><span class="bui-dm-col-bar" style="height:' + Math.max(3, Math.round(c / maxB * 110)) + 'px"></span><span class="bui-dm-col-t">' + BUI.fmtClockMs(i * mt.bucketSec * 1000) + '</span></button>';
-      }).join('') + '</div></div>';
+    // 2. 弹幕词云 + 高频词 Top 10（按出现次数排序）
+    var top10 = st.freq.slice().sort(function (x, y) { return y.count - x.count; }).slice(0, 10);
+    var maxTop = top10.length ? top10[0].count : 1;
+    html += '<section class="bui-dm-panel bui-dm-cloud-panel">'
+      + '<div class="bui-dm-phead"><h3 class="bui-dm-ptitle">弹幕词云</h3><span class="bui-dm-hint">点击词语直接筛选弹幕</span></div>'
+      + '<div class="bui-dm-cloud-grid">'
+      + '<div class="bui-dm-cloud-box">' + BUI.wordCloudHtml(st.freq, 'danmaku') + '</div>'
+      + '<div class="bui-dm-top10"><div class="bui-dm-top10-head"><span>高频词 Top 10</span><button type="button" class="bui-dm-mini-btn" data-dm-act="copy-top">复制</button></div>'
+      + '<ol class="bui-dm-top">' + top10.map(function (w, wi) {
+        return '<li><i class="dm-rank">' + (wi + 1) + '</i><b class="dm-word" title="' + esc(w.word) + '">' + esc(w.word) + '</b><span class="dm-bar"><i style="width:' + Math.max(6, Math.round(w.count / maxTop * 100)) + '%"></i></span><span class="dm-cnt">' + fmtExact(w.count) + ' 次</span></li>';
+      }).join('') + '</ol></div>'
+      + '</div></section>';
 
-    html += '<div class="bui-dm-cloud-grid"><div class="bui-cloud-panel"><div class="bui-ai-h">弹幕词云 <span class="hint">点击词语直接筛选弹幕</span></div>' + BUI.wordCloudHtml(st.freq, 'danmaku') + '</div>'
-      + '<div class="bui-cloud-panel"><div class="bui-ai-h">高频词 Top 10 <button type="button" class="btn ghost sm" style="float:right" data-dm-act="copy-top">复制</button></div><ol class="bui-dm-top">' + st.freq.slice(0, 10).map(function (w) { return '<li>' + esc(w.word) + '<span>' + w.count + ' 次</span></li>'; }).join('') + '</ol></div></div>';
+    // 3. 弹幕时间分布：手机端同款平滑面积曲线（16 段节点可点击筛选）
+    html += '<section class="bui-dm-panel bui-dm-trend-panel">'
+      + '<div class="bui-dm-phead"><h3 class="bui-dm-ptitle">弹幕时间分布</h3>'
+      + '<span class="bui-dm-hint">按视频时长等分 ' + mt.buckets.length + ' 段 · 点击曲线节点筛选该时段弹幕，粉色节点为密度峰值</span>'
+      + (st.bucketFilter != null ? '<span class="bui-dm-sel-tag">已选 ' + BUI.fmtClockMs(st.bucketFilter * mt.bucketSec * 1000) + ' 时段</span>' : '')
+      + '</div>'
+      + trendChartHtml(mt, st.bucketFilter)
+      + '</section>';
 
-    html += '<div class="bui-dm-filter-bar"><input class="vsearch" id="buiDmSearch" type="search" placeholder="筛选弹幕关键词…" value="' + esc(st.filterQ) + '" autocomplete="off">'
+    // 4. 弹幕列表 + 筛选
+    html += '<section class="bui-dm-panel bui-dm-list-panel">'
+      + '<div class="bui-dm-phead"><h3 class="bui-dm-ptitle">弹幕列表</h3><span class="bui-dm-pcount" id="buiDmFilterCount">' + filterEntries(st).length + ' 条</span>'
+      + '<div class="bui-dm-filter-bar"><input class="vsearch" id="buiDmSearch" type="search" placeholder="筛选弹幕关键词…" value="' + esc(st.filterQ) + '" autocomplete="off">'
       + '<button type="button" class="btn ghost sm' + (st.peakOnly ? ' on' : '') + '" data-dm-act="peak">' + (st.peakOnly ? '取消峰值筛选' : '只看峰值区间') + '</button>'
-      + (st.bucketFilter != null ? '<button type="button" class="btn ghost sm" data-dm-act="clear-bucket">清除时段筛选（' + BUI.fmtClockMs(st.bucketFilter * mt.bucketSec * 1000) + '）</button>' : '')
+      + (st.bucketFilter != null ? '<button type="button" class="btn ghost sm on" data-dm-act="clear-bucket">清除时段筛选（' + BUI.fmtClockMs(st.bucketFilter * mt.bucketSec * 1000) + '）</button>' : '')
       + '<button type="button" class="btn ghost sm" data-dm-act="toggle-sort">' + (st.sortDesc ? '按时间倒序 ↓' : '按时间正序 ↑') + '</button>'
-      + '<span class="count" id="buiDmFilterCount">' + filterEntries(st).length + ' 条</span></div>';
+      + '</div></div>'
+      + '<div class="bui-dm-list" id="buiDmListWrap">' + renderListHtml(st) + '</div>'
+      + '</section>';
 
-    html += '<div class="bui-dm-list" id="buiDmListWrap">' + renderListHtml(st) + '</div>';
-
-    html += '<div class="bui-act-row" style="margin-top:12px"><span class="count">导出弹幕：</span><button type="button" class="btn ghost sm" data-dm-act="exp-xml">XML</button><button type="button" class="btn ghost sm" data-dm-act="exp-json">JSON</button><button type="button" class="btn ghost sm" data-dm-act="exp-csv">CSV</button><button type="button" class="btn ghost sm" data-dm-act="exp-txt">TXT</button><button type="button" class="btn ghost sm" data-dm-act="exp-ass">ASS 字幕</button></div>';
-
-    m.innerHTML = dmHeadHtml(st.bvid, '弹幕时间分布 · 峰值区间 · 词云高频词 · 点击单条可复制') + '<div class="btp-body">' + html + '</div>';
+    m.innerHTML = dmHeadHtml(st.bvid, '弹幕概览 · 词云 · 时间分布曲线 · 点击单条可复制') + '<div class="btp-body">' + html + '</div>';
   }
 
   function ensureDmRootBound(root) {
@@ -370,6 +459,13 @@
     root.addEventListener('click', function (e) {
       var card = e.target.closest('[data-dm-open]');
       if (card) { BUI.openDanmaku(card.getAttribute('data-dm-open')); return; }
+
+      var upBtn = e.target.closest('[data-dm-up]');
+      if (upBtn) {
+        var upMid = upBtn.getAttribute('data-dm-up');
+        if (upMid && BUI.parseUpMid) BUI.parseUpMid(upMid);
+        return;
+      }
 
       var pageBtn = e.target.closest('[data-dm-page-act]');
       if (pageBtn) {
@@ -396,7 +492,7 @@
         else if (a === 'clear-bucket') { st.bucketFilter = null; renderResult(); }
         else if (a === 'toggle-sort') { st.sortDesc = !st.sortDesc; renderResult(); }
         else if (a === 'go-sub') { BUI.openSubtitle(st.bvid); }
-        else if (a === 'copy-top') { var t = st.freq.slice(0, 10).map(function (w, i) { return (i + 1) + '. ' + w.word + '（' + w.count + '）'; }).join('\n'); copyText(t).then(function (ok) { toast(ok ? '已复制弹幕 Top 10' : '复制失败'); }); }
+        else if (a === 'copy-top') { var t = st.freq.slice().sort(function (x, y) { return y.count - x.count; }).slice(0, 10).map(function (w, i) { return (i + 1) + '. ' + w.word + '（' + w.count + '）'; }).join('\n'); copyText(t).then(function (ok) { toast(ok ? '已复制弹幕 Top 10' : '复制失败'); }); }
         else if (a === 'exp-xml' && st.data) BUI.downloadText(buildXml(st.data), BUI.safeFileName(st.data.title) + '_弹幕.xml');
         else if (a === 'exp-json' && st.data) BUI.downloadText(buildJson(st.data), BUI.safeFileName(st.data.title) + '_弹幕.json');
         else if (a === 'exp-csv' && st.data) BUI.downloadText(buildCsv(st.data), BUI.safeFileName(st.data.title) + '_弹幕.csv', 'text/csv');
