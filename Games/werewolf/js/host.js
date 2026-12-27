@@ -1505,6 +1505,7 @@
     $('btnSettingsClose').addEventListener('click', closeSettings);
     $('btnSettingsCancel').addEventListener('click', closeSettings);
     $('btnSettingsSave').addEventListener('click', saveSettings);
+    $('btnSettingsReopen').addEventListener('click', doReopen);
     $('settingsModal').addEventListener('click', function (ev) { if (ev.target === $('settingsModal')) closeSettings(); });
     $('modeSeg').addEventListener('click', function (ev) {
       var b = ev.target.closest('.seg-btn'); if (!b || !H.draft) return;
