@@ -189,8 +189,8 @@
     }
 
     html += '<div class="bui-fav-manual-card"><span class="bui-fav-man-label">公开收藏夹</span>'
-      + '<input class="bui-fav-man-input" id="buiFavManualId" type="text" inputmode="numeric" placeholder="输入收藏夹 ID（media_id），可分析他人公开收藏夹" autocomplete="off">'
-      + '<button type="button" class="btn" data-fact="load-manual">解析收藏夹</button></div>';
+      + '<div class="bui-fav-man-field"><input class="bui-fav-man-input" id="buiFavManualId" type="text" inputmode="numeric" placeholder="输入收藏夹 ID（media_id）" autocomplete="off">'
+      + '<button type="button" class="btn" data-fact="load-manual">解析<span class="bui-fav-man-wide">收藏夹</span></button></div></div>';
 
     if (st.mediaId) {
       html += '<div class="bui-fav-detail">'
@@ -226,7 +226,7 @@
             }).join('') + '</div>';
             if (list.length > st.renderCap) html += '<div class="bui-fav-more-wrap"><button type="button" class="btn ghost sm" data-fact="show-more">展开更多（还有 ' + (list.length - st.renderCap) + ' 条）</button></div>';
           } else {
-            html += '<div class="bui-sb-empty" style="padding:28px 0;text-align:center;font-size:.85rem">没有符合当前搜索条件的视频</div>';
+            html += '<div class="bui-fav-empty-res">没有符合当前搜索条件的视频</div>';
           }
 
           if (st.selMode) {

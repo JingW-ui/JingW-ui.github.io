@@ -404,29 +404,34 @@
     var list = filteredTracks();
     var allCount = lib.order.filter(function (b) { return lib.tracks[b]; }).length;
     var likeCount = Object.keys(lib.liked).filter(function (k) { return lib.liked[k] && lib.tracks[k]; }).length;
-    var groups = [['all', '全部歌曲（' + allCount + '）'], ['liked', '喜欢的音频（' + likeCount + '）'], ['recent', '最近播放（' + lib.recent.length + '）']];
-    var html = '<div class="bui-m-toolbar"><div class="bui-tabs">' + groups.map(function (g) {
-      return '<button type="button" class="bui-tab' + (uiState.group === g[0] ? ' active' : '') + '" data-mg="' + g[0] + '">' + g[1] + '</button>';
+    var groups = [['all', '全部歌曲', allCount], ['liked', '喜欢的音频', likeCount], ['recent', '最近播放', lib.recent.length]];
+    var html = '<div class="bui-m-head"><div class="bui-tabs bui-m-tabs">' + groups.map(function (g) {
+      return '<button type="button" class="bui-tab' + (uiState.group === g[0] ? ' active' : '') + '" data-mg="' + g[0] + '"><span>' + g[1] + '</span><em>' + g[2] + '</em></button>';
     }).join('') + '</div>'
-      + '<input class="vsearch" id="buiMusicSearch" type="search" placeholder="按标题、UP 主或 BV 号搜索…" value="' + esc(uiState.q) + '" autocomplete="off"></div>'
-      + '<div class="bui-act-row" style="margin:10px 0 14px"><button type="button" class="btn sm" data-ma="play-all"' + (list.length ? '' : ' disabled') + '>▶ 播放全部</button><button type="button" class="btn ghost sm" data-ma="shuffle"' + (list.length ? '' : ' disabled') + '>随机播放</button><span class="count">播放模式：' + modeLabel() + '</span></div>';
+      + '<input class="vsearch bui-m-search" id="buiMusicSearch" type="search" placeholder="搜索标题、UP 主或 BV 号" value="' + esc(uiState.q) + '" autocomplete="off"></div>'
+      + '<div class="bui-m-actions"><button type="button" class="btn sm bui-m-playall" data-ma="play-all"' + (list.length ? '' : ' disabled') + '>▶ 播放全部</button>'
+      + '<button type="button" class="btn ghost sm" data-ma="shuffle"' + (list.length ? '' : ' disabled') + '>随机播放</button>'
+      + '<span class="bui-m-mode">播放模式 · ' + modeLabel() + '</span></div>';
 
     if (!list.length) {
-      html += '<div class="bui-empty-box"><p>' + (allCount ? '当前分组或搜索条件下没有曲目。' : '音乐库还是空的。') + '</p><p class="hint" style="margin-top:6px">在「近期投稿」「合集与系列」「收藏夹」或「近期动态」的视频卡片上点「+音乐」，或在「更多」里选「播放音频（歌词同步）」，即可把 B 站视频音频收进音乐库。歌词优先读取 B 站字幕，没有字幕时可用浏览器本地语音识别生成。</p></div>';
+      html += '<div class="bui-m-empty"><span class="bui-m-empty-ico">♪</span><b>' + (allCount ? '当前条件下没有曲目' : '音乐库还是空的') + '</b>'
+        + '<p>' + (allCount ? '换个分组或搜索关键词试试，也可以回到「全部歌曲」看看。' : '在「近期投稿」「合集」「收藏夹」「近期动态」的视频卡片上点「+音乐」，或在卡片「更多」里选「播放音频（歌词同步）」，即可把音频收进音乐库。歌词优先读取 B 站字幕。') + '</p></div>';
     } else {
       html += '<div class="bui-m-grid">' + list.map(function (t) {
         var liked = !!lib.liked[t.bvid];
         var isCur = player.currentBvid === t.bvid;
         return '<div class="bui-m-card' + (isCur ? ' playing' : '') + '">'
-          + '<div class="bui-m-cover" data-mplay="' + esc(t.bvid) + '" title="点击播放"><img loading="lazy" referrerpolicy="no-referrer" src="' + esc(picUrl(t.cover)) + '" alt="">' + (isCur && player.playing ? '<span class="bui-m-eq">♪</span>' : '') + '</div>'
-          + '<div class="bui-m-info"><div class="bui-m-title" data-mplay="' + esc(t.bvid) + '">' + esc(t.title) + '</div>'
+          + '<div class="bui-m-cover" data-mplay="' + esc(t.bvid) + '" title="点击播放"><img loading="lazy" referrerpolicy="no-referrer" src="' + esc(picUrl(t.cover)) + '" alt="">'
+          + '<span class="bui-m-playmask"><i>▶</i></span>'
+          + (isCur && player.playing ? '<span class="bui-m-eq">♪</span>' : '')
+          + '<button type="button" class="bui-m-rm" data-mrm="' + esc(t.bvid) + '" title="移出音乐库" aria-label="移出音乐库">✕</button></div>'
+          + '<div class="bui-m-info"><div class="bui-m-title" data-mplay="' + esc(t.bvid) + '" title="' + esc(t.title) + '">' + esc(t.title) + '</div>'
           + '<div class="bui-m-sub">' + esc(t.owner) + ' · ' + fmtSec(Math.round(t.durationMs / 1000)) + '</div>'
           + (t.mediaKind === 'nonMusic' ? '<div class="bui-m-tag">非音乐确认项</div>' : '')
-          + '<div class="bui-m-acts"><button type="button" class="bui-chip-act primary" data-mplay="' + esc(t.bvid) + '">播放</button>'
-          + '<button type="button" class="bui-chip-act' + (liked ? ' liked' : '') + '" data-mlike="' + esc(t.bvid) + '">' + (liked ? '♥ 已喜欢' : '♡ 喜欢') + '</button>'
+          + '<div class="bui-m-acts"><button type="button" class="bui-chip-act primary" data-mplay="' + esc(t.bvid) + '">▶ 播放</button>'
+          + '<button type="button" class="bui-chip-act bui-m-like' + (liked ? ' liked' : '') + '" data-mlike="' + esc(t.bvid) + '" title="' + (liked ? '取消喜欢' : '喜欢') + '">' + (liked ? '♥' : '♡') + '<span>' + (liked ? '已喜欢' : '喜欢') + '</span></button>'
           + '<button type="button" class="bui-chip-act" data-msub="' + esc(t.bvid) + '">文稿</button>'
-          + '<button type="button" class="bui-chip-act" data-mdl="' + esc(t.bvid) + '">导出</button>'
-          + '<button type="button" class="bui-chip-act danger" data-mrm="' + esc(t.bvid) + '">移出</button></div></div></div>';
+          + '<button type="button" class="bui-chip-act" data-mdl="' + esc(t.bvid) + '">导出</button></div></div></div>';
       }).join('') + '</div>';
     }
     box.innerHTML = html;
@@ -446,6 +451,18 @@
       }
       return;
     }
+    var rm = e.target.closest('[data-mrm]');
+    if (rm) {
+      var rb = rm.getAttribute('data-mrm');
+      BUI.confirmDialog('移出音乐库', '确定把《' + (lib.tracks[rb] ? lib.tracks[rb].title : rb) + '》移出音乐库吗？（喜欢与最近播放记录保留）', '移出').then(function (yes) {
+        if (!yes) return;
+        lib.order = lib.order.filter(function (x) { return x !== rb; });
+        delete lib.tracks[rb];
+        saveLib(); renderMusicPage();
+        if (player.currentBvid === rb) { pauseAndClear(); }
+      });
+      return;
+    }
     var pl = e.target.closest('[data-mplay]');
     if (pl) {
       var b = pl.getAttribute('data-mplay');
@@ -460,18 +477,6 @@
     if (sb) { var sbb = sb.getAttribute('data-msub'); BUI.closePlayerOverlay(); BUI.openSubtitle(sbb, { tab: 'script' }); return; }
     var dl = e.target.closest('[data-mdl]');
     if (dl) { var dbt = lib.tracks[dl.getAttribute('data-mdl')]; if (dbt) BUI.downloadAudioModal(dbt); return; }
-    var rm = e.target.closest('[data-mrm]');
-    if (rm) {
-      var rb = rm.getAttribute('data-mrm');
-      BUI.confirmDialog('移出音乐库', '确定把《' + (lib.tracks[rb] ? lib.tracks[rb].title : rb) + '》移出音乐库吗？（喜欢与最近播放记录保留）', '移出').then(function (yes) {
-        if (!yes) return;
-        lib.order = lib.order.filter(function (x) { return x !== rb; });
-        delete lib.tracks[rb];
-        saveLib(); renderMusicPage();
-        if (player.currentBvid === rb) { pauseAndClear(); }
-      });
-      return;
-    }
     // 全屏播放页与迷你播放条按钮
     var pb = e.target.closest('[data-p]');
     if (pb) {

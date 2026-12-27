@@ -168,10 +168,14 @@
   function renderDiscover() {
     var box = document.getElementById('discoverBody');
     if (!box) return;
-    var html = '<div class="bui-d-topbar"><div class="bui-tabs"><button type="button" class="bui-tab' + (st.subTab === 'rising' ? ' active' : '') + '" data-dsub="rising">新晋 / 涨粉榜</button><button type="button" class="bui-tab' + (st.subTab === 'dyn' ? ' active' : '') + '" data-dsub="dyn">近期动态</button></div>'
-      + '<div class="bui-act-row" style="margin-left:auto">'
-      + '<button type="button" class="btn ghost sm" data-dact="refresh-prof">' + (st.loadingProfiles ? '刷新中…' : '刷新实时资料') + '</button>'
-      + (st.subTab === 'rising' ? '<button type="button" class="btn ghost sm" data-dact="load-ins">' + (st.insightsLoading ? '洞察加载中…' : '近期互动洞察') + '</button>' : '<button type="button" class="btn ghost sm" data-dact="refresh-dyn">刷新动态</button>')
+    var html = '<div class="bui-d-topbar"><div class="bui-utabs">'
+      + '<button type="button" class="bui-utab' + (st.subTab === 'rising' ? ' active' : '') + '" data-dsub="rising">新晋 / 涨粉榜</button>'
+      + '<button type="button" class="bui-utab' + (st.subTab === 'dyn' ? ' active' : '') + '" data-dsub="dyn">近期动态</button></div>'
+      + '<div class="bui-d-acts">'
+      + '<button type="button" class="btn ghost sm bui-d-btn" data-dact="refresh-prof">' + (st.loadingProfiles ? '刷新中…' : '刷新资料') + '</button>'
+      + (st.subTab === 'rising'
+        ? '<button type="button" class="btn ghost sm bui-d-btn" data-dact="load-ins">' + (st.insightsLoading ? '加载中…' : '互动洞察') + '</button>'
+        : '<button type="button" class="btn ghost sm bui-d-btn" data-dact="refresh-dyn">刷新动态</button>')
       + '</div></div>';
 
     if (st.subTab === 'rising') {
@@ -186,44 +190,52 @@
       else if (st.metric === 'likes') filtered.sort(function (a, b) { return ((st.insights[b.mid] || {}).likePerDay != null ? st.insights[b.mid].likePerDay : -1) - ((st.insights[a.mid] || {}).likePerDay != null ? st.insights[a.mid].likePerDay : -1); });
       else if (st.metric === 'interactions') filtered.sort(function (a, b) { return ((st.insights[b.mid] || {}).interactPerDay != null ? st.insights[b.mid].interactPerDay : -1) - ((st.insights[a.mid] || {}).interactPerDay != null ? st.insights[a.mid].interactPerDay : -1); });
 
-      html += '<div class="bui-d-filter-row"><div class="bui-tabs">' + metrics.map(function (m) { return '<button type="button" class="bui-tab' + (st.metric === m[0] ? ' active' : '') + '" data-dmetric="' + m[0] + '">' + m[1] + '</button>'; }).join('') + '</div>'
-        + '<select class="sel" id="buiDiscoSector">' + sectors.map(function (s) { return '<option value="' + esc(s) + '"' + (st.sector === s ? ' selected' : '') + '>' + (s === '全部' ? '全部分区' : esc(s)) + '</option>'; }).join('') + '</select></div>';
+      html += '<div class="bui-d-filter-row"><div class="bui-tabs bui-d-metrics">' + metrics.map(function (m) {
+          return '<button type="button" class="bui-tab' + (st.metric === m[0] ? ' active' : '') + '" data-dmetric="' + m[0] + '">' + m[1] + '</button>';
+        }).join('') + '</div>'
+        + '<select class="sel bui-d-sector" id="buiDiscoSector" aria-label="按分区筛选">' + sectors.map(function (s) { return '<option value="' + esc(s) + '"' + (st.sector === s ? ' selected' : '') + '>' + (s === '全部' ? '全部分区' : esc(s)) + '</option>'; }).join('') + '</select></div>';
       if (st.progressText || st.metric && (st.metric === 'likes' || st.metric === 'interactions') && st.insightsLoading) html += '<div class="bui-d-progress"><span class="spinner"></span>' + esc(st.progressText || '正在拉取近期投稿互动数据…') + '</div>';
-      if (!state.login && !st.loadingProfiles) html += '<div class="bui-warn-bar">正在展示离线策展快照（' + esc(snapshotData().snapshot || '') + '）。<a href="javascript:void(0)" onclick="openLogin(\'登录后可刷新新晋榜实时粉丝、近期动态与互动洞察\')" style="color:var(--accent-b);font-weight:600;margin-left:6px">扫码登录 B 站 →</a></div>';
+      if (!state.login && !st.loadingProfiles) html += '<div class="bui-warn-bar bui-d-warn">正在展示离线策展快照（' + esc(snapshotData().snapshot || '') + '）。<a href="javascript:void(0)" onclick="openLogin(\'登录后可刷新新晋榜实时粉丝、近期动态与互动洞察\')">扫码登录 B 站 →</a></div>';
 
-      html += '<div class="bui-rise-grid">' + filtered.map(function (u) {
-        var ins = st.insights[u.mid];
-        var metricLine = fanDeltaText(u) + (ins ? ' · 日均点赞 ' + fmtNum(Math.round(ins.likePerDay)) : '');
-        if (st.metric === 'fans') metricLine = '日均涨粉约 ' + fmtNum(Math.round(fanPerDay(u))) + ' · ' + fanDeltaText(u);
-        else if (st.metric === 'likes') metricLine = ins ? ('日均点赞 ' + fmtNum(Math.round(ins.likePerDay)) + ' · 点赞率 ' + (ins.likeRate * 100).toFixed(1) + '%') : '点击上方「近期互动洞察」查看日均点赞';
-        else if (st.metric === 'interactions') metricLine = ins ? ('日均互动 ' + fmtNum(Math.round(ins.interactPerDay)) + ' · 互动率 ' + (ins.interactRate * 100).toFixed(1) + '%') : '点击上方「近期互动洞察」查看日均互动';
-        var vHtml = st.dyn.length ? st.dyn.filter(function (d) { return d.mid === u.mid; }).slice(0, 2).map(function (d) {
-          return '<div class="bui-rise-v"><a href="https://www.bilibili.com/video/' + esc(d.video.bvid) + '" target="_blank" rel="noopener" class="bui-rise-vt">' + esc(d.video.title) + '</a><span class="hint">' + fmtNum(d.video.play) + '</span></div>';
-        }).join('') : '';
-        return '<div class="bui-rise-card"><div class="bui-rise-head">'
-          + '<img class="bui-rise-face" loading="lazy" referrerpolicy="no-referrer" src="' + esc(u.face) + '" alt="">'
-          + '<div class="bui-rise-info"><div class="bui-rise-name">' + esc(u.name) + (u.tag ? '<span class="sub-tag">' + esc(u.tag) + '</span>' : '') + '</div>'
-          + '<div class="bui-rise-meta">' + esc(u.sector) + ' · 粉丝 ' + fmtNum(u.fans) + (u.badge ? ' · ' + esc(u.badge) : '') + '</div></div></div>'
-          + '<div class="bui-rise-reason">' + esc(u.reason) + '</div>'
-          + '<div class="bui-rise-metric">' + esc(metricLine) + '</div>'
-          + (vHtml ? '<div class="bui-rise-videos">' + vHtml + '</div>' : '')
-          + '<div class="bui-act-row" style="margin-top:10px"><button type="button" class="btn sm" data-parse-mid="' + esc(u.mid) + '">解析 UP 主</button><a class="btn ghost sm" href="https://space.bilibili.com/' + esc(u.mid) + '" target="_blank" rel="noopener">B 站主页 ↗</a></div></div>';
-      }).join('') + '</div>';
+      if (!filtered.length) {
+        html += '<div class="bui-d-empty"><b>当前筛选下没有 UP 主</b><span>换个分区或切换指标看看</span></div>';
+      } else {
+        html += '<div class="bui-rise-grid">' + filtered.map(function (u, idx) {
+          var ins = st.insights[u.mid];
+          var metricLine = fanDeltaText(u) + (ins ? ' · 日均点赞 ' + fmtNum(Math.round(ins.likePerDay)) : '');
+          if (st.metric === 'fans') metricLine = '日均涨粉约 ' + fmtNum(Math.round(fanPerDay(u))) + ' · ' + fanDeltaText(u);
+          else if (st.metric === 'likes') metricLine = ins ? ('日均点赞 ' + fmtNum(Math.round(ins.likePerDay)) + ' · 点赞率 ' + (ins.likeRate * 100).toFixed(1) + '%') : '选「互动洞察」查看日均点赞';
+          else if (st.metric === 'interactions') metricLine = ins ? ('日均互动 ' + fmtNum(Math.round(ins.interactPerDay)) + ' · 互动率 ' + (ins.interactRate * 100).toFixed(1) + '%') : '选「互动洞察」查看日均互动';
+          var vHtml = st.dyn.length ? st.dyn.filter(function (d) { return d.mid === u.mid; }).slice(0, 2).map(function (d) {
+            return '<div class="bui-rise-v"><a href="https://www.bilibili.com/video/' + esc(d.video.bvid) + '" target="_blank" rel="noopener" class="bui-rise-vt">' + esc(d.video.title) + '</a><span class="hint">' + fmtNum(d.video.play) + '</span></div>';
+          }).join('') : '';
+          var rankCls = idx < 3 ? ' r' + (idx + 1) : '';
+          var metaBits = [esc(u.sector), '粉丝 ' + fmtNum(u.fans)];
+          if (u.badge) metaBits.push(esc(u.badge));
+          return '<div class="bui-rise-card"><div class="bui-rise-head">'
+            + '<span class="bui-rise-rank' + rankCls + '">' + (idx + 1) + '</span>'
+            + '<img class="bui-rise-face" loading="lazy" referrerpolicy="no-referrer" src="' + esc(u.face) + '" alt="">'
+            + '<div class="bui-rise-info"><div class="bui-rise-name"><span class="bui-rise-nm">' + esc(u.name) + '</span>' + (u.tag ? '<span class="sub-tag">' + esc(u.tag) + '</span>' : '') + '</div>'
+            + '<div class="bui-rise-meta">' + metaBits.join(' · ') + '</div></div></div>'
+            + '<div class="bui-rise-reason" title="' + esc(u.reason) + '">' + esc(u.reason) + '</div>'
+            + '<div class="bui-rise-metric">' + esc(metricLine) + '</div>'
+            + (vHtml ? '<div class="bui-rise-videos">' + vHtml + '</div>' : '')
+            + '<div class="bui-rise-foot"><a class="bui-rise-link" href="https://space.bilibili.com/' + esc(u.mid) + '" target="_blank" rel="noopener">B 站主页 ↗</a><button type="button" class="btn sm bui-rise-go" data-parse-mid="' + esc(u.mid) + '">解析 UP 主</button></div></div>';
+        }).join('') + '</div>';
+      }
     } else {
       var secs = ['全部'];
       seeds().forEach(function (s) { var sec = s.sector || '其他'; if (secs.indexOf(sec) < 0) secs.push(sec); });
       var dyn = st.dyn.filter(function (d) { return st.sector === '全部' || d.sector === st.sector; });
-      html += '<div class="bui-d-filter-row"><span class="count">新晋 UP 主最近投稿（共 ' + dyn.length + ' 条）</span><select class="sel" id="buiDiscoSector">' + secs.map(function (s) { return '<option value="' + esc(s) + '"' + (st.sector === s ? ' selected' : '') + '>' + (s === '全部' ? '全部分区' : esc(s)) + '</option>'; }).join('') + '</select></div>';
+      html += '<div class="bui-d-filter-row bui-d-dynbar"><span class="bui-d-count">新晋 UP 主最近投稿 <b>' + dyn.length + '</b> 条</span><select class="sel bui-d-sector" id="buiDiscoSector" aria-label="按分区筛选">' + secs.map(function (s) { return '<option value="' + esc(s) + '"' + (st.sector === s ? ' selected' : '') + '>' + (s === '全部' ? '全部分区' : esc(s)) + '</option>'; }).join('') + '</select></div>';
       if (st.dynLoading || (st.progressText && !st.dynLoaded)) html += '<div class="bui-d-progress"><span class="spinner"></span>' + esc(st.progressText || '正在拉取近期动态…') + '</div>';
       if (!dyn.length && !st.dynLoading) {
-        html += '<div class="bui-empty-box"><p>' + (st.dynLoaded ? '当前分区暂无近期动态。' : '点击「刷新动态」或登录后自动拉取这些新晋 UP 主的最新投稿。') + '</p><button type="button" class="btn sm" data-dact="load-dyn" style="margin-top:10px">加载近期动态</button></div>';
+        html += '<div class="bui-d-empty"><b>' + (st.dynLoaded ? '当前分区暂无近期动态' : '还没有加载近期动态') + '</b><span>' + (st.dynLoaded ? '试试切换其他分区' : '加载这些新晋 UP 主的最新投稿') + '</span>' + (st.dynLoaded ? '' : '<button type="button" class="btn sm" data-dact="load-dyn">加载近期动态</button>') + '</div>';
       } else {
-        html += '<div class="bui-fav-videos">' + dyn.map(function (d) {
-          return '<div class="bui-fav-v"><img class="bui-fav-vcover" loading="lazy" referrerpolicy="no-referrer" src="' + esc(d.video.pic) + '" alt="">'
-            + '<div class="bui-fav-vbody"><a class="bui-fav-vtitle" href="https://www.bilibili.com/video/' + esc(d.video.bvid) + '" target="_blank" rel="noopener">' + esc(d.video.title) + '</a>'
-            + '<div class="bui-fav-vmeta"><a href="javascript:void(0)" data-parse-mid="' + esc(d.mid) + '" style="color:var(--accent-b);font-weight:600">' + esc(d.upName) + '</a> · ' + fmtDate(d.video.created) + ' · 播放 ' + fmtNum(d.video.play) + ' · 弹幕 ' + fmtNum(d.video.danmaku) + ' · ' + fmtSec(d.video.length) + '</div>'
-            + BUI.rowActions(d.video.bvid, d.video.title, d.video.pic, d.video.length, true)
-            + '</div></div>';
+        html += '<div class="bui-vcard-grid bui-d-dyn-grid">' + dyn.map(function (d) {
+          return BUI.videoCardHtml(d.video, {
+            metaHtml: '<a href="javascript:void(0)" class="bui-d-up" data-parse-mid="' + esc(d.mid) + '">UP · ' + esc(d.upName) + '</a> · ' + fmtDate(d.video.created)
+          });
         }).join('') + '</div>';
       }
     }

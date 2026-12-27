@@ -53,7 +53,7 @@
       + '</a>'
       + '<a class="bui-vc-title" target="_blank" rel="noopener" href="' + href + '" title="' + esc(title) + '">' + esc(title) + '</a>'
       + '<div class="bui-vc-bottom">'
-      +   '<span class="bui-vc-date">' + esc(opts.timeText || fmtDate(v.created)) + '</span>'
+      +   '<span class="bui-vc-date">' + (opts.metaHtml != null ? opts.metaHtml : esc(opts.timeText || fmtDate(v.created))) + '</span>'
       +   '<span class="bui-vc-acts">'
       +     '<button type="button" class="bui-chip-act primary" data-act="sub"' + dataAttrs + ' title="查看字幕、文稿与 AI 总结">' + ICON_SUB + '字幕</button>'
       +     '<button type="button" class="bui-chip-act" data-act="more"' + dataAttrs + ' title="弹幕、音乐、音频下载与复制">更多</button>'
