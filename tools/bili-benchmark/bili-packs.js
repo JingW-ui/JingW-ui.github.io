@@ -8,14 +8,22 @@
   if (!Array.isArray(packs)) packs = [];
   var packQuery = '', packHtmlMode = false;
 
+  var VALID_TABS = ['work', 'discover', 'fav', 'music', 'packs', 'subtitle', 'danmaku'];
   BUI.switchTab = function (name, opts) {
     opts = opts || {};
+    if (VALID_TABS.indexOf(name) < 0) name = 'work';
     curTab = name;
-    document.body.classList.remove('bui-tab-work', 'bui-tab-discover', 'bui-tab-fav', 'bui-tab-music', 'bui-tab-packs');
+    if (name !== 'work' && BUI.closePlayerOverlay) { try { BUI.closePlayerOverlay(); } catch (e) {} }
+    VALID_TABS.forEach(function (t) { document.body.classList.remove('bui-tab-' + t); });
     document.body.classList.add('bui-tab-' + name);
-    document.querySelectorAll('#buiMainTabs .bui-mtab').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-ptab') === name); });
-    var pages = ['page-discover', 'page-fav', 'page-music', 'page-packs'];
+    document.querySelectorAll('.bui-mtab').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-ptab') === name); });
+    var pages = ['page-discover', 'page-fav', 'page-music', 'page-packs', 'page-subtitle', 'page-danmaku'];
     pages.forEach(function (id) { var el = document.getElementById(id); if (el) el.style.display = ('page-' + name === id) ? '' : 'none'; });
+
+    if (!opts.fromRoute && window.history && history.pushState) {
+      var h = '#' + name + (opts.bvid ? '/' + encodeURIComponent(opts.bvid) : '');
+      if (location.hash !== h) history.pushState({ ptab: name }, '', h);
+    }
 
     var workIds = ['featuredCard', 'loadingBox', 'result', 'statusBox', 'buiDetailBar', 'buiUpProfileWrap', 'buiWbtTabs'];
     if (name !== 'work') {
@@ -24,6 +32,9 @@
       else if (name === 'fav' && BUI.loadFavTab) BUI.loadFavTab();
       else if (name === 'music') BUI.renderMusicPage();
       else if (name === 'packs') BUI.renderPacksPage();
+      else if (name === 'subtitle') { if (!opts.bvid && BUI.renderSubtitleLanding) BUI.renderSubtitleLanding(); }
+      else if (name === 'danmaku') { if (!opts.bvid && BUI.renderDanmakuLanding) BUI.renderDanmakuLanding(); }
+      if (opts.scrollTop !== false) window.scrollTo({ top: 0, behavior: opts.instant ? 'auto' : 'smooth' });
     } else {
       var lb = document.getElementById('loadingBox');
       var loading = !!(lb && lb.style.display !== 'none');
@@ -293,6 +304,13 @@
   // 捕获阶段拦截：在别的页签输入链接解析时，先切回工作台
   document.addEventListener('DOMContentLoaded', function () {
     injectPackButtons();
+    var colBtn = $('buiSbCollapseBtn'), expBtn = $('buiSbExpandBtn');
+    function setCollapsed(c) {
+      document.body.classList.toggle('bui-sb-collapsed', c);
+      if (expBtn) expBtn.style.display = c ? 'inline-flex' : 'none';
+    }
+    if (colBtn) colBtn.addEventListener('click', function () { setCollapsed(true); });
+    if (expBtn) expBtn.addEventListener('click', function () { setCollapsed(false); });
     var qb = $('queryBtn'), qin = $('upInput');
     if (qb) qb.addEventListener('click', function () { BUI.switchTab('work'); }, true);
     if (qin) qin.addEventListener('keydown', function (e) { if (e.key === 'Enter') BUI.switchTab('work'); }, true);
@@ -315,4 +333,10 @@
       };
     }
   });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return;
+    var el = e.target && e.target.closest ? e.target.closest('.bui-top-brand[data-ptab]') : null;
+    if (el) { BUI.switchTab(el.getAttribute('data-ptab'), { scrollTop: true }); }
+  });
+
 })();

@@ -118,66 +118,122 @@
     return entries.slice().sort(function (a, b) { return a.progressMs - b.progressMs; });
   }
 
-  BUI.openDanmaku = function (bvid) {
-    var m = BUI.openModal({
-      size: 'lg',
-      title: '弹幕分析',
-      html: '<div class="bui-sub-loading"><span class="spinner"></span> 正在读取视频信息…</div>',
-    });
-    var st = { bvid: bvid, info: null, entries: [], data: null, loading: true, error: '', doneSeg: 0, totalSeg: 0, cancelled: false, filterQ: '', bucketFilter: null, peakOnly: false, metrics: null, freq: [] };
+  var LS_DM_RECENT = 'bui-dm-recent-v1';
+  var curDm = null;
 
-    m.body.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-dm-act]');
-      if (b) {
-        var a = b.getAttribute('data-dm-act');
-        if (a === 'cancel') { st.cancelled = true; }
-        else if (a === 'retry') { runFetch(); }
-        else if (a === 'peak') { st.peakOnly = !st.peakOnly; renderResult(); }
-        else if (a === 'clear-bucket') { st.bucketFilter = null; renderResult(); }
-        else if (a === 'copy-top') { var t = st.freq.slice(0, 10).map(function (w, i) { return (i + 1) + '. ' + w.word + '（' + w.count + '）'; }).join('\n'); copyText(t).then(function (ok) { toast(ok ? '已复制弹幕 Top 10' : '复制失败'); }); }
-        else if (a === 'exp-xml') BUI.downloadText(buildXml(st.data), BUI.safeFileName(st.data.title) + '_弹幕.xml');
-        else if (a === 'exp-json') BUI.downloadText(buildJson(st.data), BUI.safeFileName(st.data.title) + '_弹幕.json');
-        else if (a === 'exp-txt') BUI.downloadText(buildTxt(st.data), BUI.safeFileName(st.data.title) + '_弹幕.txt');
-        else if (a === 'exp-ass') BUI.downloadText(buildAss(st.data), BUI.safeFileName(st.data.title) + '_弹幕.ass');
-        return;
-      }
-      var bar = e.target.closest('[data-bucket]');
-      if (bar) {
-        var idx = Number(bar.getAttribute('data-bucket'));
-        st.bucketFilter = (st.bucketFilter === idx) ? null : idx;
-        renderResult();
-        return;
-      }
-      var w = e.target.closest('.bui-cloud-w');
-      if (w) {
-        var inp = m.body.querySelector('#buiDmSearch');
-        var word = w.getAttribute('data-word');
-        if (inp) { inp.value = word; st.filterQ = word; renderListOnly(); }
-        return;
-      }
+  function extractBv(s) {
+    s = String(s || '').trim();
+    var m = s.match(/BV[0-9A-Za-z]{10}/);
+    if (m) return m[0];
+    return '';
+  }
+
+  function buildCsv(d) {
+    var rows = [['time_sec', 'clock', 'content']];
+    sortedEntries(d.entries).forEach(function (e) {
+      rows.push([ (e.progressMs / 1000).toFixed(3), BUI.fmtClockMs(e.progressMs), '"' + String(e.content).replace(/"/g, '""') + '"' ]);
     });
-    m.body.addEventListener('input', function (e) {
-      if (e.target.id === 'buiDmSearch') { st.filterQ = e.target.value.trim(); renderListOnly(); }
-    });
+    return '\uFEFF' + rows.map(function (r) { return r.join(','); }).join('\r\n');
+  }
+
+  function dmHeadHtml(bvid, subText) {
+    var href = '#danmaku/' + encodeURIComponent(bvid);
+    return '<div class="btp-head">'
+      + '<button type="button" class="btp-back" data-dm-page-act="back-work">‹ 返回工作台</button>'
+      + '<div class="btp-title-box"><h1 class="btp-title">弹幕分析</h1><span class="btp-sub">' + esc(subText || '') + '</span></div>'
+      + '<div class="btp-jump"><input type="text" id="buiDmJumpInput" placeholder="换个 BV 号 / 视频链接回车分析" autocomplete="off" spellcheck="false">'
+      + '<button type="button" class="btn sm" data-dm-page-act="jump-bv">分析弹幕</button>'
+      + (bvid ? '<a class="btp-newwin" href="' + esc(href) + '" target="_blank" rel="noopener">新窗口打开 ↗</a>' : '')
+      + '</div></div>';
+  }
+
+  function getDmRecent() {
+    var arr = BUI.lsGet(LS_DM_RECENT, []);
+    return Array.isArray(arr) ? arr : [];
+  }
+  function pushDmRecent(bvid, title, pic, owner) {
+    var arr = getDmRecent().filter(function (x) { return x.bvid !== bvid; });
+    arr.unshift({ bvid: bvid, title: title || bvid, pic: pic || '', owner: owner || '', ts: Date.now() });
+    BUI.lsSet(LS_DM_RECENT, arr.slice(0, 12));
+  }
+
+  BUI.renderDanmakuLanding = function (opts) {
+    opts = opts || {};
+    if (curDm) curDm.cancelled = true;
+    curDm = null;
+    var root = $('page-danmaku');
+    if (!root) return;
+    if (!BUI.getCurTab || BUI.getCurTab() !== 'danmaku') {
+      BUI.switchTab('danmaku', { bvid: '', fromRoute: opts.fromRoute, scrollTop: false });
+    }
+    var rec = getDmRecent();
+    var html = dmHeadHtml('', '独立页面 · 时间分布 · 峰值区间 · 词云高频词 · 多格式导出');
+    html += '<div class="btp-body"><div class="btp-landing">'
+      + '<div class="btp-land-badge">弹幕提取与分析 · 独立页面</div>'
+      + '<h2 class="btp-land-h">拆解一条视频的弹幕节奏与观众情绪</h2>'
+      + '<p class="btp-land-desc">按视频时长分段拉取实时弹幕池（protobuf 协议本地解析），自动找出弹幕密度峰值、高频词云与时段热点，支持关键词检索与 XML / JSON / CSV / TXT / ASS 导出。</p>'
+      + '<div class="btp-land-input"><input type="text" id="buiDmLandInput" placeholder="粘贴 BV 号或 B 站视频链接" autocomplete="off" spellcheck="false">'
+      + '<button type="button" class="btn" data-dm-page-act="land-jump">开始分析弹幕</button></div>'
+      + '<div class="btp-feat-grid">'
+      + '<div class="btp-feat-card"><b>16 段弹幕密度分布图</b><span>直观看清全片哪一段弹幕最密集，点击柱子直接过滤该时段弹幕</span></div>'
+      + '<div class="btp-feat-card"><b>峰值区间一键聚焦</b><span>自动计算最高密度时段，一键只看峰值弹幕，分析爆点与名场面</span></div>'
+      + '<div class="btp-feat-card"><b>词云与高频词 Top 10</b><span>点击词云词语即可筛选包含该词的弹幕，快速读懂观众讨论焦点</span></div>'
+      + '<div class="btp-feat-card"><b>关键词与时间段叠加筛选</b><span>搜索框与时段、峰值筛选可同时生效，实时显示匹配条数</span></div>'
+      + '<div class="btp-feat-card"><b>五种格式一键导出</b><span>导出 XML 弹幕池、JSON、CSV 表格、带时间 TXT 以及 ASS 悬浮字幕</span></div>'
+      + '<div class="btp-feat-card"><b>与字幕提取联动</b><span>头部一键跳到同一条视频的独立字幕页，对照文本与弹幕反应</span></div>'
+      + '</div>';
+    if (rec.length) {
+      html += '<div class="btp-recent-wrap"><h3>最近分析过弹幕的视频</h3><div class="btp-recent-grid">' + rec.map(function (r) {
+        var pic = picUrl(r.pic || '');
+        return '<div class="btp-rcard" data-dm-open="' + esc(r.bvid) + '" role="button" tabindex="0">'
+          + (pic ? '<img class="btp-rcard-img" loading="lazy" referrerpolicy="no-referrer" src="' + esc(pic) + '" alt="" onerror="this.style.visibility=&quot;hidden&quot;">' : '<div class="btp-rcard-img"></div>')
+          + '<div class="btp-rcard-t">' + esc(r.title) + '</div></div>';
+      }).join('') + '</div></div>';
+    }
+    html += '</div></div>';
+    root.innerHTML = html;
+  };
+
+  BUI.openDanmaku = function (bvid, opts) {
+    opts = opts || {};
+    bvid = extractBv(bvid);
+    if (!bvid) { BUI.renderDanmakuLanding(opts); return; }
+    var root = $('page-danmaku');
+    if (!root) return;
+
+    BUI.switchTab('danmaku', { bvid: bvid, fromRoute: opts._fromRoute, scrollTop: opts.scrollTop !== false });
+    ensureDmRootBound(root);
+
+    if (curDm && curDm.bvid === bvid && !opts.force) {
+      if (curDm.loading) renderProgress(); else renderResult();
+      return;
+    }
+    if (curDm) curDm.cancelled = true;
+
+    var st = { root: root, bvid: bvid, info: null, entries: [], data: null, loading: true, error: '', doneSeg: 0, totalSeg: 0, cancelled: false, filterQ: '', bucketFilter: null, peakOnly: false, sortDesc: false, metrics: null, freq: [] };
+    curDm = st;
+    root.innerHTML = dmHeadHtml(bvid, '正在读取视频信息…') + '<div class="btp-body"><div class="bui-sub-loading"><span class="spinner"></span> 正在读取视频信息…</div></div>';
 
     async function runFetch() {
-      st.loading = true; st.error = ''; st.entries = []; st.cancelled = false;
+      st.loading = true; st.error = ''; st.entries = []; st.cancelled = false; st.doneSeg = 0;
       renderProgress();
       try {
         st.info = await BUI.getVideoInfo(bvid);
+        if (curDm !== st || st.cancelled) return;
         var cid = st.info.cid, dur = st.info.duration || 0;
         if (!cid) throw new Error('视频 cid 为空');
         var estSegs = dur > 0 ? Math.min(MAX_SEGMENTS, Math.max(1, Math.ceil(dur / SEG_SECONDS))) : 1;
         st.totalSeg = estSegs;
         var truncated = dur > MAX_SEGMENTS * SEG_SECONDS, hadFail = false, lastErr = '', segsOk = 0;
         for (var seg = 1; seg <= estSegs; seg++) {
-          if (st.cancelled) break;
+          if (st.cancelled || curDm !== st) break;
           if (st.entries.length >= MAX_ENTRIES) { truncated = true; break; }
           var bytes = null, ok = false;
           for (var att = 1; att <= 3; att++) {
             try { bytes = await fetchSegBytes(cid, seg); ok = true; break; }
             catch (e) { lastErr = e.message || String(e); if (att < 3) await sleep(200 * att); }
           }
+          if (curDm !== st) return;
           if (!ok || !bytes || bytes.byteLength === 0) { hadFail = true; st.doneSeg = seg; renderProgress(); continue; }
           var part = parseSegment(bytes);
           if (!part.length) { hadFail = true; st.doneSeg = seg; renderProgress(); continue; }
@@ -188,6 +244,7 @@
           renderProgress();
           if (seg < estSegs) await sleep(90);
         }
+        if (curDm !== st) return;
         if (!st.entries.length && !st.cancelled) throw new Error('暂未获取到弹幕' + (lastErr ? '（' + lastErr + '）' : ''));
         var sorted = sortedEntries(st.entries);
         st.data = {
@@ -198,92 +255,188 @@
         };
         st.metrics = computeDmMetrics(sorted, dur, 16);
         st.freq = BUI.extractWordFreq(sorted.map(function (e) { return e.content; }), 28);
+        pushDmRecent(bvid, st.info.title, st.info.pic, st.info.owner);
       } catch (e) {
+        if (curDm !== st) return;
         st.error = (e && e.message) || String(e);
       }
+      if (curDm !== st) return;
       st.loading = false;
       renderResult();
     }
 
     function renderProgress() {
-      if (m.isClosed() || st.loading === false) return;
-      m.body.innerHTML = '<div class="bui-dm-progress"><div class="bui-sub-loading"><span class="spinner"></span> 正在分段拉取弹幕（第 ' + st.doneSeg + ' / ' + st.totalSeg + ' 段，已获取 ' + fmtExact(st.entries.length) + ' 条）…</div><div class="bui-pbar" style="max-width:420px;margin:12px auto"><i style="width:' + (st.totalSeg ? Math.round(st.doneSeg / st.totalSeg * 100) : 5) + '%"></i></div><p class="hint" style="text-align:center">每段覆盖 6 分钟，最多 24 段 / 2.4 万条 · 拉取期间不阻塞其他操作</p><div style="text-align:center;margin-top:12px"><button type="button" class="btn ghost sm" data-dm-act="cancel">取消</button></div></div>';
+      if (curDm !== st) return;
+      root.innerHTML = dmHeadHtml(st.bvid, '正在分段拉取实时弹幕池') + '<div class="btp-body"><div class="bui-dm-progress"><div class="bui-sub-loading"><span class="spinner"></span> 正在分段拉取弹幕（第 ' + st.doneSeg + ' / ' + st.totalSeg + ' 段，已获取 ' + fmtExact(st.entries.length) + ' 条）…</div><div class="bui-pbar" style="max-width:460px;margin:14px auto"><i style="width:' + (st.totalSeg ? Math.max(3, Math.round(st.doneSeg / st.totalSeg * 100)) : 5) + '%"></i></div><p class="hint" style="text-align:center">每段覆盖 6 分钟，最多 24 段 / 2.4 万条 · 拉取期间顶部导航与其它页面可正常使用</p><div style="text-align:center;margin-top:14px"><button type="button" class="btn ghost sm" data-dm-act="cancel">取消拉取</button></div></div></div>';
     }
 
     function renderListOnly() {
-      var box = m.body.querySelector('#buiDmListWrap');
-      if (box) box.innerHTML = renderListHtml();
-      var cnt = m.body.querySelector('#buiDmFilterCount');
-      if (cnt) cnt.textContent = filterEntries().length + ' 条';
+      var box = root.querySelector('#buiDmListWrap');
+      if (box) box.innerHTML = renderListHtml(st);
+      var cnt = root.querySelector('#buiDmFilterCount');
+      if (cnt) cnt.textContent = filterEntries(st).length + ' 条';
     }
 
-    function filterEntries() {
-      if (!st.data) return [];
-      var entries = st.data.entries;
-      if (st.peakOnly && st.metrics) {
-        var p0 = st.metrics.peakStartSec * 1000, p1 = st.metrics.peakEndSec * 1000;
-        entries = entries.filter(function (e) { return e.progressMs >= p0 && e.progressMs < p1; });
-      }
-      if (st.bucketFilter != null && st.metrics) {
-        var s0 = st.bucketFilter * st.metrics.bucketSec * 1000, s1 = (st.bucketFilter + 1) * st.metrics.bucketSec * 1000;
-        entries = entries.filter(function (e) { return e.progressMs >= s0 && e.progressMs < s1; });
-      }
-      if (st.filterQ) {
-        var q = st.filterQ.toLowerCase();
-        entries = entries.filter(function (e) { return e.content.toLowerCase().indexOf(q) >= 0; });
-      }
-      return entries;
-    }
-
-    function renderListHtml() {
-      var list = filterEntries().slice(0, 1500);
-      if (!list.length) return '<div class="empty-note">当前筛选条件下没有弹幕。</div>';
-      return list.map(function (e) { return '<div class="bui-dm-row"><span class="bui-dm-t">' + BUI.fmtClockMs(e.progressMs) + '</span><span>' + esc(e.content) + '</span></div>'; }).join('') + (filterEntries().length > 1500 ? '<div class="empty-note">仅展示前 1500 条匹配弹幕，完整内容请导出查看。</div>' : '');
-    }
-
-    function renderResult() {
-      if (m.isClosed()) return;
-      if (st.loading) { renderProgress(); return; }
-      if (st.error) {
-        m.body.innerHTML = '<div class="warn-box">' + esc(st.error) + '</div><div style="margin-top:12px;text-align:center"><button type="button" class="btn sm" data-dm-act="retry">重试</button></div>';
-        return;
-      }
-      var d = st.data, mt = st.metrics;
-      var html = '<div class="bui-sub-meta"><div class="bui-sub-vtitle">' + esc(d.title) + '</div><div class="bui-sub-meta-sub">UP 主：' + esc(d.owner) + ' · 时长 ' + fmtSec(d.duration) + ' · 页面总弹幕 ' + fmtNum(d.totalDanmaku) + '</div></div>';
-      if (d.truncated) html += '<div class="bui-warn-bar">' + (st.cancelled ? '已手动取消，以下为已抓取的弹幕样本' : d.partial ? '部分分段拉取失败，以下为部分取样结果' : '视频较长或弹幕较多，已按上限截取部分分段/弹幕（上限 24 段 / 2.4 万条）') + '</div>';
-
-      html += '<div class="kpi-grid" style="margin-top:10px">'
-        + kpi('本次抓取弹幕', fmtExact(d.entries.length), '条', '覆盖 ' + d.segmentsFetched + ' 个分段')
-        + kpi('弹幕密度', mt.perMinute.toFixed(1), '条/分钟', '平均每条 ' + mt.avgChars.toFixed(1) + ' 字')
-        + kpi('密度峰值区间', BUI.fmtClockMs(mt.peakStartSec * 1000) + '–' + BUI.fmtClockMs(mt.peakEndSec * 1000), '', '该时段 ' + mt.peakCount + ' 条弹幕')
-        + kpi('高频词 Top 1', st.freq.length ? st.freq[0].word : '—', '', st.freq.length ? '出现 ' + st.freq[0].count + ' 次' : '')
-        + '</div>';
-
-      // 时间分布柱状图（16 桶）
-      var maxB = Math.max.apply(null, mt.buckets.concat([1]));
-      html += '<div class="bui-cloud-panel"><div class="bui-ai-h">弹幕时间分布 <span class="hint">点击柱子可筛选该时段弹幕；粉色为密度峰值桶</span></div>'
-        + '<div class="bui-dm-chart">' + mt.buckets.map(function (c, i) {
-          var active = st.bucketFilter === i;
-          return '<button type="button" class="bui-dm-col' + (i === mt.peakBucket ? ' peak' : '') + (active ? ' active' : '') + '" data-bucket="' + i + '" title="' + BUI.fmtClockMs(i * mt.bucketSec * 1000) + '–' + BUI.fmtClockMs((i + 1) * mt.bucketSec * 1000) + '：' + c + ' 条">'
-            + '<span class="bui-dm-col-n">' + (c || '') + '</span><span class="bui-dm-col-bar" style="height:' + Math.max(3, Math.round(c / maxB * 110)) + 'px"></span><span class="bui-dm-col-t">' + BUI.fmtClockMs(i * mt.bucketSec * 1000) + '</span></button>';
-        }).join('') + '</div></div>';
-
-      html += '<div class="bui-dm-cloud-grid"><div class="bui-cloud-panel"><div class="bui-ai-h">弹幕词云 <span class="hint">点击词语直接筛选弹幕</span></div>' + BUI.wordCloudHtml(st.freq, 'danmaku') + '</div>'
-        + '<div class="bui-cloud-panel"><div class="bui-ai-h">高频词 Top 10 <button type="button" class="btn ghost sm" style="float:right" data-dm-act="copy-top">复制</button></div><ol class="bui-dm-top">' + st.freq.slice(0, 10).map(function (w) { return '<li>' + esc(w.word) + '<span>' + w.count + ' 次</span></li>'; }).join('') + '</ol></div></div>';
-
-      html += '<div class="bui-dm-filter-bar"><input class="vsearch" id="buiDmSearch" type="search" placeholder="筛选弹幕关键词…" value="' + esc(st.filterQ) + '" autocomplete="off">'
-        + '<button type="button" class="btn ghost sm' + (st.peakOnly ? ' on' : '') + '" data-dm-act="peak">' + (st.peakOnly ? '取消峰值筛选' : '只看峰值区间') + '</button>'
-        + (st.bucketFilter != null ? '<button type="button" class="btn ghost sm" data-dm-act="clear-bucket">清除时段筛选（' + BUI.fmtClockMs(st.bucketFilter * mt.bucketSec * 1000) + '）</button>' : '')
-        + '<span class="count" id="buiDmFilterCount">' + filterEntries().length + ' 条</span></div>';
-
-      html += '<div class="bui-dm-list" id="buiDmListWrap">' + renderListHtml() + '</div>';
-
-      html += '<div class="bui-act-row" style="margin-top:12px"><span class="count">导出弹幕：</span><button type="button" class="btn ghost sm" data-dm-act="exp-xml">XML</button><button type="button" class="btn ghost sm" data-dm-act="exp-json">JSON</button><button type="button" class="btn ghost sm" data-dm-act="exp-txt">TXT</button><button type="button" class="btn ghost sm" data-dm-act="exp-ass">ASS 字幕</button></div>';
-      m.body.innerHTML = html;
-    }
-
+    st.renderListOnly = renderListOnly;
+    st.runFetch = runFetch;
     runFetch();
   };
+
+  function filterEntries(st) {
+    if (!st.data) return [];
+    var entries = st.data.entries.slice();
+    if (st.peakOnly && st.metrics) {
+      var p0 = st.metrics.peakStartSec * 1000, p1 = st.metrics.peakEndSec * 1000;
+      entries = entries.filter(function (e) { return e.progressMs >= p0 && e.progressMs < p1; });
+    }
+    if (st.bucketFilter != null && st.metrics) {
+      var s0 = st.bucketFilter * st.metrics.bucketSec * 1000, s1 = (st.bucketFilter + 1) * st.metrics.bucketSec * 1000;
+      entries = entries.filter(function (e) { return e.progressMs >= s0 && e.progressMs < s1; });
+    }
+    if (st.filterQ) {
+      var q = st.filterQ.toLowerCase();
+      entries = entries.filter(function (e) { return e.content.toLowerCase().indexOf(q) >= 0; });
+    }
+    if (st.sortDesc) entries.reverse();
+    return entries;
+  }
+
+  function renderListHtml(st) {
+    var filtered = filterEntries(st);
+    var list = filtered.slice(0, 1500);
+    if (!list.length) return '<div class="empty-note">当前筛选条件下没有弹幕。</div>';
+    return list.map(function (e) {
+      return '<div class="bui-dm-row" data-dm-copy="' + encodeURIComponent(e.content) + '" title="点击复制该条弹幕"><span class="bui-dm-t">' + BUI.fmtClockMs(e.progressMs) + '</span><span>' + esc(e.content) + '</span></div>';
+    }).join('') + (filtered.length > 1500 ? '<div class="empty-note">仅展示前 1500 条匹配弹幕，完整内容请导出查看。</div>' : '');
+  }
+
+  function renderResult() {
+    var st = curDm;
+    if (!st || !st.root) return;
+    var m = st.root;
+    if (st.loading) { m.querySelector('.btp-body').innerHTML = '<div class="bui-sub-loading"><span class="spinner"></span> 加载中…</div>'; return; }
+    if (st.error) {
+      m.innerHTML = dmHeadHtml(st.bvid, '弹幕拉取失败') + '<div class="btp-body"><div class="warn-box">' + esc(st.error) + '</div><div style="margin-top:14px"><button type="button" class="btn sm" data-dm-act="retry">重试拉取</button></div></div>';
+      return;
+    }
+    var d = st.data, mt = st.metrics;
+    var pic = picUrl(d.cover || '');
+    var html = '<div class="btp-vcard">'
+      + '<a class="btp-vcover" href="https://www.bilibili.com/video/' + esc(d.bvid) + '" target="_blank" rel="noopener">'
+      + (pic ? '<img src="' + esc(pic) + '" referrerpolicy="no-referrer" alt="" onerror="this.remove()">' : '') + '<span>' + fmtSec(d.duration) + '</span></a>'
+      + '<div class="btp-vinfo"><a class="btp-vtitle" href="https://www.bilibili.com/video/' + esc(d.bvid) + '" target="_blank" rel="noopener">' + esc(d.title) + '</a>'
+      + '<div class="btp-vmeta">' + esc(d.bvid) + ' · UP主：' + esc(d.owner || '') + ' · 页面总弹幕 ' + fmtNum(d.totalDanmaku) + ' · 本次抓取 ' + fmtExact(d.entries.length) + ' 条</div></div></div>'
+      + '<div class="bui-sub-toolbar">'
+      + '<button type="button" class="btn ghost sm" data-dm-act="retry">↻ 重新拉取弹幕</button>'
+      + (BUI.openSubtitle ? '<button type="button" class="btn ghost sm" data-dm-act="go-sub">字幕提取 →</button>' : '')
+      + '</div>';
+    if (d.truncated) html += '<div class="bui-warn-bar" style="margin-top:10px">' + (st.cancelled ? '已手动取消，以下为已抓取的弹幕样本' : d.partial ? '部分分段拉取失败，以下为部分取样结果' : '视频较长或弹幕较多，已按上限截取部分分段/弹幕（上限 24 段 / 2.4 万条）') + '</div>';
+
+    html += '<div class="kpi-grid" style="margin-top:14px">'
+      + kpi('本次抓取弹幕', fmtExact(d.entries.length), '条', '覆盖 ' + d.segmentsFetched + ' 个分段')
+      + kpi('弹幕密度', mt.perMinute.toFixed(1), '条/分钟', '平均每条 ' + mt.avgChars.toFixed(1) + ' 字')
+      + kpi('密度峰值区间', BUI.fmtClockMs(mt.peakStartSec * 1000) + '–' + BUI.fmtClockMs(mt.peakEndSec * 1000), '', '该时段 ' + mt.peakCount + ' 条弹幕')
+      + kpi('高频词 Top 1', st.freq.length ? st.freq[0].word : '—', '', st.freq.length ? '出现 ' + st.freq[0].count + ' 次' : '')
+      + '</div>';
+
+    var maxB = Math.max.apply(null, mt.buckets.concat([1]));
+    html += '<div class="bui-cloud-panel" style="margin-top:14px"><div class="bui-ai-h">弹幕时间分布 <span class="hint">点击柱子可筛选该时段弹幕；粉色为密度峰值桶</span></div>'
+      + '<div class="bui-dm-chart">' + mt.buckets.map(function (c, i) {
+        var active = st.bucketFilter === i;
+        return '<button type="button" class="bui-dm-col' + (i === mt.peakBucket ? ' peak' : '') + (active ? ' active' : '') + '" data-bucket="' + i + '" title="' + BUI.fmtClockMs(i * mt.bucketSec * 1000) + '–' + BUI.fmtClockMs((i + 1) * mt.bucketSec * 1000) + '：' + c + ' 条">'
+          + '<span class="bui-dm-col-n">' + (c || '') + '</span><span class="bui-dm-col-bar" style="height:' + Math.max(3, Math.round(c / maxB * 110)) + 'px"></span><span class="bui-dm-col-t">' + BUI.fmtClockMs(i * mt.bucketSec * 1000) + '</span></button>';
+      }).join('') + '</div></div>';
+
+    html += '<div class="bui-dm-cloud-grid"><div class="bui-cloud-panel"><div class="bui-ai-h">弹幕词云 <span class="hint">点击词语直接筛选弹幕</span></div>' + BUI.wordCloudHtml(st.freq, 'danmaku') + '</div>'
+      + '<div class="bui-cloud-panel"><div class="bui-ai-h">高频词 Top 10 <button type="button" class="btn ghost sm" style="float:right" data-dm-act="copy-top">复制</button></div><ol class="bui-dm-top">' + st.freq.slice(0, 10).map(function (w) { return '<li>' + esc(w.word) + '<span>' + w.count + ' 次</span></li>'; }).join('') + '</ol></div></div>';
+
+    html += '<div class="bui-dm-filter-bar"><input class="vsearch" id="buiDmSearch" type="search" placeholder="筛选弹幕关键词…" value="' + esc(st.filterQ) + '" autocomplete="off">'
+      + '<button type="button" class="btn ghost sm' + (st.peakOnly ? ' on' : '') + '" data-dm-act="peak">' + (st.peakOnly ? '取消峰值筛选' : '只看峰值区间') + '</button>'
+      + (st.bucketFilter != null ? '<button type="button" class="btn ghost sm" data-dm-act="clear-bucket">清除时段筛选（' + BUI.fmtClockMs(st.bucketFilter * mt.bucketSec * 1000) + '）</button>' : '')
+      + '<button type="button" class="btn ghost sm" data-dm-act="toggle-sort">' + (st.sortDesc ? '按时间倒序 ↓' : '按时间正序 ↑') + '</button>'
+      + '<span class="count" id="buiDmFilterCount">' + filterEntries(st).length + ' 条</span></div>';
+
+    html += '<div class="bui-dm-list" id="buiDmListWrap">' + renderListHtml(st) + '</div>';
+
+    html += '<div class="bui-act-row" style="margin-top:12px"><span class="count">导出弹幕：</span><button type="button" class="btn ghost sm" data-dm-act="exp-xml">XML</button><button type="button" class="btn ghost sm" data-dm-act="exp-json">JSON</button><button type="button" class="btn ghost sm" data-dm-act="exp-csv">CSV</button><button type="button" class="btn ghost sm" data-dm-act="exp-txt">TXT</button><button type="button" class="btn ghost sm" data-dm-act="exp-ass">ASS 字幕</button></div>';
+
+    m.innerHTML = dmHeadHtml(st.bvid, '弹幕时间分布 · 峰值区间 · 词云高频词 · 点击单条可复制') + '<div class="btp-body">' + html + '</div>';
+  }
+
+  function ensureDmRootBound(root) {
+    if (root.getAttribute('data-dm-bound') === '1') return;
+    root.setAttribute('data-dm-bound', '1');
+
+    root.addEventListener('click', function (e) {
+      var card = e.target.closest('[data-dm-open]');
+      if (card) { BUI.openDanmaku(card.getAttribute('data-dm-open')); return; }
+
+      var pageBtn = e.target.closest('[data-dm-page-act]');
+      if (pageBtn) {
+        var pa = pageBtn.getAttribute('data-dm-page-act');
+        if (pa === 'back-work') { BUI.switchTab('work', { scrollTop: true }); return; }
+        if (pa === 'jump-bv' || pa === 'land-jump') {
+          var wrap = pageBtn.closest('.btp-jump, .btp-land-input');
+          var inp = wrap ? wrap.querySelector('input') : null;
+          var bv = extractBv(inp ? inp.value : '');
+          if (!bv) { toast('请输入有效的 BV 号或 B 站视频链接'); if (inp) inp.focus(); return; }
+          BUI.openDanmaku(bv, { force: true });
+          return;
+        }
+      }
+
+      var st = curDm;
+      if (!st) return;
+      var b = e.target.closest('[data-dm-act]');
+      if (b) {
+        var a = b.getAttribute('data-dm-act');
+        if (a === 'cancel') { st.cancelled = true; }
+        else if (a === 'retry') { st.cancelled = true; setTimeout(function () { BUI.openDanmaku(st.bvid, { force: true }); }, 30); }
+        else if (a === 'peak') { st.peakOnly = !st.peakOnly; renderResult(); }
+        else if (a === 'clear-bucket') { st.bucketFilter = null; renderResult(); }
+        else if (a === 'toggle-sort') { st.sortDesc = !st.sortDesc; renderResult(); }
+        else if (a === 'go-sub') { BUI.openSubtitle(st.bvid); }
+        else if (a === 'copy-top') { var t = st.freq.slice(0, 10).map(function (w, i) { return (i + 1) + '. ' + w.word + '（' + w.count + '）'; }).join('\n'); copyText(t).then(function (ok) { toast(ok ? '已复制弹幕 Top 10' : '复制失败'); }); }
+        else if (a === 'exp-xml' && st.data) BUI.downloadText(buildXml(st.data), BUI.safeFileName(st.data.title) + '_弹幕.xml');
+        else if (a === 'exp-json' && st.data) BUI.downloadText(buildJson(st.data), BUI.safeFileName(st.data.title) + '_弹幕.json');
+        else if (a === 'exp-csv' && st.data) BUI.downloadText(buildCsv(st.data), BUI.safeFileName(st.data.title) + '_弹幕.csv', 'text/csv');
+        else if (a === 'exp-txt' && st.data) BUI.downloadText(buildTxt(st.data), BUI.safeFileName(st.data.title) + '_弹幕.txt');
+        else if (a === 'exp-ass' && st.data) BUI.downloadText(buildAss(st.data), BUI.safeFileName(st.data.title) + '_弹幕.ass');
+        return;
+      }
+      var bar = e.target.closest('[data-bucket]');
+      if (bar && st.metrics) {
+        var idx = Number(bar.getAttribute('data-bucket'));
+        st.bucketFilter = (st.bucketFilter === idx) ? null : idx;
+        renderResult();
+        return;
+      }
+      var w = e.target.closest('.bui-cloud-w');
+      if (w) {
+        var inp2 = root.querySelector('#buiDmSearch');
+        var word = w.getAttribute('data-word');
+        if (inp2) { inp2.value = word; st.filterQ = word; if (st.renderListOnly) st.renderListOnly(); }
+        return;
+      }
+      var row = e.target.closest('[data-dm-copy]');
+      if (row) {
+        var txt = decodeURIComponent(row.getAttribute('data-dm-copy'));
+        copyText(txt).then(function (ok) { toast(ok ? '已复制该条弹幕' : '复制失败'); });
+      }
+    });
+
+    root.addEventListener('input', function (e) {
+      if (e.target.id === 'buiDmSearch' && curDm) { curDm.filterQ = e.target.value.trim(); if (curDm.renderListOnly) curDm.renderListOnly(); }
+    });
+    root.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter') return;
+      if (e.target.id === 'buiDmJumpInput' || e.target.id === 'buiDmLandInput') {
+        var bv = extractBv(e.target.value);
+        if (bv) BUI.openDanmaku(bv, { force: true });
+        else toast('请输入有效的 BV 号或视频链接');
+      }
+    });
+  }
 
   function computeDmMetrics(entries, durationSec, bucketCount) {
     var buckets = new Array(bucketCount).fill(0), chars = 0, maxProg = 0;

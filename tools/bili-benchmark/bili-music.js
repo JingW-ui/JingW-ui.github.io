@@ -457,7 +457,7 @@
     var lk = e.target.closest('[data-mlike]');
     if (lk) { var lb = lk.getAttribute('data-mlike'); lib.liked[lb] = !lib.liked[lb]; saveLib(); renderMusicPage(); syncPlayerUi(); return; }
     var sb = e.target.closest('[data-msub]');
-    if (sb) { var sbb = sb.getAttribute('data-msub'); BUI.openSubtitle(sbb, { tab: 'script' }); return; }
+    if (sb) { var sbb = sb.getAttribute('data-msub'); BUI.closePlayerOverlay(); BUI.openSubtitle(sbb, { tab: 'script' }); return; }
     var dl = e.target.closest('[data-mdl]');
     if (dl) { var dbt = lib.tracks[dl.getAttribute('data-mdl')]; if (dbt) BUI.downloadAudioModal(dbt); return; }
     var rm = e.target.closest('[data-mrm]');
@@ -486,8 +486,8 @@
       else if (p === 'like-cur') { if (player.currentBvid) { lib.liked[player.currentBvid] = !lib.liked[player.currentBvid]; saveLib(); renderPlayerOverlay(); renderMusicPage(); } }
       else if (p === 'export-cur') { var ct = lib.tracks[player.currentBvid]; if (ct) BUI.downloadAudioModal(ct); }
       else if (p === 'lyric-retry') loadLyrics(player.currentBvid);
-      else if (p === 'lyric-script') { if (player.currentBvid) BUI.openSubtitle(player.currentBvid, { tab: 'script' }); }
-      else if (p === 'lyric-asr') { var t = lib.tracks[player.currentBvid]; if (t) BUI.openAsrModal(t, function () { loadLyrics(player.currentBvid); }); }
+      else if (p === 'lyric-script') { if (player.currentBvid) { BUI.closePlayerOverlay(); BUI.openSubtitle(player.currentBvid, { tab: 'script' }); } }
+      else if (p === 'lyric-asr') { var t = lib.tracks[player.currentBvid]; if (t) { BUI.closePlayerOverlay(); BUI.openSubtitle(t.bvid, { tab: 'asr' }); } }
       else if (p === 'lyric-focus') { player.lyricFocus = !player.lyricFocus; renderPlayerOverlay(); }
       else if (p === 'exit-preview') exitPreview();
       return;
