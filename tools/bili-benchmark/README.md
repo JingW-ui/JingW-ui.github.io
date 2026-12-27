@@ -68,3 +68,17 @@ tools/bili-benchmark/
   - `#buiUpProfileWrap`：粉青渐变 Banner + 头像资料卡 + 深色四指标摘要卡（点击跳「画像」）；
   - `#buiWbtTabs`：`投稿`（`#buiWbtPanel-videos`：`#videosCard` 近期投稿在前、`#collectionsCard` 合集与系列在后）/ `画像`（`#buiWbtPanel-profile`：`#profileCard` KPI + `#monthCard` 创作画像与 Top5 封面卡）/ `分析`（`#buiWbtPanel-sub`：`#subtitleCard` 字幕风格 + `#packCard` 数据包）。
 - 样式集中在 `bili-workbench-v3.css`，结构与页签控制集中在 `bili-workbench-cards.js`（`BUI.syncWbtMode` / `BUI.switchWbtTab` / `BUI.videoCardHtml`）。字幕分析等旧代码调用各卡片 `scrollIntoView` 时会先自动切到对应页签再滚动。
+
+
+## 工作台第四轮：侧栏收纳与收藏夹重构（2026-12-27）
+
+- 左侧边栏在主导航下方常驻两个紧凑模块：
+  - `历史播放`（`#sbHistoryCard`）：登录后通过 `x/web-interface/history/cursor` 同步 B 站账号观看历史与进度条（未登录回退本机音乐库最近播放记录），点击条目打开 B 站视频，悬停缩略图点「字幕」直接提取字幕，右上角 `↻` 手动刷新。
+  - `最近解析`（`#upHistoryCard` 移入 `.bui-sidebar`）：最近解析过的 UP 主紧凑头像列表，当前解析中的 UP 高亮，支持单删与清空，跨页签保持可见。
+- UP 主解析主页主体只保留「头部 UP 主」一个组件（`#featuredCard`），原大 hero 头与独立最近解析卡已移除；搜索框 `#upInput` / `#queryBtn` 内聚在该卡片头部右侧。
+- 收藏夹页（`bili-favorites.js`）：
+  - 收藏夹以封面网格卡片展示（`auto-fill` 固定卡片宽度，选中粉边高亮），登录进入时自动打开第一个收藏夹；
+  - 支持紧凑的公开 `media_id` 解析栏；
+  - 上方为 4 项摘要条，聚合画像（UP 主集中度、时长分布、标题词云与导出按钮）默认折叠，点「查看聚合画像」展开；
+  - 视频用与近期投稿一致的封面卡片网格展示（底部显示 UP 主，支持排序胶囊与搜索），失效视频灰显并标「已失效」；
+  - 「多选」进入勾选模式（点卡片任意非按钮处切换勾选，不触发链接跳转），底部悬浮批量操作条支持字幕分析、+音乐、复制标题+封面；无已解析 UP 时也可通过 `bui-mode-sub-standalone` 直接打开字幕分析面板。

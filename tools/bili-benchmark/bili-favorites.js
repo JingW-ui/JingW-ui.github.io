@@ -8,7 +8,7 @@
     mediaId: 0, folderTitle: '', mediaCount: 0,
     items: [], loadedAll: false, loadingVids: false,
     limit: 50, q: '', sort: 'default', selected: {}, selMode: false,
-    renderCap: 60,
+    renderCap: 48, showAgg: false,
   };
 
   BUI.loadFavTab = function () {
@@ -36,6 +36,7 @@
     } catch (e) { toast(e.message || '收藏夹获取失败'); }
     st.foldersLoading = false;
     render();
+    if (!st.mediaId && st.folders.length) openFolder(st.folders[0].id, st.folders[0].title);
   }
 
   function parseFavItem(m) {
@@ -48,6 +49,7 @@
       danmaku: Number(m.cnt_info && m.cnt_info.danmaku) || 0,
       owner: (m.upper && m.upper.name) || '', ownerMid: m.upper && m.upper.mid,
       created: Number(m.pubtime) || 0, favTime: Number(m.ctime) || 0,
+      invalid: /已失效/.test(m.title || '') || Number(m.attr) === 9,
     };
   }
 
@@ -55,7 +57,7 @@
     mediaId = Number(mediaId);
     if (!mediaId) return;
     st.mediaId = mediaId; st.folderTitle = fallbackTitle || ('收藏夹 ' + mediaId); st.mediaCount = 0;
-    st.items = []; st.loadedAll = false; st.selected = {}; st.renderCap = 60; st.q = '';
+    st.items = []; st.loadedAll = false; st.selected = {}; st.selMode = false; st.renderCap = 48; st.q = '';
     st.loadingVids = true; render();
     var pn = 1, target = Math.max(20, Math.min(300, Number(st.limit) || 50));
     try {
@@ -109,6 +111,7 @@
     var medPlay = Math.round(median(items.map(function (v) { return v.play; })));
     var ownerMap = {};
     items.forEach(function (v) { var k = v.owner || '未知 UP'; ownerMap[k] = (ownerMap[k] || 0) + 1; });
+    var uniqOwners = Object.keys(ownerMap).length;
     var owners = Object.keys(ownerMap).map(function (k) { return { word: k, count: ownerMap[k] }; }).sort(function (a, b) { return b.count - a.count; }).slice(0, 10);
     var durBuckets = [['<1分钟', 0], ['1–3分钟', 0], ['3–5分钟', 0], ['5–10分钟', 0], ['10–30分钟', 0], ['30分钟+', 0]];
     items.forEach(function (v) {
@@ -116,33 +119,38 @@
       durBuckets[i][1]++;
     });
     var maxB = Math.max.apply(null, durBuckets.map(function (b) { return b[1]; }).concat([1]));
-    var titleWords = BUI.extractWordFreq(items.map(function (v) { return v.title; }), 20);
+    var titleWords = BUI.extractWordFreq(items.map(function (v) { return v.title; }), 18);
 
-    var html = '<div class="kpi-grid" style="margin-top:12px">'
-      + kpi('已分析视频', items.length + (st.mediaCount > items.length ? ' / ' + st.mediaCount : ''), '条', '去重 UP 主 ' + owners.length + '+ 位')
-      + kpi('合计时长', fmtDuration(totalDur), '', '平均单条 ' + fmtDuration(Math.round(totalDur / items.length)))
-      + kpi('平均播放', fmtExact(items.length ? Math.round(totalPlay / items.length) : 0), '', '播放中位数 ' + fmtExact(medPlay))
-      + kpi('总播放量', fmtNum(totalPlay), '', '弹幕合计 ' + fmtNum(items.reduce(function (s, v) { return s + v.danmaku; }, 0)))
+    var html = '<div class="bui-fav-sum-strip">'
+      + '<div class="bui-fav-ss-item"><span>已加载视频</span><b>' + items.length + (st.mediaCount > items.length ? ' <small>/ ' + st.mediaCount + '</small>' : '') + '</b></div>'
+      + '<div class="bui-fav-ss-item"><span>合计时长</span><b>' + fmtDuration(totalDur) + '</b></div>'
+      + '<div class="bui-fav-ss-item"><span>平均播放</span><b>' + fmtNum(items.length ? Math.round(totalPlay / items.length) : 0) + '</b><small>中位 ' + fmtNum(medPlay) + '</small></div>'
+      + '<div class="bui-fav-ss-item"><span>涉及 UP 主</span><b>' + uniqOwners + '</b><small>位</small></div>'
+      + '<button type="button" class="bui-fav-agg-toggle" data-fact="toggle-agg">' + (st.showAgg ? '收起聚合画像 ▴' : '查看聚合画像 ▾') + '</button>'
       + '</div>';
 
-    html += '<div class="bui-fav-agg-grid"><div class="bui-cloud-panel"><div class="bui-ai-h">UP 主集中度 Top 10</div>' +
-      owners.slice(0, 6).map(function (o) {
-        return '<div class="dist-row"><span class="dist-label">' + esc(o.word.slice(0, 12)) + '</span><span class="dist-bar"><i style="width:' + Math.round(o.count / items.length * 100) + '%"></i></span><span class="dist-val">' + o.count + ' 条</span></div>';
-      }).join('') + '</div>'
-      + '<div class="bui-cloud-panel"><div class="bui-ai-h">时长档分布</div>' +
-      durBuckets.filter(function (b) { return b[1] > 0; }).map(function (b) {
-        return '<div class="dist-row"><span class="dist-label">' + b[0] + '</span><span class="dist-bar"><i style="width:' + Math.round(b[1] / maxB * 100) + '%"></i></span><span class="dist-val">' + b[1] + ' 条</span></div>';
-      }).join('') + '</div></div>';
-
-    html += '<div class="bui-cloud-panel"><div class="bui-ai-h">收藏标题高频词 <span class="hint">快速看出你最近在关注哪类选题</span></div>' + BUI.wordCloudHtml(titleWords) + '</div>';
-
-    html += '<div class="bui-act-row" style="margin:10px 0;flex-wrap:wrap">'
-      + '<button type="button" class="btn sm" data-fact="copy-pack">复制收藏夹分析包</button>'
-      + '<button type="button" class="btn ghost sm" data-fact="add-all-music">全部加入音乐库</button>'
-      + '<button type="button" class="btn ghost sm" data-fact="copy-pair-cur">复制当前列表标题+封面</button>'
-      + (st.loadedAll || st.items.length >= st.limit ? '<button type="button" class="btn ghost sm" data-fact="load-more"' + (st.loadingVids ? ' disabled' : '') + '>继续拉取下一批 50 条</button>' : '')
-      + '</div>';
+    if (st.showAgg) {
+      html += '<div class="bui-fav-agg-detail">'
+        + '<div class="bui-fav-agg-grid"><div class="bui-cloud-panel"><div class="bui-ai-h">UP 主集中度 Top 10 <span class="hint">最常收藏的创作者</span></div>' +
+        owners.slice(0, 8).map(function (o) {
+          return '<div class="dist-row"><span class="dist-label">' + esc(o.word.slice(0, 12)) + '</span><span class="dist-bar"><i style="width:' + Math.round(o.count / items.length * 100) + '%"></i></span><span class="dist-val">' + o.count + ' 条</span></div>';
+        }).join('') + '</div>'
+        + '<div class="bui-cloud-panel"><div class="bui-ai-h">时长档分布 <span class="hint">收藏内容的时长结构</span></div>' +
+        durBuckets.filter(function (b) { return b[1] > 0; }).map(function (b) {
+          return '<div class="dist-row"><span class="dist-label">' + b[0] + '</span><span class="dist-bar"><i style="width:' + Math.round(b[1] / maxB * 100) + '%"></i></span><span class="dist-val">' + b[1] + ' 条</span></div>';
+        }).join('') + '</div></div>'
+        + '<div class="bui-cloud-panel"><div class="bui-ai-h">收藏标题高频词 <span class="hint">快速看出你最近在关注哪类选题</span></div>' + BUI.wordCloudHtml(titleWords) + '</div>'
+        + '<div class="bui-act-row" style="margin:12px 0 2px;flex-wrap:wrap">'
+        + '<button type="button" class="btn sm" data-fact="copy-pack">复制收藏夹分析包</button>'
+        + '<button type="button" class="btn ghost sm" data-fact="add-all-music">全部加入音乐库</button>'
+        + '<button type="button" class="btn ghost sm" data-fact="copy-pair-cur">复制当前列表标题+封面</button>'
+        + '</div></div>';
+    }
     return html;
+  }
+
+  function folderIconSvg() {
+    return '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
   }
 
   function buildFavPack() {
@@ -150,7 +158,7 @@
     var owners = {};
     items.forEach(function (v) { var k = v.owner || '未知 UP'; owners[k] = (owners[k] || 0) + 1; });
     var topOwners = Object.keys(owners).map(function (k) { return { k: k, n: owners[k] }; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 15);
-    var L = ['# B站收藏夹聚合分析：' + st.folderTitle, '', '> 收藏夹 ID：' + st.mediaId + ' · 生成时间：' + new Date().toLocaleString('zh-CN') + ' · 工具：bilibili-up-insight', '',
+    var L = ['# B站收藏夹分析：' + st.folderTitle, '', '> 收藏夹 ID：' + st.mediaId + ' · 生成时间：' + new Date().toLocaleString('zh-CN') + ' · 工具：bilibili-up-insight', '',
       '## 一、总体概况', '- 已分析视频 ' + st.items.length + ' 条（收藏夹总计 ' + st.mediaCount + ' 条）', '- 高频 UP 主：' + topOwners.map(function (o) { return o.k + '（' + o.n + ' 条）'; }).join('、'), '',
       '## 二、标题与视频明细（' + items.length + ' 条）'];
     items.slice(0, 150).forEach(function (v, i) { L.push((i + 1) + '. 《' + v.title + '》 — UP主 ' + v.owner + ' · 播放 ' + fmtExact(v.play) + ' · 时长 ' + fmtSec(v.duration) + ' · https://www.bilibili.com/video/' + v.bvid); });
@@ -161,53 +169,78 @@
     var box = document.getElementById('favBody');
     if (!box) return;
     var html = '';
-    if (!state.login) {
-      html += '<div class="bui-warn-bar">登录 B 站后可读取「我的收藏夹」列表。<button type="button" class="btn sm" onclick="openLogin(\'收藏夹聚合分析需要登录 B 站账号\')" style="margin-left:10px">扫码登录</button></div>';
-    }
-    html += '<div class="bui-fav-manual"><input class="vsearch" id="buiFavManualId" type="text" inputmode="numeric" placeholder="也可直接输入公开收藏夹 ID（media_id），分析他人公开收藏夹" autocomplete="off"><button type="button" class="btn ghost sm" data-fact="load-manual">分析收藏夹 ID</button></div>';
 
     if (state.login) {
-      html += '<div class="bui-ai-h" style="margin:14px 0 8px">我创建的收藏夹 <button type="button" class="btn ghost sm" data-fact="reload-folders" style="margin-left:8px">刷新列表</button></div>';
+      html += '<div class="bui-fav-block-head"><span class="bui-fav-block-title">我的收藏夹</span>'
+        + (st.folders.length ? '<span class="bui-fav-block-sub">共 ' + st.folders.length + ' 个</span>' : '')
+        + '<button type="button" class="bui-fav-mini-btn" data-fact="reload-folders">刷新列表</button></div>';
       if (st.foldersLoading && !st.folders.length) html += '<div class="bui-d-progress"><span class="spinner"></span>正在获取收藏夹列表…</div>';
-      html += '<div class="bui-fav-folder-chips">' + st.folders.map(function (f) {
-        return '<button type="button" class="bui-fav-folder' + (st.mediaId === f.id ? ' active' : '') + '" data-ffolder="' + f.id + '" data-fftitle="' + esc(f.title) + '"><span class="bui-fav-fname">' + esc(f.title) + '</span><span class="bui-fav-fcnt">' + f.mediaCount + ' 条</span></button>';
+      if (!st.foldersLoading && !st.folders.length && st.foldersLoaded) html += '<div class="bui-sb-empty" style="margin-bottom:8px">未读取到收藏夹，可直接用下方公开收藏夹 ID 解析。</div>';
+      html += '<div class="bui-fav-fgrid">' + st.folders.map(function (f, i) {
+        var on = st.mediaId === f.id;
+        return '<button type="button" class="bui-fav-fcard' + (on ? ' active' : '') + '" data-ffolder="' + f.id + '" data-fftitle="' + esc(f.title) + '" title="' + esc(f.title) + '">'
+          + '<span class="bui-fav-fc-cover fgc-' + (i % 4) + '">'
+          + (f.cover ? '<img loading="lazy" referrerpolicy="no-referrer" src="' + esc(f.cover) + '" alt="" onerror="this.remove()">' : '<i class="bui-fav-fico">' + folderIconSvg() + '</i>')
+          + '<em>' + f.mediaCount + ' 条</em></span>'
+          + '<span class="bui-fav-fc-name">' + esc(f.title) + '</span></button>';
       }).join('') + '</div>';
+    } else {
+      html += '<div class="bui-fav-login-tip">登录 B 站后可一键读取「我的收藏夹」并自动打开第一个收藏夹。<button type="button" class="btn sm" onclick="openLogin(\'收藏夹解析需要登录 B 站账号\')">扫码登录</button></div>';
     }
 
+    html += '<div class="bui-fav-manual-card"><span class="bui-fav-man-label">公开收藏夹</span>'
+      + '<input class="bui-fav-man-input" id="buiFavManualId" type="text" inputmode="numeric" placeholder="输入收藏夹 ID（media_id），可分析他人公开收藏夹" autocomplete="off">'
+      + '<button type="button" class="btn" data-fact="load-manual">解析收藏夹</button></div>';
+
     if (st.mediaId) {
-      html += '<div class="bui-fav-cur-head"><div><h3 style="font-size:.98rem;margin-top:16px">' + esc(st.folderTitle) + '</h3><div class="hint">收藏夹 ID ' + st.mediaId + ' · 已拉取 ' + st.items.length + ' 条' + (st.loadingVids ? ' · 正在继续拉取…' : '') + '</div></div>'
-        + '<div class="bui-act-row"><label class="count">拉取上限</label><select class="sel" id="buiFavLimit">' + [20, 50, 100, 200].map(function (n) { return '<option value="' + n + '"' + (st.limit === n ? ' selected' : '') + '>' + n + ' 条</option>'; }).join('') + '</select>'
-        + '<button type="button" class="btn ghost sm" data-ffolder="' + st.mediaId + '" data-fftitle="' + esc(st.folderTitle) + '"' + (st.loadingVids ? ' disabled' : '') + '>重新拉取</button></div></div>';
+      html += '<div class="bui-fav-detail">'
+        + '<div class="bui-fav-detail-head"><div class="bui-fav-dh-left"><h3>' + esc(st.folderTitle) + '</h3>'
+        + '<div class="bui-fav-dh-sub">ID ' + st.mediaId + ' · 已加载 ' + st.items.length + (st.mediaCount ? ' / ' + st.mediaCount : '') + ' 条' + (st.loadingVids ? ' · 正在拉取中…' : '') + '</div></div>'
+        + '<div class="bui-fav-dh-acts"><label>拉取上限</label><select class="sel" id="buiFavLimit">' + [20, 50, 100, 200].map(function (n) { return '<option value="' + n + '"' + (st.limit === n ? ' selected' : '') + '>' + n + ' 条</option>'; }).join('') + '</select>'
+        + '<button type="button" class="btn ghost sm" data-ffolder="' + st.mediaId + '" data-fftitle="' + esc(st.folderTitle) + '"' + (st.loadingVids ? ' disabled' : '') + '>重新拉取</button>'
+        + (st.mediaCount > st.items.length || st.limit <= st.items.length ? '<button type="button" class="btn ghost sm" data-fact="load-more"' + (st.loadingVids ? ' disabled' : '') + '>多拉 50 条</button>' : '')
+        + '</div></div>';
 
-      html += aggHtml();
+      if (st.loadingVids && !st.items.length) {
+        html += '<div class="bui-d-progress" style="margin:16px 0"><span class="spinner"></span>正在读取收藏夹视频…</div>';
+      } else {
+        html += aggHtml();
 
-      if (st.items.length) {
-        var list = filteredItems();
-        html += '<div class="bui-fav-filter-bar">'
-          + '<div class="bui-act-row"><button type="button" class="btn ghost sm" data-fact="toggle-sel">' + (st.selMode ? '退出多选' : '多选视频') + '</button>'
-          + (st.selMode ? '<button type="button" class="btn ghost sm" data-fact="sel-all-cur">全选当前列表</button><button type="button" class="btn ghost sm" data-fact="sel-none">清空</button>' : '') + '</div>'
-          + '<input class="vsearch" id="buiFavSearch" type="search" placeholder="搜索标题、UP 主或 BV 号…" value="' + esc(st.q) + '" autocomplete="off">'
-          + '<select class="sel" id="buiFavSort"><option value="default"' + (st.sort === 'default' ? ' selected' : '') + '>默认顺序</option><option value="play"' + (st.sort === 'play' ? ' selected' : '') + '>播放最多</option><option value="new"' + (st.sort === 'new' ? ' selected' : '') + '>最新发布</option><option value="duration"' + (st.sort === 'duration' ? ' selected' : '') + '>时长最长</option></select></div>';
+        if (st.items.length) {
+          var list = filteredItems();
+          html += '<div class="bui-fav-toolbar">'
+            + '<div class="bui-fav-sorts">' + [['default', '默认'], ['play', '播放最多'], ['new', '最新发布'], ['duration', '时长最长']].map(function (p) {
+              return '<button type="button" class="bui-fav-sort-pill' + (st.sort === p[0] ? ' active' : '') + '" data-fsort="' + p[0] + '">' + p[1] + '</button>';
+            }).join('') + '</div>'
+            + '<div class="bui-fav-tool-right"><input class="bui-fav-search" id="buiFavSearch" type="search" placeholder="搜索标题 / UP 主 / BV 号" value="' + esc(st.q) + '" autocomplete="off">'
+            + '<button type="button" class="btn ghost sm' + (st.selMode ? ' on' : '') + '" data-fact="toggle-sel">' + (st.selMode ? '退出多选' : '多选') + '</button></div></div>';
 
-        if (st.selMode) {
-          html += '<div class="bui-sel-bar"><span>已勾选 <b>' + selectedItems().length + '</b> 条</span>'
-            + '<button type="button" class="btn sm" data-fact="sel-sub">用选中做字幕分析</button>'
-            + '<button type="button" class="btn ghost sm" data-fact="sel-pair">复制标题+封面</button>'
-            + '<button type="button" class="btn ghost sm" data-fact="sel-music">+音乐</button></div>';
+          if (list.length) {
+            var shown = list.slice(0, st.renderCap);
+            html += '<div class="bui-fav-vgrid">' + shown.map(function (v) {
+              return '<div class="bui-fav-cell' + (st.selMode ? ' sel-mode' : '') + (st.selected[v.bvid] ? ' selected' : '') + (v.invalid ? ' invalid' : '') + '" data-fcell="' + esc(v.bvid) + '">'
+                + (st.selMode ? '<span class="bui-fav-check"><i>✓</i></span>' : '')
+                + (v.invalid ? '<span class="bui-fav-invalid-tag">已失效</span>' : '')
+                + BUI.videoCardHtml(v, { timeText: v.owner ? ('UP · ' + v.owner) : 'B站视频' })
+                + '</div>';
+            }).join('') + '</div>';
+            if (list.length > st.renderCap) html += '<div class="bui-fav-more-wrap"><button type="button" class="btn ghost sm" data-fact="show-more">展开更多（还有 ' + (list.length - st.renderCap) + ' 条）</button></div>';
+          } else {
+            html += '<div class="bui-sb-empty" style="padding:28px 0;text-align:center;font-size:.85rem">没有符合当前搜索条件的视频</div>';
+          }
+
+          if (st.selMode) {
+            html += '<div class="bui-fav-batchbar"><div class="bui-fav-bb-info">已选 <b>' + selectedItems().length + '</b> 条</div>'
+              + '<div class="bui-fav-bb-acts">'
+              + '<button type="button" class="btn sm" data-fact="sel-sub">批量字幕分析</button>'
+              + '<button type="button" class="btn ghost sm" data-fact="sel-music">+音乐</button>'
+              + '<button type="button" class="btn ghost sm" data-fact="sel-pair">复制标题+封面</button>'
+              + '<button type="button" class="bui-fav-bb-link" data-fact="sel-all-cur">全选当前</button>'
+              + '<button type="button" class="bui-fav-bb-link" data-fact="sel-none">清空</button></div></div>';
+          }
         }
-
-        var shown = list.slice(0, st.renderCap);
-        html += '<div class="bui-fav-videos">' + shown.map(function (v) {
-          return '<div class="bui-fav-v">'
-            + (st.selMode ? '<input type="checkbox" class="bui-fav-cb" data-fpick="' + esc(v.bvid) + '"' + (st.selected[v.bvid] ? ' checked' : '') + '>' : '')
-            + '<img class="bui-fav-vcover" loading="lazy" referrerpolicy="no-referrer" src="' + esc(v.pic) + '" alt="">'
-            + '<div class="bui-fav-vbody"><a class="bui-fav-vtitle" href="https://www.bilibili.com/video/' + esc(v.bvid) + '" target="_blank" rel="noopener">' + esc(v.title) + '</a>'
-            + '<div class="bui-fav-vmeta">' + esc(v.owner) + ' · 播放 ' + fmtNum(v.play) + ' · 弹幕 ' + fmtNum(v.danmaku) + ' · ' + fmtSec(v.duration) + '</div>'
-            + BUI.rowActions(v.bvid, v.title, v.pic, v.duration, false)
-            + '</div></div>';
-        }).join('') + '</div>';
-        if (list.length > st.renderCap) html += '<div style="text-align:center;margin-top:12px"><button type="button" class="btn ghost sm" data-fact="show-more">显示更多（还有 ' + (list.length - st.renderCap) + ' 条）</button></div>';
       }
+      html += '</div>';
     }
 
     box.innerHTML = html;
@@ -216,16 +249,28 @@
   document.addEventListener('click', function (e) {
     var f = e.target.closest('[data-ffolder]');
     if (f) { openFolder(Number(f.getAttribute('data-ffolder')), f.getAttribute('data-fftitle')); return; }
+    var sb = e.target.closest('[data-fsort]');
+    if (sb) { st.sort = sb.getAttribute('data-fsort'); render(); return; }
+    var cell = e.target.closest('[data-fcell]');
+    if (cell && st.selMode) {
+      if (e.target.closest('[data-act]')) return; // 字幕/更多按钮仍正常触发
+      e.preventDefault();
+      var cbv = cell.getAttribute('data-fcell');
+      st.selected[cbv] = !st.selected[cbv];
+      render();
+      return;
+    }
     var b = e.target.closest('[data-fact]');
     if (!b) return;
     var a = b.getAttribute('data-fact');
     if (a === 'reload-folders') fetchFolders();
+    else if (a === 'toggle-agg') { st.showAgg = !st.showAgg; render(); }
     else if (a === 'load-manual') { var inp = $('buiFavManualId'); var id = inp ? Number(inp.value.trim()) : 0; if (!id) { toast('请输入收藏夹 media_id 数字'); return; } st.limit = Number(($('buiFavLimit') || {}).value || st.limit || 50); openFolder(id); }
-    else if (a === 'load-more') { st.limit = Math.min(300, st.limit + 50); openFolderKeep(st.mediaId, st.limit); }
+    else if (a === 'load-more') { openFolderKeep(st.mediaId, Math.min(300, st.items.length + 50)); }
     else if (a === 'toggle-sel') { st.selMode = !st.selMode; if (!st.selMode) st.selected = {}; render(); }
     else if (a === 'sel-all-cur') { filteredItems().forEach(function (v) { st.selected[v.bvid] = true; }); render(); }
     else if (a === 'sel-none') { st.selected = {}; render(); }
-    else if (a === 'show-more') { st.renderCap += 60; render(); }
+    else if (a === 'show-more') { st.renderCap += 48; render(); }
     else if (a === 'copy-pack') { copyText(buildFavPack()).then(function (ok) { toast(ok ? '已复制收藏夹分析数据包' : '复制失败'); }); }
     else if (a === 'copy-pair-cur') { copyText(BUI.buildPairsText(filteredItems(), true)).then(function (ok) { toast(ok ? '已复制当前列表标题+封面' : '复制失败'); }); }
     else if (a === 'add-all-music') { addItemsToMusic(st.items); }
@@ -241,7 +286,7 @@
   });
   document.addEventListener('input', function (e) {
     if (e.target.id === 'buiFavSearch') {
-      st.q = e.target.value; st.renderCap = 60;
+      st.q = e.target.value; st.renderCap = 48;
       var box = $('favBody');
       if (!box) return;
       // 仅局部重绘列表区域以减少输入闪烁：直接整体重绘后恢复焦点

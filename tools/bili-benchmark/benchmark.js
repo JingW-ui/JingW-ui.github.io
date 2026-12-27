@@ -607,6 +607,7 @@ function hideLoading() {
 }
 
 function resetForNewUp() {
+  window.__buiSubStandalone = false;
   state.mid = 0; state.profile = null; state.profileStats = null; state.monthStats = null;
   state.videos = []; state.videoTotal = 0; state.fetchMeta = null;
   state.videoWindow = '30'; state.videoQuery = ''; state.videoSort = 'new';
@@ -1997,23 +1998,26 @@ function renderRecent() {
   const body = $('upHistoryBody');
   if (!card || !body) return;
   const arr = loadRecent();
-  if (!arr.length) { card.style.display = 'none'; body.innerHTML = ''; return; }
+  // 位于左侧边栏：有记录或空态都常驻显示紧凑列表
   card.style.display = '';
-  if ($('upHistoryCount')) $('upHistoryCount').textContent = '共 ' + arr.length + ' 位 UP 主';
-  body.innerHTML = '<div class="bui-uph-grid">' + arr.map(function (it) {
+  if ($('upHistoryCount')) $('upHistoryCount').textContent = arr.length ? String(arr.length) : '';
+  const clearBtn = $('upHistoryClearBtn');
+  if (clearBtn) clearBtn.style.visibility = arr.length ? 'visible' : 'hidden';
+  if (!arr.length) {
+    body.innerHTML = '<div class="bui-sb-empty">解析过的 UP 主会显示在这里</div>';
+    return;
+  }
+  body.innerHTML = arr.map(function (it) {
     const face = picUrl(it.face || '');
     const active = state.mid && String(state.mid) === String(it.mid);
-    const metaParts = [];
-    if (it.fans) metaParts.push('粉丝 ' + fmtNum(it.fans));
-    if (it.ts) metaParts.push(fmtHistoryTime(it.ts));
-    if (!metaParts.length) metaParts.push('UID ' + it.mid);
+    const meta = it.fans ? ('粉丝 ' + fmtNum(it.fans)) : ('UID ' + it.mid);
     return '<div class="bui-uph-card' + (active ? ' active' : '') + '" data-uh-mid="' + esc(it.mid) + '" role="button" tabindex="0" title="解析 ' + esc(it.name) + '">'
       + '<button type="button" class="bui-uph-del" data-uh-del="' + esc(it.mid) + '" title="移除该记录" aria-label="移除该记录">×</button>'
       + '<span class="bui-uph-av"><span>' + esc(initialChar(it.name)) + '</span>'
-      + (face ? '<img src="' + esc(face) + '" loading="lazy" referrerpolicy="no-referrer" alt="" onerror="this.style.display=\'none\'">' : '') + '</span>'
-      + '<div class="bui-uph-info"><div class="bui-uph-name">' + esc(it.name) + (active ? ' <small class="bui-uph-cur">当前</small>' : '') + '</div>'
-      + '<div class="bui-uph-meta">' + esc(metaParts.join(' · ')) + '</div></div></div>';
-  }).join('') + '</div>';
+      + (face ? '<img src="' + esc(face) + '" loading="lazy" referrerpolicy="no-referrer" alt="" onerror="this.remove()">' : '') + '</span>'
+      + '<div class="bui-uph-info"><div class="bui-uph-name">' + esc(it.name) + '</div>'
+      + '<div class="bui-uph-meta">' + esc(meta) + '</div></div></div>';
+  }).join('');
 }
 
 if (typeof window !== 'undefined' && !window.__buiHistoryBound) {
@@ -2124,6 +2128,7 @@ function pickFeatured(mid, name, face) {
 }
 
 function showLanding() {
+  window.__buiSubStandalone = false;
   hideLoading();
   setStatus('', false);
   updateUrlMid(null, true);
