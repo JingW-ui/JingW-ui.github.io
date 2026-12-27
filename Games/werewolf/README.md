@@ -64,7 +64,8 @@ Games/werewolf/
 ├─ index.html               官网介绍页（上帝端 / 玩家端入口）
 ├─ host/index.html          上帝端（手机提词台），地址 /host/
 ├─ players/index.html       玩家手机端（身份卡），地址 /players/
-├─ host.html / play.html    旧地址兼容跳转（自动保留房间号参数）
+├─ host.html                上帝台兼容入口（兼容 /host 无尾斜杠与旧 .html 地址）
+├─ play.html                玩家端旧地址跳转（自动保留房间号参数）
 ├─ manifest.json / sw.js    PWA 安装清单与极简 Service Worker（不缓存资源）
 ├─ css/base.css|host.css|play.css
 ├─ js/
