@@ -286,8 +286,9 @@
     var cx = S / 2, cy = S / 2;
     var counts = btns.map(function (b) { return Number(b.getAttribute('data-count') || 0); });
     var maxC = Math.max.apply(null, counts), minC = Math.min.apply(null, counts);
-    // 字号随画布尺寸等比放大（以手机端约 330px 宽度为基准），保证正方形画布被词云充分填满
+    // 字号随画布尺寸等比放大（以手机端约 330px 宽度为基准）；词数较少时再放大一档，避免方框里只占一小团
     var sizeK = Math.max(0.9, Math.min(1.5, S / 330));
+    if (btns.length < 24) sizeK *= Math.min(1.4, Math.sqrt(24 / Math.max(6, btns.length)));
     var baseSizes = counts.map(function (c) {
       var t = maxC === minC ? 0.5 : (c - minC) / (maxC - minC);
       t = Math.max(0, Math.min(1, t));
@@ -353,6 +354,8 @@
       if (b.style.visibility !== 'visible') b.style.display = 'none';
     });
   }
+
+  BUI.layoutSpiralCloud = layoutDmCloud;
 
   function scheduleDmCloudLayout(root, st) {
     var box = root.querySelector('.bui-dm-cloud-box .bui-cloud-dm');

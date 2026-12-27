@@ -412,7 +412,7 @@
 
   BUI.wordCloudHtml = function (freq, attr) {
     if (!freq || !freq.length) return '<div class="empty-note">文本太少，暂未提取到高频词。</div>';
-    var isDm = attr === 'danmaku';
+    var isDm = attr === 'danmaku' || attr === 'square';
     var colors = ['#c9426b', '#0969da', '#1a7f37', '#7c3aed', '#bc4c00', '#0e7490'];
     var dmPalette = ['#30363D', '#57606A', '#C94B73'];
     var maxC = freq[0].count || 1;

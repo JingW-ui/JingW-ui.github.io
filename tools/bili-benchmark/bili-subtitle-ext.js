@@ -86,7 +86,7 @@
     if (cur && cur.bvid === bvid && (!opts.cid || cur.cid === Number(opts.cid)) && root.innerHTML) {
       if (opts.track && cur.track && cur.track.lan !== opts.track) {
         var ft = allTracksList(cur).find(function (t) { return trackKey(t) === opts.track; });
-        if (ft) { cur.track = ft; loadCurrentTrack(cur, false); return; }
+        if (ft) { cur.track = ft; if (opts.tab) cur.tab = opts.tab; loadCurrentTrack(cur, false); return; }
       }
       if (opts.tab && opts.tab !== cur.tab) cur.setTab(opts.tab);
       else renderShell();
@@ -310,6 +310,13 @@
 
       var actEl = e.target.closest('[data-sub-act]');
       if (!actEl) {
+        var wEl = e.target.closest('.bui-cloud-w');
+        if (wEl && cur) {
+          var wd = wEl.getAttribute('data-word') || '';
+          var wc = Number(wEl.getAttribute('data-count') || 0);
+          if (wd) copyText(wd).then(function (ok) { toast(ok ? '已复制「' + wd + '」（出现 ' + wc + ' 次）' : '「' + wd + '」出现 ' + wc + ' 次'); });
+          return;
+        }
         var cueEl = e.target.closest('[data-cue-from]');
         if (cueEl && cur) {
           var from = Number(cueEl.getAttribute('data-cue-from'));
@@ -398,12 +405,42 @@
     if (cnt) cnt.textContent = st.cueQuery.trim() ? ('匹配 ' + filteredCues(st).length + ' / ' + st.cues.length + ' 条') : (st.cues.length + ' 条字幕');
   }
 
+  function hlCueText(text, q) {
+    text = String(text || '');
+    q = String(q || '').trim();
+    if (!q) return esc(text);
+    var lower = text.toLowerCase(), ql = q.toLowerCase(), out = '', idx = 0;
+    while (true) {
+      var pos = lower.indexOf(ql, idx);
+      if (pos < 0) { out += esc(text.slice(idx)); break; }
+      out += esc(text.slice(idx, pos)) + '<mark class="sub-mark">' + esc(text.slice(pos, pos + ql.length)) + '</mark>';
+      idx = pos + ql.length;
+    }
+    return out;
+  }
+
   function cueListHtml(st) {
     var list = filteredCues(st);
     if (!list.length) return '<div class="empty-note">没有包含「' + esc(st.cueQuery) + '」的字幕句，换个关键词试试。</div>';
     return list.map(function (c) {
-      return '<div class="bui-cue' + (st.cueQuery ? ' hl-cue' : '') + '" data-cue-from="' + (Number(c.from) || 0).toFixed(2) + '" title="从 ' + fmtSec(c.from) + ' 起播放音频"><span class="bui-cue-ts">' + BUI.fmtClockMs((c.from || 0) * 1000) + '</span><span class="bui-cue-txt">' + esc(c.content) + '</span></div>';
+      return '<div class="bui-cue' + (st.cueQuery ? ' hl-cue' : '') + '" data-cue-from="' + (Number(c.from) || 0).toFixed(2) + '" title="从 ' + fmtSec(c.from) + ' 起播放音频"><span class="bui-cue-ts">' + BUI.fmtClockMs((c.from || 0) * 1000) + '</span><span class="bui-cue-txt">' + hlCueText(c.content, st.cueQuery) + '</span></div>';
     }).join('');
+  }
+
+  var subCloudResizeBound = false;
+  function layoutSubCloud() {
+    var box = document.querySelector('#page-subtitle .sub-cloud-box .bui-cloud-dm');
+    if (box && box.offsetParent !== null && BUI.layoutSpiralCloud) BUI.layoutSpiralCloud(box);
+  }
+  function scheduleSubCloudLayout() {
+    var run = function () { if (cur && cur.tab === 'style') layoutSubCloud(); };
+    if (window.requestAnimationFrame) requestAnimationFrame(run); else run();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(run);
+    if (!subCloudResizeBound) {
+      subCloudResizeBound = true;
+      var rt = 0;
+      window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(layoutSubCloud, 160); });
+    }
   }
 
   function drawAudioDlBar(st) {
@@ -474,14 +511,18 @@
         + (st.cues.length ? (' · 当前轨 <b>' + st.cues.length + '</b> 条' + (lastTo ? ('，覆盖至 ' + fmtSec(lastTo)) : '')) : '') + '</div>'
         + '</div></div>'
         + '<div class="bui-sub-toolbar">'
+        + '<div class="sub-tb-left">'
         + (st.info.pages.length > 1 ? '<select class="sel" id="buiSubPageSel">' + pageOpts + '</select>' : '')
         + '<select class="sel" id="buiSubTrackSel" aria-label="字幕轨选择"' + (!trackOpts ? ' disabled' : '') + '>' + (trackOpts || '<option>暂无官方字幕轨</option>') + '</select>'
         + '<button type="button" class="btn ghost sm" data-sub-act="refresh"' + (st.loading || !st.track || st.track.local ? ' disabled' : '') + '>刷新字幕</button>'
         + '<button type="button" class="btn ghost sm" data-sub-act="dl-audio">下载音频 m4a</button>'
         + '<button type="button" class="btn ghost sm" data-sub-act="add-music">+ 加入音乐库</button>'
-        + '<button type="button" class="btn sm" data-sub-act="asr">◎ 本地转字幕</button>'
+        + '</div>'
+        + '<div class="sub-tb-right">'
+        + '<button type="button" class="btn ghost sm sub-btn-asr" data-sub-act="asr">◎ 本地转字幕</button>'
         + '<button type="button" class="btn ghost sm" data-sub-act="go-dm">弹幕分析 →</button>'
         + '<button type="button" class="btn ghost sm" data-sub-act="open-subtool">更多格式 ↗</button>'
+        + '</div>'
         + '</div><div id="buiAudioDlBar"></div>';
     }
 
@@ -504,7 +545,7 @@
       }).join('') + '</div><div class="bui-sub-view" id="buiSubViewArea">';
 
       if (st.tab === 'asr') {
-        bodyHtml += '<div class="bui-cloud-panel" style="margin-top:0"><div class="bui-ai-h">本地离线语音识别（SenseVoice）<span class="hint">不上传音频 · 生成独立本地字幕轨</span></div><div id="buiInlineAsrHost"></div></div>';
+        bodyHtml += '<div class="sub-panel sub-asr-panel"><div class="sub-panel-head"><div class="sub-panel-title">本地离线语音识别<span class="sub-panel-hint">SenseVoice · 不上传音频 · 生成独立本地字幕轨</span></div></div><div id="buiInlineAsrHost"></div></div>';
       } else if (st.loading) {
         bodyHtml += '<div class="bui-sub-loading"><span class="spinner"></span> 正在拉取字幕内容…</div>';
       } else if (st.track && st.cues.length) {
@@ -517,16 +558,28 @@
         }
 
         if (st.tab === 'timeline') {
-          bodyHtml += '<div class="bui-act-row"><button type="button" class="btn sm" data-sub-act="copy-full">复制全文</button><button type="button" class="btn ghost sm" data-sub-act="export-srt">导出 SRT</button><button type="button" class="btn ghost sm" data-sub-act="export-txt-timeline">导出带时间 TXT</button><button type="button" class="btn ghost sm" data-sub-act="export-ass">导出 ASS</button><span class="hint">点任意一句可用底部播放器从该句起试听</span></div>';
-          bodyHtml += '<div class="btp-filter-row"><input class="vsearch" id="buiSubCueQ" type="search" placeholder="在当前字幕内搜索关键词…" value="' + esc(st.cueQuery) + '" autocomplete="off"><span class="count" id="buiSubCueCnt">' + (st.cueQuery.trim() ? ('匹配 ' + filteredCues(st).length + ' / ' + st.cues.length + ' 条') : (st.cues.length + ' 条字幕')) + '</span></div>';
-          bodyHtml += '<div class="bui-cue-list" id="buiSubCueListWrap">' + cueListHtml(st) + '</div>';
+          var cueCntTxt = st.cueQuery.trim() ? ('匹配 ' + filteredCues(st).length + ' / ' + st.cues.length + ' 条') : (st.cues.length + ' 条字幕');
+          bodyHtml += '<div class="sub-panel sub-timeline-panel">'
+            + '<div class="sub-panel-head sub-timeline-head">'
+            + '<div class="sub-search"><input class="vsearch" id="buiSubCueQ" type="search" placeholder="搜索当前字幕关键词…" value="' + esc(st.cueQuery) + '" autocomplete="off"><span class="sub-count" id="buiSubCueCnt">' + cueCntTxt + '</span></div>'
+            + '<div class="sub-actions"><button type="button" class="btn sm sub-btn-soft" data-sub-act="copy-full">复制全文</button><button type="button" class="btn ghost sm" data-sub-act="export-srt">导出 SRT</button><button type="button" class="btn ghost sm" data-sub-act="export-txt-timeline">带时间 TXT</button><button type="button" class="btn ghost sm" data-sub-act="export-ass">导出 ASS</button></div>'
+            + '</div>'
+            + '<div class="sub-cue-list bui-cue-list" id="buiSubCueListWrap">' + cueListHtml(st) + '</div>'
+            + '<div class="sub-foot-hint">点任意一句可用底部播放器从该句起试听</div>'
+            + '</div>';
         } else if (st.tab === 'script') {
           var sc = BUI.buildSubtitleScript(st.cues);
-          bodyHtml += '<div class="bui-act-row"><button type="button" class="btn sm" data-sub-act="copy-script">复制文稿</button><button type="button" class="btn ghost sm" data-sub-act="export-script">导出文稿 TXT</button><span class="hint">' + sc.paragraphs.length + ' 个自然段 · 约 ' + fmtExact(sc.charCount) + ' 字 · 已去除 ' + sc.removedFillerCount + ' 条独立语气词、自动补标点与分段</span></div>';
-          bodyHtml += '<div class="bui-script-box">' + sc.paragraphs.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div>';
+          bodyHtml += '<div class="sub-panel sub-script-panel">'
+            + '<div class="sub-panel-head"><div class="sub-panel-title">整理后的口播文稿<span class="sub-panel-hint">' + sc.paragraphs.length + ' 个自然段 · 约 ' + fmtExact(sc.charCount) + ' 字 · 已去除 ' + sc.removedFillerCount + ' 条独立语气词、自动补标点与分段</span></div>'
+            + '<div class="sub-actions"><button type="button" class="btn sm sub-btn-soft" data-sub-act="copy-script">复制文稿</button><button type="button" class="btn ghost sm" data-sub-act="export-script">导出文稿 TXT</button></div></div>'
+            + '<div class="sub-reading bui-script-box">' + sc.paragraphs.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div>'
+            + '</div>';
         } else if (st.tab === 'text') {
-          bodyHtml += '<div class="bui-act-row"><button type="button" class="btn sm" data-sub-act="copy-full">复制全文</button><button type="button" class="btn ghost sm" data-sub-act="export-txt">导出 TXT</button><button type="button" class="btn ghost sm" data-sub-act="export-srt">导出 SRT</button><button type="button" class="btn ghost sm" data-sub-act="export-ass">导出 ASS</button><span class="hint" id="buiSubCueCnt">' + st.cues.length + ' 条字幕</span></div>';
-          bodyHtml += '<div class="bui-text-plain">' + st.cues.map(function (c) { return esc(c.content); }).join('<br>') + '</div>';
+          bodyHtml += '<div class="sub-panel sub-text-panel">'
+            + '<div class="sub-panel-head"><div class="sub-panel-title">纯文本字幕<span class="sub-panel-hint">' + st.cues.length + ' 条字幕</span></div>'
+            + '<div class="sub-actions"><button type="button" class="btn sm sub-btn-soft" data-sub-act="copy-full">复制全文</button><button type="button" class="btn ghost sm" data-sub-act="export-txt">导出 TXT</button><button type="button" class="btn ghost sm" data-sub-act="export-srt">导出 SRT</button><button type="button" class="btn ghost sm" data-sub-act="export-ass">导出 ASS</button></div></div>'
+            + '<div class="sub-reading sub-text-reading bui-text-plain">' + st.cues.map(function (c) { return esc(c.content); }).join('<br>') + '</div>'
+            + '</div>';
         } else if (st.tab === 'ai') {
           bodyHtml += renderAiView(st);
         } else if (st.tab === 'style') {
@@ -544,56 +597,62 @@
     if (st.tab === 'asr' && BUI.inlineAsr) {
       BUI.inlineAsr.mount($('buiInlineAsrHost'), { bvid: st.bvid, cid: st.cid, title: pageTitle(st), pic: st.info && st.info.pic }, afterInlineAsr(st));
     }
+    if (st.tab === 'style') scheduleSubCloudLayout();
   }
 
   function renderAiView(st) {
     var s = st.aiSummary;
-    var html = '';
     if (st.aiLoading) {
-      return '<div class="bui-sub-loading"><span class="spinner"></span> 正在生成 AI 总结（服务端拉取字幕并调用 GLM 模型，约 5–20 秒）…</div><p class="hint" style="text-align:center;margin-top:6px">生成后按视频与字幕轨缓存在本浏览器，重复打开不再消耗额度</p>';
+      return '<div class="sub-panel"><div class="bui-sub-loading"><span class="spinner"></span> 正在生成 AI 总结（服务端拉取字幕并调用 GLM 模型，约 5–20 秒）…</div><p class="hint" style="text-align:center;margin-top:6px">生成后按视频与字幕轨缓存在本浏览器，重复打开不再消耗额度</p></div>';
     }
     if (st.aiError) {
-      return '<div class="warn-box">' + esc(st.aiError) + '</div><div style="margin-top:10px;display:flex;gap:8px"><button type="button" class="btn sm" data-sub-act="ai-retry">重试生成</button>' + (st.aiError.indexOf('登录') >= 0 ? '<button type="button" class="btn ghost sm" onclick="openLogin(&quot;AI 总结需要登录 B 站账号&quot;)">扫码登录</button>' : '') + '</div>';
+      return '<div class="sub-panel"><div class="warn-box">' + esc(st.aiError) + '</div><div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-sub-act="ai-retry">重试生成</button>' + (st.aiError.indexOf('登录') >= 0 ? '<button type="button" class="btn ghost sm" onclick="openLogin(&quot;AI 总结需要登录 B 站账号&quot;)">扫码登录</button>' : '') + '</div></div>';
     }
     if (!s) {
-      return '<div class="bui-empty-box"><p>尚未生成这条字幕轨的 AI 总结</p><button type="button" class="btn sm" data-sub-act="ai-retry" style="margin-top:8px">立即生成</button></div>';
+      return '<div class="sub-panel"><div class="bui-empty-box"><p>尚未生成这条字幕轨的 AI 总结</p><button type="button" class="btn sm" data-sub-act="ai-retry" style="margin-top:8px">立即生成</button></div></div>';
     }
-    html += '<div class="bui-act-row" style="margin-bottom:8px"><button type="button" class="btn sm" data-sub-act="ai-copy">复制总结</button><button type="button" class="btn ghost sm" data-sub-act="ai-retry">重新生成</button>' + (s.createdAt ? '<span class="hint">生成于 ' + new Date(s.createdAt).toLocaleString('zh-CN') + '</span>' : '') + '</div>';
-    if (s.tldr) html += '<div class="bui-ai-tldr"><div class="bui-ai-h">一句话总结</div><div class="bui-ai-tldr-t">' + esc(s.tldr) + '</div></div>';
+    var html = '<div class="sub-panel sub-ai-panel">'
+      + '<div class="sub-panel-head"><div class="sub-panel-title">AI 总结' + (s.createdAt ? '<span class="sub-panel-hint">生成于 ' + esc(new Date(s.createdAt).toLocaleString('zh-CN')) + '</span>' : '') + '</div>'
+      + '<div class="sub-actions"><button type="button" class="btn sm sub-btn-soft" data-sub-act="ai-copy">复制总结</button><button type="button" class="btn ghost sm" data-sub-act="ai-retry">重新生成</button></div></div>';
+    if (s.tldr) html += '<div class="bui-ai-tldr"><div class="bui-ai-label">一句话总结</div><div class="bui-ai-tldr-t">' + esc(s.tldr) + '</div></div>';
+    var leftHtml = '', rightHtml = '';
     if (s.points && s.points.length) {
-      html += '<div class="bui-ai-block"><div class="bui-ai-h">核心要点</div><ul class="bui-ai-points">' + s.points.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul></div>';
+      leftHtml = '<div class="sub-ai-card"><div class="bui-ai-h">核心要点</div><ol class="bui-ai-points">' + s.points.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ol></div>';
     }
     if (s.chapters && s.chapters.length) {
-      html += '<div class="bui-ai-block"><div class="bui-ai-h">章节时间线 <span class="hint">点章节可用音频跳转播放</span></div><div class="bui-ai-chs">' + s.chapters.map(function (c) {
+      rightHtml = '<div class="sub-ai-card"><div class="bui-ai-h">章节时间线<span class="hint">点击章节可用音频跳转试听</span></div><div class="bui-ai-chs">' + s.chapters.map(function (c) {
         var sec = parseDurSec(c.time);
         return '<div class="bui-ai-ch" data-cue-from="' + sec + '"><span class="bui-ai-ch-t">' + esc(c.time) + '</span><span>' + esc(c.title) + '</span></div>';
       }).join('') + '</div></div>';
     }
-    if (s.keywords && s.keywords.length) {
-      html += '<div class="bui-ai-block"><div class="bui-ai-h">关键词</div><div class="bui-kw-chips">' + s.keywords.map(function (k) { return '<span class="bui-kw">' + esc(k) + '</span>'; }).join('') + '</div></div>';
+    if (leftHtml || rightHtml) {
+      html += '<div class="sub-ai-grid' + ((!leftHtml || !rightHtml) ? ' single' : '') + '">' + leftHtml + rightHtml + '</div>';
     }
+    if (s.keywords && s.keywords.length) {
+      html += '<div class="sub-ai-card sub-ai-kw"><div class="bui-ai-h">关键词</div><div class="bui-kw-chips">' + s.keywords.map(function (k) { return '<span class="bui-kw">' + esc(k) + '</span>'; }).join('') + '</div></div>';
+    }
+    html += '</div>';
     return html;
   }
 
   function renderStyleView(st) {
     var a = analyzeCues(st.cues);
-    var html = '<div class="bui-act-row" style="margin-bottom:12px"><button type="button" class="btn sm" data-sub-act="style-copy">复制风格摘要</button><span class="hint">' + esc(buildStyleFp(a)) + '</span></div>';
-    html += '<div class="kpi-grid">'
+    var html = '<div class="sub-panel sub-style-panel">'
+      + '<div class="sub-panel-head"><div class="sub-panel-title">口播风格画像<span class="sub-panel-hint">' + esc(buildStyleFp(a)) + '</span></div>'
+      + '<div class="sub-actions"><button type="button" class="btn ghost sm" data-sub-act="style-copy">复制风格摘要</button></div></div>'
+      + '<div class="kpi-grid sub-kpi-grid">'
       + kpi('字幕条数', fmtExact(a.nCues), '条', '共 ' + fmtExact(a.totalChars) + ' 个有效字')
       + kpi('平均字数', a.avgChars.toFixed(1), '字', '中位数 ' + a.medianChars + ' 字')
       + kpi('字数 P90', String(a.p90Chars), '字', '90% 的字幕不超过该长度')
       + kpi('语速', a.cps.toFixed(2), '字/秒', '约 ' + Math.round(a.cps * 60) + ' 字/分钟')
       + kpi('字幕密度', a.cuesPerMin.toFixed(1), '条/分钟', '平均每条约 ' + a.avgCueDur.toFixed(2) + ' 秒')
       + kpi('条间停顿', a.avgGap.toFixed(2), '秒', '相邻字幕平均间隔')
-      + '</div>';
+      + '</div></div>';
     var freq = BUI.extractWordFreq(st.cues.map(function (c) { return c.content; }), 28);
-    html += '<div class="bui-cloud-panel"><div class="bui-ai-h">字幕词云 <span class="hint">自动过滤常见虚词与口头禅，按字号区分权重</span></div>' + BUI.wordCloudHtml(freq) + '</div>';
-    if (freq.length) {
-      var top10 = freq.slice(0, 10), maxC = top10[0].count || 1;
-      html += '<div class="bui-cloud-panel"><div class="bui-ai-h">高频词 Top 10</div><div class="dist-list">' + top10.map(function (w, i) {
-        return '<div class="dist-row"><span class="dist-label">' + (i + 1) + '. ' + esc(w.word) + '</span><span class="dist-bar"><i style="width:' + Math.round(w.count / maxC * 100) + '%"></i></span><span class="dist-val">' + w.count + ' 次</span></div>';
-      }).join('') + '</div></div>';
-    }
+    html += '<div class="sub-panel sub-cloud-panel">'
+      + '<div class="sub-panel-head"><div class="sub-panel-title">字幕词云<span class="sub-panel-hint">自动过滤常见虚词与口头禅 · 点击词语可复制并查看出现次数</span></div></div>'
+      + '<div class="sub-cloud-box">' + BUI.wordCloudHtml(freq, 'square') + '</div>'
+      + '</div>';
     return html;
   }
 })();

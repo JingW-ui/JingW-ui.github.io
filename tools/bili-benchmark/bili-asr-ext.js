@@ -341,15 +341,34 @@
     var st = inlineAsr;
     var html = '';
     if (st.err) {
-      html = '<div class="warn-box">' + esc(st.err) + '</div><div style="margin-top:12px"><button type="button" class="btn sm" data-inline-asr="retry">重试本地识别</button></div>';
+      html = '<div class="sub-asr-err"><div class="warn-box">' + esc(st.err) + '</div><button type="button" class="btn sm" data-inline-asr="retry">重试本地识别</button></div>';
     } else if (st.done) {
-      html = '<div class="bui-empty-box"><div class="bui-ok-big">✓ 本地语音字幕已生成</div><p class="hint">共 ' + (st.cues ? st.cues.length : 0) + ' 条字幕，已作为「本地语音识别」字幕轨保存在本浏览器，不会覆盖 B 站原字幕。</p><div class="bui-text-plain" style="max-height:140px;margin:12px auto;text-align:left;max-width:640px">' + esc((st.text || '').slice(0, 260)) + ((st.text || '').length > 260 ? '…' : '') + '</div><button type="button" class="btn sm" data-inline-asr="view">查看时间轴字幕</button></div>';
+      var n = st.cues ? st.cues.length : 0;
+      var preview = (st.text || '').slice(0, 1200);
+      html = '<div class="sub-asr-done">'
+        + '<div class="sub-asr-status">'
+        + '<div class="sub-asr-badge" aria-hidden="true">✓</div>'
+        + '<div class="sub-asr-status-txt"><h4>本地语音字幕已生成</h4><p>共 ' + n + ' 条字幕，已保存为「本地语音识别」独立字幕轨（仅存本浏览器，不会覆盖 B 站原字幕）</p></div>'
+        + '<div class="sub-asr-actions"><button type="button" class="btn sm" data-inline-asr="view">查看时间轴字幕 →</button><button type="button" class="btn ghost sm" data-inline-asr="start">重新识别</button></div>'
+        + '</div>'
+        + '<div class="sub-asr-preview"><div class="sub-asr-preview-head"><span>字幕预览</span><span class="hint">SenseVoice 本地离线识别 · 未上传音频' + ((st.text || '').length > 1200 ? ' · 仅展示前 1200 字' : '') + '</span></div>'
+        + '<div class="sub-asr-preview-body">' + esc(preview || '（暂无预览文本，点击「查看时间轴字幕」查看全部）') + ((st.text || '').length > 1200 ? '…' : '') + '</div></div>'
+        + '</div>';
     } else if (st.running) {
-      html = '<div class="bui-audio-meta"><div style="min-width:0"><div class="bui-audio-t">' + esc(st.stage || '正在准备') + '</div><div class="hint">' + esc(st.detail || '') + '</div></div></div>'
-        + '<div class="bui-pbar" style="margin:10px 0 6px"><i style="width:' + st.pct + '%"></i></div>'
-        + '<div style="display:flex;justify-content:space-between;align-items:center;font-size:.8rem;color:var(--muted)"><span>' + st.pct + '% · 全程本机浏览器离线运行，可切换其它页面浏览</span><button type="button" class="btn ghost sm" data-inline-asr="cancel">取消转写</button></div>';
+      html = '<div class="sub-asr-run">'
+        + '<div class="sub-asr-run-head"><span class="spinner"></span><div><div class="sub-asr-stage">' + esc(st.stage || '正在准备') + '</div><div class="hint">' + esc(st.detail || '') + '</div></div><div class="sub-asr-pct">' + st.pct + '%</div></div>'
+        + '<div class="bui-pbar"><i style="width:' + st.pct + '%"></i></div>'
+        + '<div class="sub-asr-run-foot"><span class="hint">全程本机浏览器离线运行，可切换其它页面浏览</span><button type="button" class="btn ghost sm" data-inline-asr="cancel">取消转写</button></div>'
+        + '</div>';
     } else {
-      html = '<ul class="bui-asr-notes" style="margin-top:4px"><li>模型约 <b>228 MB</b>（SenseVoice Small int8 + Silero VAD），首次下载后缓存到本机浏览器，之后离线可用。</li><li>当前模型缓存：<b>' + (st.modelCached == null ? '检测中…' : (st.modelCached ? '已缓存，无需重复下载' : '未缓存，首次需下载')) + '</b> · 音频通过中继拉取后在本机解码，不上传识别服务器。</li><li>适合 B 站没有官方字幕、字幕缺失后半段，或外语视频听写。建议电脑端接通电源运行。</li></ul><div style="margin-top:12px"><button type="button" class="btn" data-inline-asr="start">开始本地语音识别</button></div>';
+      var cached = st.modelCached == null ? '检测中…' : (st.modelCached ? '已缓存，无需重复下载' : '未缓存，首次需下载');
+      html = '<ol class="sub-asr-steps">'
+        + '<li><b>下载识别模型</b><span>SenseVoice Small int8 + Silero VAD，约 228 MB；仅首次下载，之后缓存在本机浏览器离线可用。</span></li>'
+        + '<li><b>拉取并解码音轨</b><span>经中继下载音频后在浏览器本机解码为 16kHz 单声道 PCM，不上传任何音频到识别服务器。</span></li>'
+        + '<li><b>离线识别并生成字幕轨</b><span>自动切分人声段逐段识别，结果保存为独立「本地语音识别」字幕轨，不覆盖 B 站原字幕。</span></li>'
+        + '</ol>'
+        + '<div class="sub-asr-start"><div class="sub-asr-start-info"><span class="sub-asr-chip">模型缓存：<b>' + cached + '</b></span><span class="hint">适合无官方字幕、字幕缺失后半段或外语听写；建议接通电源运行</span></div>'
+        + '<button type="button" class="btn" data-inline-asr="start">开始本地语音识别</button></div>';
     }
     inlineHost.innerHTML = html;
   }
@@ -432,6 +451,7 @@
   }
 
   BUI.inlineAsr = {
+    state: inlineAsr,
     mount: function (host, info, onDone) {
       inlineHost = host;
       inlineAsr.lastInfo = info; inlineAsr.onDone = onDone;
