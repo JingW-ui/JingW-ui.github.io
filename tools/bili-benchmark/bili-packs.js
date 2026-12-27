@@ -17,7 +17,7 @@
     var pages = ['page-discover', 'page-fav', 'page-music', 'page-packs'];
     pages.forEach(function (id) { var el = document.getElementById(id); if (el) el.style.display = ('page-' + name === id) ? '' : 'none'; });
 
-    var workIds = ['featuredCard', 'loadingBox', 'result', 'statusBox', 'workExtraTop'];
+    var workIds = ['featuredCard', 'loadingBox', 'result', 'statusBox', 'upHistoryCard', 'buiDetailBar', 'buiUpProfileWrap', 'buiWbtTabs'];
     if (name !== 'work') {
       workIds.forEach(function (id) { var el = document.getElementById(id); if (el) el.style.display = 'none'; });
       if (name === 'discover' && BUI.loadDiscoverTab) BUI.loadDiscoverTab();
@@ -26,11 +26,12 @@
       else if (name === 'packs') BUI.renderPacksPage();
     } else {
       var lb = document.getElementById('loadingBox');
-      var loading = lb && lb.dataset.active === '1';
-      $('featuredCard').style.display = (!state.mid && !loading) ? '' : 'none';
-      $('result').style.display = (state.mid && state.profile && !loading) ? '' : 'none';
-      if (lb) lb.style.display = loading ? '' : 'none';
-      var we = document.getElementById('workExtraTop'); if (we) we.style.display = '';
+      var loading = !!(lb && lb.style.display !== 'none');
+      var showRes = !!(state.mid && state.profile && !loading && !window.__buiForceLanding);
+      if (showRes) { $('result').style.display = ''; if (lb) lb.style.display = 'none'; }
+      else if (loading) { $('result').style.display = 'none'; if (lb) lb.style.display = ''; }
+      else { $('result').style.display = 'none'; if (lb) lb.style.display = 'none'; }
+      if (BUI.syncWbtMode) BUI.syncWbtMode(true);
       if (BUI.refreshWorkbenchExtras) BUI.refreshWorkbenchExtras();
       if (opts.scrollTop) window.scrollTo({ top: 0, behavior: 'smooth' });
     }

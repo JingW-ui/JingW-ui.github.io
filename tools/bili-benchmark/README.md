@@ -57,3 +57,14 @@ tools/bili-benchmark/
 ├── vendor/asr/             sherpa-onnx 2.0.4 单线程 WASM 运行时 + silero_vad.onnx + tokens.txt（Apache-2.0 / MIT）
 └── README.md
 ```
+
+
+## UP 工作台第三轮结构（2026-12-27）
+
+- 左侧 224px 固定菜单栏（UP 工作台 / 榜单与动态 / 收藏夹 / 音乐库 / 数据包 + 底部登录与设置），右侧为独立滚动主体，页脚通过 `min-height: 100vh` + flex 固定在内容底部。
+- UP 工作台不再展示个人「最近播放」。首页 `#buiLandingHead`（UP主解析 + 胶囊搜索）→ `#upHistoryCard`（最近解析的 UP 主历史卡片）→ `#featuredCard`（下划线分区 tabs + `FeaturedCard` 式 UP 主卡片网格，点击直接解析）。
+- 进入 UP 主后（`body.bui-mode-detail`）：
+  - `#buiDetailBar`：吸顶返回 + 快捷换 UP 输入 + 刷新；
+  - `#buiUpProfileWrap`：粉青渐变 Banner + 头像资料卡 + 深色四指标摘要卡（点击跳「画像」）；
+  - `#buiWbtTabs`：`投稿`（`#buiWbtPanel-videos`：`#videosCard` 近期投稿在前、`#collectionsCard` 合集与系列在后）/ `画像`（`#buiWbtPanel-profile`：`#profileCard` KPI + `#monthCard` 创作画像与 Top5 封面卡）/ `分析`（`#buiWbtPanel-sub`：`#subtitleCard` 字幕风格 + `#packCard` 数据包）。
+- 样式集中在 `bili-workbench-v3.css`，结构与页签控制集中在 `bili-workbench-cards.js`（`BUI.syncWbtMode` / `BUI.switchWbtTab` / `BUI.videoCardHtml`）。字幕分析等旧代码调用各卡片 `scrollIntoView` 时会先自动切到对应页签再滚动。

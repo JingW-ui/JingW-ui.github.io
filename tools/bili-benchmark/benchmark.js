@@ -717,8 +717,9 @@ function finalizeUpRender() {
   state.loadingName = '';
   $('result').style.display = '';
   pushRecent(state.profile);
+  if (window.BUI && BUI.syncWbtMode) BUI.syncWbtMode(true);
   updateUrlMid(state.mid, true);
-  try { $('result').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { /* 忽略 */ }
+  try { window.scrollTo({ top: 0, behavior: 'instant' }); } catch (e) { /* 忽略 */ }
 }
 
 async function loadUp(mid, opts) {
@@ -2127,6 +2128,8 @@ function showLanding() {
   setStatus('', false);
   updateUrlMid(null, true);
   $('result').style.display = 'none';
+  state.mid = 0;
+  state.profile = null;
   state.loadingName = '';
   const inp = $('upInput');
   if (inp) inp.value = '';
@@ -2216,6 +2219,7 @@ function bindEvents() {
       startQuery();
     } else if (!mid) {
       hideLoading(); setStatus('', false); $('result').style.display = 'none';
+      state.mid = 0; state.profile = null;
       const inp = $('upInput'); if (inp) inp.value = '';
       setFeaturedVisible(true);
     }

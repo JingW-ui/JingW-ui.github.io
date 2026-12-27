@@ -9,6 +9,7 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="benchmark.css">
 <link rel="stylesheet" href="bili-ext.css">
+<link rel="stylesheet" href="bili-workbench-v3.css">
 </head>
 <body class="bui-shell-page bui-tab-work">
 <button class="back-top" id="backTop" title="返回顶部" aria-label="返回顶部" onclick="scrollToTop()">
@@ -52,43 +53,29 @@
   <div class="bui-main-col">
     <div class="wrap bui-main-wrap">
       <div class="bui-body-area">
-  <header class="hero bui-hero-compact">
-    <h1 class="bui-brand-title">bilibili-<span class="accent">up-insight</span></h1>
-    <p class="sub">创作画像 · 合集与爆款 · 字幕文稿/AI 总结/本地语音识别 · 弹幕分析 · 音频音乐库 · 收藏夹聚合</p>
-  </header>
-
-  <div class="query-row">
-    <input id="upInput" type="text" placeholder="粘贴 UP 主主页链接、UID，或任意 B 站视频链接" autocomplete="off" spellcheck="false">
-    <button class="btn" id="queryBtn">解析</button>
+  <div id="buiLandingHead" class="bui-landing-head">
+    <header class="bui-land-hero">
+      <h1 class="bui-land-title">UP主<span>解析</span></h1>
+      <span class="bui-land-tagline">创作画像 · 爆款拆解 · 字幕与弹幕分析</span>
+    </header>
+    <div class="query-row bui-land-search">
+      <svg class="bui-search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="upInput" type="text" placeholder="粘贴主页链接 / UID / BV 号" autocomplete="off" spellcheck="false">
+      <button class="btn" id="queryBtn">解析</button>
+    </div>
+    <div class="hint-line" id="hintLine">支持 space.bilibili.com 主页链接、UID、b23.tv 短链或 B 站视频链接直接解析 · 需扫码登录（凭证仅存本浏览器）</div>
   </div>
-  <div class="hint-line" id="hintLine">粘贴 space.bilibili.com 主页链接、UID、b23.tv 短链或 B 站视频链接直接解析，也可以点下方推荐的头部 UP 主 · 需扫码登录（凭证仅存本浏览器）</div>
 
   <div class="status-box" id="statusBox" style="display:none"></div>
 
-  <!-- 最近播放与历史解析卡片（仅 UP 工作台显示） -->
-  <div id="workExtraTop">
-    <section class="card bui-rp-card" id="recentPlayCard">
-      <div class="sec-head">
-        <h2>最近播放</h2><span class="count" id="recentPlayCount"></span>
-        <div class="sec-tools">
-          <button type="button" class="btn ghost sm" id="recentPlayRefreshBtn" title="刷新最近播放">↻ 刷新</button>
-        </div>
-      </div>
-      <p class="sec-desc" id="recentPlaySource">同步当前登录 B 站账号的观看历史与播放进度</p>
-      <div id="recentPlayBody"></div>
-    </section>
-
-    <section class="card bui-uph-card-sec" id="upHistoryCard" style="display:none">
-      <div class="sec-head">
-        <h2>历史解析记录</h2><span class="count" id="upHistoryCount"></span>
-        <div class="sec-tools">
-          <button type="button" class="btn ghost sm" id="upHistoryClearBtn">清空记录</button>
-        </div>
-      </div>
-      <p class="sec-desc">最近解析过的 UP 主历史卡片，点击头像或卡片即可一键重新解析；当前工作台对应的 UP 主已高亮。</p>
-      <div id="upHistoryBody"></div>
-    </section>
-  </div>
+  <!-- 最近解析过的 UP 主卡片（仅工作台首页展示） -->
+  <section class="bui-land-hist" id="upHistoryCard" style="display:none">
+    <div class="bui-land-hist-head">
+      <h2>最近解析</h2><span class="bui-sec-count" id="upHistoryCount"></span>
+      <button type="button" class="bui-text-btn" id="upHistoryClearBtn">清空记录</button>
+    </div>
+    <div id="upHistoryBody"></div>
+  </section>
 
   <!-- 首屏推荐：未输入时直接展示头部 UP 主 -->
   <section class="card featured-card" id="featuredCard" style="display:none">
@@ -96,7 +83,7 @@
       <h2>头部 UP 主</h2><span class="count" id="featCount"></span>
       <span class="sub-tag">点一下直接解析</span>
     </div>
-    <p class="sec-desc">不知道从谁看起？挑一位头部 UP 主，直接看它的合集、爆款、字幕风格与开场白。</p>
+    <p class="sec-desc">选择一位 UP 主，直接查看 TA 的近期投稿、爆款表现、字幕风格与开场白。</p>
     <div class="feat-recent" id="featRecent" style="display:none"></div>
     <div class="feat-tabs" id="featTabs"></div>
     <div class="feat-grid" id="featGrid"></div>
@@ -115,39 +102,44 @@
     </div>
   </div>
 
-  <main id="result" style="display:none">
-    <div class="result-bar">
-      <button type="button" class="btn ghost sm" id="backFeatBtn">← 换一个 UP 主</button>
-      <button type="button" class="btn ghost sm" id="refreshUpBtn">↻ 刷新数据</button>
+  <!-- UP 主解析详情顶栏（复刻手机端 AppBar） -->
+  <div class="bui-detail-bar" id="buiDetailBar" style="display:none">
+    <button type="button" class="bui-detail-back" id="backFeatBtn" title="返回 UP 列表">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg><span>返回</span>
+    </button>
+    <span class="bui-detail-bar-title">UP 主解析</span>
+    <div class="bui-detail-search">
+      <input type="text" id="buiDetailInput" placeholder="换个 UP 主：链接 / UID / BV 号" autocomplete="off" spellcheck="false">
+      <button type="button" id="buiDetailGo" aria-label="解析">解析</button>
     </div>
-    <!-- 账号概览 -->
-    <section class="card profile-card" id="profileCard"></section>
+    <button type="button" class="bui-detail-refresh" id="refreshUpBtn" title="重新拉取最新数据">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span>刷新</span>
+    </button>
+  </div>
 
-    <!-- 近 30 天创作画像 -->
-    <section class="card" id="monthCard">
-      <div class="sec-head">
-        <h2>近 30 天创作画像</h2><span class="sub-tag">滚动 30 天</span><span class="count" id="monthCount"></span>
-      </div>
-      <p class="sec-desc">看更新节奏、发布时段和时长结构：近 30 天投了多少条、多久更一次、每条多长、哪个时长档播放更稳，以及和前 30 天相比的变化。</p>
-      <div id="monthBody"></div>
-    </section>
+  <div id="buiUpProfileWrap" class="bui-up-profile-wrap" style="display:none"></div>
 
-    <!-- 合集与系列 -->
-    <section class="card" id="collectionsCard">
-      <div class="sec-head">
-        <h2>合集与系列</h2><span class="count" id="collCount"></span>
-      </div>
-      <p class="sec-desc">合集是观众连续消费的最小单元。点击卡片查看合集内每条视频的播放与时长；可以整批做字幕分析，也可以点某一集右侧的「字幕提取」查看完整字幕。</p>
-      <div class="coll-grid" id="collGrid"></div>
-      <div class="coll-detail" id="collDetail" style="display:none"></div>
-    </section>
+  <div class="bui-wbt-tabs" id="buiWbtTabs" style="display:none" role="tablist" aria-label="UP 主解析模块">
+    <button type="button" class="active" data-wbt="videos" role="tab" aria-selected="true">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="15" height="14" rx="2.5"/><path d="M18 10l3-2v8l-3-2z"/></svg><span>投稿</span>
+    </button>
+    <button type="button" data-wbt="profile" role="tab" aria-selected="false">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 19V10"/><path d="M10 19V5"/><path d="M16 19v-7"/><path d="M22 19H2"/></svg><span>画像</span>
+    </button>
+    <button type="button" data-wbt="sub" role="tab" aria-selected="false">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>分析</span>
+    </button>
+  </div>
 
-    <!-- 近期投稿 -->
+  <main id="result" style="display:none">
+    <div class="bui-wbt-panel" id="buiWbtPanel-videos">
+    <!-- 近期投稿（工作台「投稿」页签置顶模块） -->
     <section class="card" id="videosCard">
       <div class="sec-head">
         <h2>近期投稿</h2><span class="count" id="videoCount"></span>
         <div class="sec-tools">
-          <select class="sel" id="videoSort" aria-label="排序方式">
+          <div class="bui-vview-seg" id="buiVideoViewSeg"><button type="button" class="active" data-vview="card">封面卡片</button><button type="button" data-vview="table">表格</button></div>
+          <select class="sel" id="videoSort" aria-label="排序方式" style="display:none">
             <option value="new">最新发布</option>
             <option value="play">播放最多</option>
             <option value="danmaku">弹幕最多</option>
@@ -155,10 +147,16 @@
             <option value="duration">时长最长</option>
             <option value="interact">互动率最高</option>
           </select>
-          <div class="bui-vview-seg" id="buiVideoViewSeg"><button type="button" data-vview="card">封面卡片</button><button type="button" data-vview="table">表格</button></div>
         </div>
       </div>
-      <p class="sec-desc">默认只看近 30 天，可切换近 60 天或全部已拉取；播放量达到当前范围中位数 2 倍及以上的视频会被标为「爆款」，按时长排序还能核对每条视频落在哪个时长档。想看某条视频的完整字幕，直接点右侧「字幕提取」。</p>
+      <div class="bui-vsort-chips" id="buiVsortChips">
+        <button type="button" data-sort="new" class="active">最新</button>
+        <button type="button" data-sort="play">播放</button>
+        <button type="button" data-sort="comment">评论</button>
+        <button type="button" data-sort="danmaku">弹幕</button>
+        <button type="button" data-sort="duration">时长</button>
+        <button type="button" data-sort="interact">互动</button>
+      </div>
       <div class="video-filter-row">
         <div class="video-filters" id="videoFilters"></div>
         <input class="vsearch" id="videoSearch" type="search" placeholder="搜索标题或 BV 号…" autocomplete="off">
@@ -166,6 +164,32 @@
       <div class="video-table-wrap" id="videoTableWrap"></div>
     </section>
 
+    <!-- 合集与系列 -->
+    <section class="card" id="collectionsCard">
+      <div class="sec-head">
+        <h2>合集与系列</h2><span class="count" id="collCount"></span>
+      </div>
+      <p class="sec-desc bui-coll-hint">点击卡片查看合集内每条视频表现，可整批做字幕分析。</p>
+      <div class="coll-grid" id="collGrid"></div>
+      <div class="coll-detail" id="collDetail" style="display:none"></div>
+    </section>
+
+    </div>
+
+    <div class="bui-wbt-panel" id="buiWbtPanel-profile" style="display:none">
+      <div class="bui-panel-kicker">账号核心指标</div>
+      <section class="card profile-card" id="profileCard"></section>
+    <!-- 近 30 天创作画像 -->
+    <section class="card" id="monthCard">
+      <div class="sec-head">
+        <h2>近 30 天创作画像</h2><span class="sub-tag">滚动 30 天</span><span class="count" id="monthCount"></span>
+      </div>
+      <div id="monthBody"></div>
+    </section>
+
+    </div>
+
+    <div class="bui-wbt-panel" id="buiWbtPanel-sub" style="display:none">
     <!-- 字幕风格分析 -->
     <section class="card" id="subtitleCard">
       <div class="sec-head">
@@ -201,6 +225,7 @@
       </div>
       <pre class="pack-preview" id="packPreview"></pre>
     </section>
+    </div>
   </main>
 
   <!-- 榜单与动态 -->
