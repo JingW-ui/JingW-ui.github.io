@@ -8,7 +8,7 @@
     mediaId: 0, folderTitle: '', mediaCount: 0,
     items: [], loadedAll: false, loadingVids: false,
     limit: 50, q: '', sort: 'default', selected: {}, selMode: false,
-    renderCap: 48, showAgg: false,
+    renderCap: 48, showAgg: false, showManual: false,
   };
 
   BUI.loadFavTab = function () {
@@ -29,14 +29,39 @@
       if (!mid) throw new Error('未获取到登录账号 UID');
       var j = await biliFetch('api', 'x/v3/fav/folder/created/list-all', { up_mid: mid });
       if (!j || j.code !== 0 || !j.data) throw new Error((j && j.message) || '收藏夹列表获取失败');
+      var oldCovers = {};
+      st.folders.forEach(function (f) { if (f.cover) oldCovers[f.id] = f.cover; });
       st.folders = (Array.isArray(j.data.list) ? j.data.list : []).filter(function (f) { return f && Number(f.id) > 0; }).map(function (f) {
-        return { id: Number(f.id), title: f.title || '未命名收藏夹', mediaCount: Number(f.media_count) || 0, cover: picUrl(f.cover || '') };
+        var id = Number(f.id);
+        return { id: id, title: f.title || '未命名收藏夹', mediaCount: Number(f.media_count) || 0, cover: picUrl(f.cover || '') || oldCovers[id] || '' };
       });
       st.foldersLoaded = true;
     } catch (e) { toast(e.message || '收藏夹获取失败'); }
     st.foldersLoading = false;
     render();
+    hydrateFolderCovers();
     if (!st.mediaId && st.folders.length) openFolder(st.folders[0].id, st.folders[0].title);
+  }
+
+  // 参考 B 站官方收藏页：文件夹封面取该收藏夹第一条视频的封面（B 站 list-all 多数返回空 cover）
+  function hydrateFolderCovers() {
+    st.folders.forEach(function (f) {
+      if (f.cover || f._coverTried) return;
+      f._coverTried = true;
+      biliFetch('api', 'x/v3/fav/resource/list', {
+        media_id: f.id, pn: 1, ps: 1, keyword: '', order: 'mtime', type: 0, tid: 0, platform: 'web',
+      }, { timeout: 12000 }).then(function (j) {
+        if (!j || j.code !== 0 || !j.data) return;
+        var medias = Array.isArray(j.data.medias) ? j.data.medias : [];
+        var pick = medias.find(function (m) { return m && m.cover && Number(m.attr) !== 9 && !/已失效/.test(m.title || ''); })
+          || medias.find(function (m) { return m && m.cover; });
+        if (pick && pick.cover && !f.cover) {
+          f.cover = picUrl(pick.cover);
+          var card = document.querySelector('.bui-fav-fcard[data-ffolder="' + f.id + '"] .bui-fav-fc-cover');
+          if (card) card.innerHTML = '<img loading="lazy" referrerpolicy="no-referrer" src="' + esc(f.cover) + '" alt="" onerror="this.remove()">';
+        }
+      }).catch(function () {});
+    });
   }
 
   function parseFavItem(m) {
@@ -181,14 +206,17 @@
         return '<button type="button" class="bui-fav-fcard' + (on ? ' active' : '') + '" data-ffolder="' + f.id + '" data-fftitle="' + esc(f.title) + '" title="' + esc(f.title) + '">'
           + '<span class="bui-fav-fc-cover fgc-' + (i % 4) + '">'
           + (f.cover ? '<img loading="lazy" referrerpolicy="no-referrer" src="' + esc(f.cover) + '" alt="" onerror="this.remove()">' : '<i class="bui-fav-fico">' + folderIconSvg() + '</i>')
-          + '<em>' + f.mediaCount + ' 条</em></span>'
-          + '<span class="bui-fav-fc-name">' + esc(f.title) + '</span></button>';
+          + '</span>'
+          + '<span class="bui-fav-fc-body"><span class="bui-fav-fc-name">' + esc(f.title) + '</span>'
+          + '<span class="bui-fav-fc-count">' + f.mediaCount + ' 个内容</span></span>'
+          + '<span class="bui-fav-fc-go">' + (on ? '已打开' : '查看') + '</span></button>';
       }).join('') + '</div>';
     } else {
       html += '<div class="bui-fav-login-tip">登录 B 站后可一键读取「我的收藏夹」并自动打开第一个收藏夹。<button type="button" class="btn sm" onclick="openLogin(\'收藏夹解析需要登录 B 站账号\')">扫码登录</button></div>';
     }
 
-    html += '<div class="bui-fav-manual-card"><span class="bui-fav-man-label">公开收藏夹</span>'
+    html += '<div class="bui-fav-new-wrap"><button type="button" class="bui-fav-new-btn' + (st.showManual ? ' open' : '') + '" data-fact="toggle-manual" aria-expanded="' + (st.showManual ? 'true' : 'false') + '">' + (st.showManual ? '收起公开收藏夹解析 ▴' : '＋ 解析公开收藏夹') + '</button></div>'
+      + '<div class="bui-fav-manual-card"' + (st.showManual ? '' : ' hidden') + '><span class="bui-fav-man-label">公开收藏夹</span>'
       + '<div class="bui-fav-man-field"><input class="bui-fav-man-input" id="buiFavManualId" type="text" inputmode="numeric" placeholder="输入收藏夹 ID（media_id）" autocomplete="off">'
       + '<button type="button" class="btn" data-fact="load-manual">解析<span class="bui-fav-man-wide">收藏夹</span></button></div></div>';
 
@@ -264,6 +292,7 @@
     if (!b) return;
     var a = b.getAttribute('data-fact');
     if (a === 'reload-folders') fetchFolders();
+    else if (a === 'toggle-manual') { st.showManual = !st.showManual; render(); if (st.showManual) { var mi = $('buiFavManualId'); if (mi) mi.focus(); } }
     else if (a === 'toggle-agg') { st.showAgg = !st.showAgg; render(); }
     else if (a === 'load-manual') { var inp = $('buiFavManualId'); var id = inp ? Number(inp.value.trim()) : 0; if (!id) { toast('请输入收藏夹 media_id 数字'); return; } st.limit = Number(($('buiFavLimit') || {}).value || st.limit || 50); openFolder(id); }
     else if (a === 'load-more') { openFolderKeep(st.mediaId, Math.min(300, st.items.length + 50)); }
