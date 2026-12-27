@@ -10,26 +10,50 @@
 <link rel="stylesheet" href="benchmark.css">
 <link rel="stylesheet" href="bili-ext.css">
 </head>
-<body>
+<body class="bui-shell-page bui-tab-work">
 <button class="back-top" id="backTop" title="返回顶部" aria-label="返回顶部" onclick="scrollToTop()">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
 </button>
 
-<!-- 登录徽章 -->
-<button class="login-float" id="loginBadge" onclick="onBadgeClick()" title="未登录 · 点击扫码登录" aria-label="未登录，点击扫码登录"><svg class="lf-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg></button>
-<div class="user-pop" id="userPop" style="display:none">
-  <img class="up-avatar" id="upAvatar" referrerpolicy="no-referrer" alt="">
-  <div class="up-name" id="upName"></div>
-  <div class="up-uid" id="upUid"></div>
-  <button class="up-logout" onclick="logout()">退出登录</button>
-</div>
+<div class="bui-shell">
+  <!-- 左侧菜单栏 -->
+  <aside class="bui-sidebar" id="buiSidebar">
+    <div class="bui-sb-brand" data-ptab="work" role="button" tabindex="0" title="返回 UP 工作台">
+      <div class="bui-sb-logo">bilibili<span>-up-insight</span></div>
+      <div class="bui-sb-sub">UP 主解析 · Web 工作台</div>
+    </div>
 
-<button type="button" class="settings-float" id="buiSettingsBtn" title="设置与缓存管理" aria-label="设置与缓存管理"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>设置</span></button>
+    <nav class="bui-sb-nav" id="buiMainTabs" aria-label="功能模块导航">
+      <button type="button" class="bui-mtab active" data-ptab="work"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>UP 工作台</span></button>
+      <button type="button" class="bui-mtab" data-ptab="discover"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg><span>榜单与动态</span></button>
+      <button type="button" class="bui-mtab" data-ptab="fav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"/></svg><span>收藏夹</span></button>
+      <button type="button" class="bui-mtab" data-ptab="music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5.5l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/></svg><span>音乐库</span></button>
+      <button type="button" class="bui-mtab" data-ptab="packs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l8.5 4.5L12 12.5 3.5 8z"/><path d="M3.5 12.5L12 17l8.5-4.5"/><path d="M3.5 16.5L12 21l8.5-4.5"/></svg><span>数据包</span></button>
+    </nav>
 
-<div class="wrap">
-  <header class="hero">
+    <div class="bui-sb-foot">
+      <div class="bui-sb-login-row">
+        <button class="login-float" id="loginBadge" onclick="onBadgeClick()" title="未登录 · 点击扫码登录" aria-label="未登录，点击扫码登录"><svg class="lf-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg></button>
+        <button type="button" class="bui-sb-login-info" onclick="onBadgeClick()">
+          <b id="buiSbLoginName">扫码登录</b><small id="buiSbLoginSub">同步字幕与观看历史</small>
+        </button>
+      </div>
+      <button type="button" class="bui-sb-settings" id="buiSettingsBtn" title="设置与缓存管理"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>设置与缓存</span></button>
+    </div>
+  <div class="user-pop" id="userPop" style="display:none">
+    <img class="up-avatar" id="upAvatar" referrerpolicy="no-referrer" alt="">
+    <div class="up-name" id="upName"></div>
+    <div class="up-uid" id="upUid"></div>
+    <button class="up-logout" onclick="logout()">退出登录</button>
+  </div>
+  </aside>
+
+  <!-- 右侧主体内容 -->
+  <div class="bui-main-col">
+    <div class="wrap bui-main-wrap">
+      <div class="bui-body-area">
+  <header class="hero bui-hero-compact">
     <h1 class="bui-brand-title">bilibili-<span class="accent">up-insight</span></h1>
-    <div class="bui-brand-cn">UP 主解析 · Web 工作台</div>
     <p class="sub">创作画像 · 合集与爆款 · 字幕文稿/AI 总结/本地语音识别 · 弹幕分析 · 音频音乐库 · 收藏夹聚合</p>
   </header>
 
@@ -39,15 +63,32 @@
   </div>
   <div class="hint-line" id="hintLine">粘贴 space.bilibili.com 主页链接、UID、b23.tv 短链或 B 站视频链接直接解析，也可以点下方推荐的头部 UP 主 · 需扫码登录（凭证仅存本浏览器）</div>
 
-  <nav class="bui-main-tabs" id="buiMainTabs" aria-label="功能模块导航">
-    <button type="button" class="bui-mtab active" data-ptab="work">UP 工作台</button>
-    <button type="button" class="bui-mtab" data-ptab="discover">榜单与动态</button>
-    <button type="button" class="bui-mtab" data-ptab="fav">收藏夹</button>
-    <button type="button" class="bui-mtab" data-ptab="music">音乐库</button>
-    <button type="button" class="bui-mtab" data-ptab="packs">数据包</button>
-  </nav>
-
   <div class="status-box" id="statusBox" style="display:none"></div>
+
+  <!-- 最近播放与历史解析卡片（仅 UP 工作台显示） -->
+  <div id="workExtraTop">
+    <section class="card bui-rp-card" id="recentPlayCard">
+      <div class="sec-head">
+        <h2>最近播放</h2><span class="count" id="recentPlayCount"></span>
+        <div class="sec-tools">
+          <button type="button" class="btn ghost sm" id="recentPlayRefreshBtn" title="刷新最近播放">↻ 刷新</button>
+        </div>
+      </div>
+      <p class="sec-desc" id="recentPlaySource">同步当前登录 B 站账号的观看历史与播放进度</p>
+      <div id="recentPlayBody"></div>
+    </section>
+
+    <section class="card bui-uph-card-sec" id="upHistoryCard" style="display:none">
+      <div class="sec-head">
+        <h2>历史解析记录</h2><span class="count" id="upHistoryCount"></span>
+        <div class="sec-tools">
+          <button type="button" class="btn ghost sm" id="upHistoryClearBtn">清空记录</button>
+        </div>
+      </div>
+      <p class="sec-desc">最近解析过的 UP 主历史卡片，点击头像或卡片即可一键重新解析；当前工作台对应的 UP 主已高亮。</p>
+      <div id="upHistoryBody"></div>
+    </section>
+  </div>
 
   <!-- 首屏推荐：未输入时直接展示头部 UP 主 -->
   <section class="card featured-card" id="featuredCard" style="display:none">
@@ -114,6 +155,7 @@
             <option value="duration">时长最长</option>
             <option value="interact">互动率最高</option>
           </select>
+          <div class="bui-vview-seg" id="buiVideoViewSeg"><button type="button" data-vview="card">封面卡片</button><button type="button" data-vview="table">表格</button></div>
         </div>
       </div>
       <p class="sec-desc">默认只看近 30 天，可切换近 60 天或全部已拉取；播放量达到当前范围中位数 2 倍及以上的视频会被标为「爆款」，按时长排序还能核对每条视频落在哪个时长档。想看某条视频的完整字幕，直接点右侧「字幕提取」。</p>
@@ -188,11 +230,15 @@
     <p class="sec-desc">把解析过的 UP 主借鉴数据包保存在本机，随时排版预览、复制原文、导出 Markdown，或搜索历史数据包。</p>
     <div id="packsLibBody"></div>
   </section>
-
+      </div>
   <footer class="page-foot">
     <div>bilibili-up-insight（UP 主解析） · 数据来源：B 站公开接口 · 登录凭证只保存在本浏览器 · 本地语音识别不上传音频</div>
     <div><a href="/tools/bili-subtitle/">配套工具：B站字幕提取</a> · <a href="/tools/">返回工具箱</a> · <a href="/">JingW-ui 主页</a></div>
   </footer>
+    </div>
+  </div>
+</div>
+
 </div>
 
 <!-- 扫码登录弹窗 -->
@@ -222,5 +268,6 @@
 <script src="bili-discover.js"></script>
 <script src="bili-favorites.js"></script>
 <script src="bili-packs.js"></script>
+<script src="bili-workbench-cards.js"></script>
 </body>
 </html>

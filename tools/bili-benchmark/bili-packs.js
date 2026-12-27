@@ -11,11 +11,13 @@
   BUI.switchTab = function (name, opts) {
     opts = opts || {};
     curTab = name;
+    document.body.classList.remove('bui-tab-work', 'bui-tab-discover', 'bui-tab-fav', 'bui-tab-music', 'bui-tab-packs');
+    document.body.classList.add('bui-tab-' + name);
     document.querySelectorAll('#buiMainTabs .bui-mtab').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-ptab') === name); });
     var pages = ['page-discover', 'page-fav', 'page-music', 'page-packs'];
     pages.forEach(function (id) { var el = document.getElementById(id); if (el) el.style.display = ('page-' + name === id) ? '' : 'none'; });
 
-    var workIds = ['featuredCard', 'loadingBox', 'result', 'statusBox'];
+    var workIds = ['featuredCard', 'loadingBox', 'result', 'statusBox', 'workExtraTop'];
     if (name !== 'work') {
       workIds.forEach(function (id) { var el = document.getElementById(id); if (el) el.style.display = 'none'; });
       if (name === 'discover' && BUI.loadDiscoverTab) BUI.loadDiscoverTab();
@@ -28,6 +30,8 @@
       $('featuredCard').style.display = (!state.mid && !loading) ? '' : 'none';
       $('result').style.display = (state.mid && state.profile && !loading) ? '' : 'none';
       if (lb) lb.style.display = loading ? '' : 'none';
+      var we = document.getElementById('workExtraTop'); if (we) we.style.display = '';
+      if (BUI.refreshWorkbenchExtras) BUI.refreshWorkbenchExtras();
       if (opts.scrollTop) window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };

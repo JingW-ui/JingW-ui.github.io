@@ -1209,7 +1209,7 @@ function renderMonthCard() {
           + '<span class="mini-rank-val">▶ ' + fmtNum(v.play) + '</span></div>';
       }).join('') + '</div>';
     }
-    html += '<div class="month-grid-2">'
+    html += '<div class="month-grid-2 month-top-grid">'
       + '<div><div class="month-block-title">近 30 天播放 Top 5 <span class="hint">可复制的爆款</span></div>' + miniRank(ms.topVideos) + '</div>'
       + '<div><div class="month-block-title">近 30 天播放较低的 3 条 <span class="hint">反向排查选题与标题</span></div>'
       + (ms.lowVideos.length ? miniRank(ms.lowVideos) : '<div class="empty-note">近 30 天投稿不超过 3 条，暂不做低播放对比。</div>') + '</div>'
@@ -1968,37 +1968,83 @@ function setFeaturedVisible(v) {
 function loadRecent() {
   try {
     const arr = JSON.parse(localStorage.getItem(LS_RECENT) || '[]');
-    return Array.isArray(arr) ? arr.filter(function (x) { return x && x.mid; }).slice(0, 6) : [];
+    return Array.isArray(arr) ? arr.filter(function (x) { return x && x.mid; }).slice(0, 12) : [];
   } catch (e) { return []; }
 }
 
 function pushRecent(profile) {
   if (!profile || !profile.mid) return;
   let arr = loadRecent().filter(function (x) { return String(x.mid) !== String(profile.mid); });
-  arr.unshift({ mid: String(profile.mid), name: profile.name || ('UID ' + profile.mid), face: profile.face || '' });
-  arr = arr.slice(0, 6);
+  arr.unshift({ mid: String(profile.mid), name: profile.name || ('UID ' + profile.mid), face: profile.face || '', fans: profile.fans || 0, ts: Date.now() });
+  arr = arr.slice(0, 12);
   try { localStorage.setItem(LS_RECENT, JSON.stringify(arr)); } catch (e) { /* 忽略 */ }
   renderRecent();
 }
 
+function fmtHistoryTime(ts) {
+  if (!ts) return '';
+  const d = new Date(ts), now = new Date();
+  const pad = function (n) { return (n < 10 ? '0' : '') + n; };
+  const sameDay = d.toDateString() === now.toDateString();
+  return (sameDay ? '今天 ' : (d.getMonth() + 1) + '-' + d.getDate() + ' ') + pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+
 function renderRecent() {
   const box = $('featRecent');
-  if (!box) return;
+  if (box) { box.style.display = 'none'; box.innerHTML = ''; }
+  const card = $('upHistoryCard');
+  const body = $('upHistoryBody');
+  if (!card || !body) return;
   const arr = loadRecent();
-  if (!arr.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
-  let h = '<span class="fr-label">最近看过</span>';
-  arr.forEach(function (it) {
+  if (!arr.length) { card.style.display = 'none'; body.innerHTML = ''; return; }
+  card.style.display = '';
+  if ($('upHistoryCount')) $('upHistoryCount').textContent = '共 ' + arr.length + ' 位 UP 主';
+  body.innerHTML = '<div class="bui-uph-grid">' + arr.map(function (it) {
     const face = picUrl(it.face || '');
-    h += '<button type="button" class="fr-chip" data-mid="' + esc(it.mid) + '" data-name="' + esc(it.name) + '" data-face="' + esc(face) + '">'
-      + (face ? '<img src="' + esc(face) + '" referrerpolicy="no-referrer" alt="" onerror="this.style.display=\'none\'">' : '')
-      + '<span>' + esc(it.name) + '</span></button>';
+    const active = state.mid && String(state.mid) === String(it.mid);
+    const metaParts = [];
+    if (it.fans) metaParts.push('粉丝 ' + fmtNum(it.fans));
+    if (it.ts) metaParts.push(fmtHistoryTime(it.ts));
+    if (!metaParts.length) metaParts.push('UID ' + it.mid);
+    return '<div class="bui-uph-card' + (active ? ' active' : '') + '" data-uh-mid="' + esc(it.mid) + '" role="button" tabindex="0" title="解析 ' + esc(it.name) + '">'
+      + '<button type="button" class="bui-uph-del" data-uh-del="' + esc(it.mid) + '" title="移除该记录" aria-label="移除该记录">×</button>'
+      + '<span class="bui-uph-av"><span>' + esc(initialChar(it.name)) + '</span>'
+      + (face ? '<img src="' + esc(face) + '" loading="lazy" referrerpolicy="no-referrer" alt="" onerror="this.style.display=\'none\'">' : '') + '</span>'
+      + '<div class="bui-uph-info"><div class="bui-uph-name">' + esc(it.name) + (active ? ' <small class="bui-uph-cur">当前</small>' : '') + '</div>'
+      + '<div class="bui-uph-meta">' + esc(metaParts.join(' · ')) + '</div></div></div>';
+  }).join('') + '</div>';
+}
+
+if (typeof window !== 'undefined' && !window.__buiHistoryBound) {
+  window.__buiHistoryBound = true;
+  document.addEventListener('click', function (e) {
+    const del = e.target.closest('[data-uh-del]');
+    if (del) {
+      e.stopPropagation();
+      const mid = del.getAttribute('data-uh-del');
+      const rest = loadRecent().filter(function (x) { return String(x.mid) !== String(mid); });
+      try { localStorage.setItem(LS_RECENT, JSON.stringify(rest)); } catch (err) {}
+      renderRecent();
+      return;
+    }
+    if (e.target.closest('#upHistoryClearBtn')) {
+      if (!loadRecent().length) return;
+      const doClear = function () { try { localStorage.setItem(LS_RECENT, '[]'); } catch (err) {} renderRecent(); toast('已清空历史解析记录'); };
+      if (window.BUI && BUI.confirmDialog) BUI.confirmDialog('清空历史记录', '确定清空本机保存的最近解析 UP 主历史卡片吗？', '清空').then(function (yes) { if (yes) doClear(); });
+      else doClear();
+      return;
+    }
+    const c = e.target.closest('[data-uh-mid]');
+    if (c) {
+      const mid = c.getAttribute('data-uh-mid');
+      if (window.BUI && BUI.parseUpMid) BUI.parseUpMid(mid);
+      else { const i = $('upInput'); if (i) i.value = 'https://space.bilibili.com/' + mid; if (typeof startQuery === 'function') startQuery(); }
+    }
   });
-  box.innerHTML = h;
-  box.style.display = '';
-  box.querySelectorAll('.fr-chip').forEach(function (c) {
-    c.addEventListener('click', function () {
-      pickFeatured(c.getAttribute('data-mid'), c.getAttribute('data-name'), c.getAttribute('data-face'));
-    });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return;
+    const c = e.target.closest && e.target.closest('[data-uh-mid]');
+    if (c && window.BUI && BUI.parseUpMid) BUI.parseUpMid(c.getAttribute('data-uh-mid'));
   });
 }
 
