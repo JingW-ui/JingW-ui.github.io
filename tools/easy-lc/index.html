@@ -380,6 +380,30 @@ body.mob-list-open .mob-list-bar { display: flex; align-items: center; justify-c
 .practice-editor { position: relative; z-index: 1; display: block; width: 100%; height: 100%; min-height: 0; resize: none; border: none; border-radius: 0; background: transparent; color: transparent; -webkit-text-fill-color: transparent; caret-color: var(--text); overflow: auto; outline: none; -webkit-overflow-scrolling: touch; }
 .practice-editor::placeholder { color: var(--text-3); -webkit-text-fill-color: var(--text-3); }
 .practice-editor::selection { background: rgba(38, 179, 95, 0.20); }
+.code-brk { background: #dff3e7; box-shadow: inset 0 -2px 0 #26b35f; border-radius: 2px; }
+/* —— IDE 风格智能补全与参数提示 —— */
+.code-suggest { position: absolute; z-index: 30; display: flex; flex-direction: column; width: 330px; max-width: calc(100% - 16px); max-height: min(248px, calc(100% - 12px)); background: #fff; border: 1px solid #d9dde2; border-radius: 8px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16); overflow: hidden; font-family: var(--mono); font-size: 12.5px; color: var(--text); line-height: 1.4; text-align: left; }
+.code-suggest[hidden], .code-sighelp[hidden] { display: none; }
+.code-suggest-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 4px; overscroll-behavior: contain; }
+.code-suggest-item { display: flex; align-items: center; gap: 8px; min-height: 26px; padding: 4px 7px; border-radius: 5px; cursor: pointer; white-space: nowrap; }
+.code-suggest-item.active { background: #eaf5ee; }
+.code-suggest-ico { flex: 0 0 18px; width: 18px; height: 18px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 800; line-height: 1; }
+.ico-kw { color: #cf222e; background: #ffebe9; }
+.ico-fn { color: #0969da; background: #e8f1ff; }
+.ico-method { color: #8250df; background: #f3efff; }
+.ico-var, .ico-cls { color: #953800; background: #fff1e5; }
+.ico-mod { color: #0f7a43; background: #e8f7ee; }
+.code-suggest-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: #3c3c3c; }
+.code-suggest-item.active .code-suggest-label { color: #113c22; }
+.code-suggest-match { font-weight: 800; color: #111; }
+.code-suggest-kind { flex: none; color: #9a9fa5; font-size: 10.5px; }
+.code-suggest-detail { flex: none; padding: 7px 10px 8px; border-top: 1px solid #eceef0; background: #fafbfc; overflow: hidden; }
+.code-suggest-sig { font-size: 11.5px; font-weight: 700; color: #1f2328; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.code-suggest-doc { margin-top: 2px; font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif; font-size: 11.5px; color: #5b6168; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.code-sighelp { position: absolute; z-index: 29; display: flex; align-items: center; gap: 6px; max-width: calc(100% - 16px); padding: 5px 10px; background: #f6f8fa; border: 1px solid #dfe3e7; border-radius: 6px; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08); font-family: var(--mono); font-size: 11.5px; color: #57606a; white-space: nowrap; overflow: hidden; pointer-events: none; line-height: 1.5; }
+.code-sighelp .sig-arrow { color: #a0a6ad; font-size: 10px; flex: none; }
+.code-sighelp code { font: inherit; color: #1f2328; overflow: hidden; text-overflow: ellipsis; }
+.code-sighelp b { color: #0f7a43; font-weight: 800; background: #e8f7ee; border-radius: 3px; padding: 0 2px; }
 .code-statusbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 26px; padding: 0 12px; background: #fafafa; border-top: 1px solid var(--border-soft); font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; line-height: 1; }
 .code-statusbar span { white-space: nowrap; }
 .code-shell.fullscreen { position: fixed; inset: 12px; width: auto; height: auto !important; flex: none !important; z-index: 95; border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.18); }
@@ -562,6 +586,9 @@ body.is-resizing-code, body.is-resizing-code * { cursor: row-resize !important; 
     .code-gutter { width: 38px; padding: 12px 8px 12px 0; font-size: 11.5px; line-height: 20px; }
     .practice-editor, .practice-highlight { padding: 12px 12px 12px 46px; font-size: 12.5px; line-height: 20px; }
     .practice-editor { height: 340px; }
+    .code-suggest { width: 300px; font-size: 12px; max-height: min(236px, calc(100% - 12px)); }
+    .code-suggest-item { min-height: 32px; padding: 6px 8px; }
+    .code-sighelp { font-size: 11px; padding: 5px 8px; }
     .code-statusbar { height: 25px; padding: 0 10px; font-size: 10.5px; }
     .code-shell.fullscreen { inset: 0; border: none; border-radius: 0; }
     .code-resizer { flex: none; height: 20px; margin: 2px 0 0; background: transparent; }
@@ -719,10 +746,12 @@ body.is-resizing-code, body.is-resizing-code * { cursor: row-resize !important; 
                                         <svg class="icon-collapse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8H5a2 2 0 0 1-2-2V3M16 8h3a2 2 0 0 0 2-2V3M8 16H5a2 2 0 0 0-2 2v3M16 16h3a2 2 0 0 1 2 2v3"/></svg>
                                     </button>
                                 </div>
-                                <div class="code-editor-area">
+                                <div class="code-editor-area" id="lcCodeEditorArea">
                                     <div class="code-gutter" id="lcCodeGutter" aria-hidden="true">1</div>
                                     <pre class="practice-highlight" id="lcPracticeHighlight" aria-hidden="true"><code></code></pre>
-                                    <textarea class="practice-editor" id="lcPracticeCode" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" wrap="off" placeholder="在这里写 Python 3 代码…"></textarea>
+                                    <textarea class="practice-editor" id="lcPracticeCode" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" wrap="off" placeholder="在这里写 Python 3 代码…" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lcCodeSuggest" aria-label="Python 3 代码编辑器"></textarea>
+                                    <div class="code-suggest" id="lcCodeSuggest" role="listbox" aria-label="代码补全建议" hidden></div>
+                                    <div class="code-sighelp" id="lcCodeSigHelp" aria-live="polite" hidden></div>
                                 </div>
                                 <div class="code-statusbar">
                                     <span id="lcCodeSaved">已存储</span>
@@ -812,7 +841,7 @@ body.is-resizing-code, body.is-resizing-code * { cursor: row-resize !important; 
     var PY_KW = { 'False': 1, 'None': 1, 'True': 1, 'and': 1, 'as': 1, 'assert': 1, 'async': 1, 'await': 1, 'break': 1, 'class': 1, 'continue': 1, 'def': 1, 'del': 1, 'elif': 1, 'else': 1, 'except': 1, 'finally': 1, 'for': 1, 'from': 1, 'global': 1, 'if': 1, 'import': 1, 'in': 1, 'is': 1, 'lambda': 1, 'nonlocal': 1, 'not': 1, 'or': 1, 'pass': 1, 'raise': 1, 'return': 1, 'try': 1, 'while': 1, 'with': 1, 'yield': 1 };
     var PY_BI = { 'List': 1, 'Optional': 1, 'Dict': 1, 'Set': 1, 'Tuple': 1, 'Any': 1, 'deque': 1, 'Counter': 1, 'defaultdict': 1, 'int': 1, 'str': 1, 'float': 1, 'bool': 1, 'len': 1, 'range': 1, 'enumerate': 1, 'zip': 1, 'min': 1, 'max': 1, 'sum': 1, 'sorted': 1, 'set': 1, 'list': 1, 'dict': 1, 'tuple': 1, 'abs': 1, 'ord': 1, 'divmod': 1, 'print': 1, 'isinstance': 1, 'super': 1 };
     var PY_TOKEN = /(#[^\n]*)|([rRbBuUfF]{0,2}(?:"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'))|(\b\d+(?:\.\d+)?\b)|([A-Za-z_][A-Za-z0-9_]*)|([\s\S])/g;
-    function highlightPy(code) {
+    function highlightPy(code, marks) {
         var src = String(code == null ? '' : code);
         var out = '', m, prevKw = '';
         PY_TOKEN.lastIndex = 0;
@@ -831,7 +860,9 @@ body.is-resizing-code, body.is-resizing-code * { cursor: row-resize !important; 
                 out += cls ? '<span class="code-' + cls + '">' + esc(w) + '</span>' : esc(w);
                 prevKw = (w === 'def' || w === 'class') ? w : '';
             } else {
-                out += esc(m[5]);
+                var chHtml = esc(m[5]);
+                if (marks && marks[m.index]) chHtml = '<span class="code-brk">' + chHtml + '</span>';
+                out += chHtml;
                 if (m[5].trim()) prevKw = '';
             }
         }
@@ -1525,6 +1556,17 @@ body.is-resizing-code, body.is-resizing-code * { cursor: row-resize !important; 
         gutter.scrollTop = editor.scrollTop;
     }
 
+    function renderPracticeHighlight() {
+        var editor = document.getElementById('lcPracticeCode');
+        var pre = document.getElementById('lcPracticeHighlight');
+        if (!editor || !pre || !pre.firstElementChild) return;
+        var code = editor.value || '';
+        var pos = typeof editor.selectionStart === 'number' ? editor.selectionStart : 0;
+        var marks = editor.selectionStart === editor.selectionEnd ? computeBracketMatch(code, pos) : null;
+        lastBracketKey = marks ? Object.keys(marks).join(',') : '';
+        pre.firstElementChild.innerHTML = highlightPy(code, marks) + (code && code.charAt(code.length - 1) === '\n' ? ' ' : '');
+    }
+
     function updateCodePos() {
         var editor = document.getElementById('lcPracticeCode');
         var pos = document.getElementById('lcCodePos');
@@ -1532,14 +1574,15 @@ body.is-resizing-code, body.is-resizing-code * { cursor: row-resize !important; 
         var start = typeof editor.selectionStart === 'number' ? editor.selectionStart : 0;
         var rows = (editor.value || '').slice(0, start).split('\n');
         pos.textContent = '行 ' + rows.length + ', 列 ' + (rows[rows.length - 1].length + 1);
+        if (lastBracketKey === null) return;
+        var code = editor.value || '';
+        var marks = editor.selectionStart === editor.selectionEnd ? computeBracketMatch(code, start) : null;
+        var key = marks ? Object.keys(marks).join(',') : '';
+        if (key !== lastBracketKey) renderPracticeHighlight();
     }
 
     function syncPracticeHighlight() {
-        var editor = document.getElementById('lcPracticeCode');
-        var pre = document.getElementById('lcPracticeHighlight');
-        if (!editor || !pre || !pre.firstElementChild) return;
-        var code = editor.value || '';
-        pre.firstElementChild.innerHTML = highlightPy(code) + (code && code.charAt(code.length - 1) === '\n' ? ' ' : '');
+        renderPracticeHighlight();
         syncPracticeScroll();
         syncCodeGutter();
         updateCodePos();
@@ -1555,6 +1598,7 @@ body.is-resizing-code, body.is-resizing-code * { cursor: row-resize !important; 
         btn.title = on ? '退出全屏' : '全屏编辑';
         btn.setAttribute('aria-label', btn.title);
         document.body.classList.toggle('code-fullscreen', !!on);
+        hideEditorAssist();
         requestAnimationFrame(function () {
             syncPracticeHighlight();
             if (on) {
@@ -1563,6 +1607,1508 @@ body.is-resizing-code, body.is-resizing-code * { cursor: row-resize !important; 
             }
         });
     }
+
+/* —— IDE 风格代码编辑辅助：智能补全、参数提示、括号配对、智能缩进、注释切换 —— */
+    var LC_KEYWORDS = {
+        'False': '布尔值假：False',
+        'None': '空值：表示没有值',
+        'True': '布尔值真：True',
+        'and': '逻辑与：两边都为真时结果为真',
+        'as': '为导入的模块或捕获的异常起别名',
+        'assert': '断言条件为真，否则抛出 AssertionError',
+        'async': '声明异步函数',
+        'await': '等待异步操作完成',
+        'break': '立即跳出当前循环',
+        'class': '定义一个类',
+        'continue': '跳过本次循环，进入下一次迭代',
+        'def': '定义一个函数：def 函数名(参数):',
+        'del': '删除变量、元素或属性',
+        'elif': '条件判断的“否则如果”分支',
+        'else': '条件判断或循环的否则分支',
+        'except': '捕获并处理异常',
+        'finally': '无论是否发生异常都会执行的代码块',
+        'for': '遍历可迭代对象：for x in iterable:',
+        'from': '从模块中导入指定内容',
+        'global': '在函数内声明使用全局变量',
+        'if': '条件判断：if condition:',
+        'import': '导入模块',
+        'in': '判断元素是否在容器中，或配合 for 遍历',
+        'is': '判断两个对象是否为同一个对象（身份比较）',
+        'lambda': '定义匿名函数：lambda x: x + 1',
+        'nonlocal': '在嵌套函数中声明使用外层变量',
+        'not': '逻辑非',
+        'or': '逻辑或：任一边为真时结果为真',
+        'pass': '空语句，占位使用',
+        'raise': '主动抛出异常',
+        'return': '结束函数并返回结果',
+        'try': '尝试执行可能出错的代码',
+        'while': '条件循环：while condition:',
+        'with': '使用上下文管理器，自动管理资源',
+        'yield': '从生成器函数中产出一个值'
+    };
+    var LC_BUILTINS = {
+        len: { sig: 'len(obj) → int', doc: '返回对象中元素的数量（字符串、列表、元组、字典、集合等）' },
+        range: { sig: 'range(start, stop[, step]) → range', doc: '生成整数序列，常用于 for 循环遍历下标' },
+        enumerate: { sig: 'enumerate(iterable, start=0) → enumerate', doc: '同时遍历下标和元素，每次返回 (下标, 元素)' },
+        zip: { sig: 'zip(*iterables) → zip', doc: '并行遍历多个可迭代对象，按位置打包成元组' },
+        sorted: { sig: 'sorted(iterable, *, key=None, reverse=False) → list', doc: '返回排序后的新列表，不修改原对象' },
+        reversed: { sig: 'reversed(seq) → iterator', doc: '返回反向遍历的迭代器' },
+        sum: { sig: 'sum(iterable, start=0) → int/float', doc: '对可迭代对象中的所有元素求和' },
+        min: { sig: 'min(iterable, *, key=None, default=...)', doc: '返回可迭代对象中的最小值' },
+        max: { sig: 'max(iterable, *, key=None, default=...)', doc: '返回可迭代对象中的最大值' },
+        abs: { sig: 'abs(x) → int/float', doc: '返回数字的绝对值' },
+        any: { sig: 'any(iterable) → bool', doc: '只要有一个元素为真就返回 True' },
+        all: { sig: 'all(iterable) → bool', doc: '所有元素都为真时才返回 True' },
+        map: { sig: 'map(function, iterable, ...) → iterator', doc: '对每个元素应用函数，返回结果迭代器' },
+        filter: { sig: 'filter(function, iterable) → iterator', doc: '保留使函数返回真的元素' },
+        list: { sig: 'list(iterable=()) → list', doc: '创建列表，或把可迭代对象转换为列表' },
+        dict: { sig: 'dict(**kwargs) / dict(iterable) → dict', doc: '创建字典（键值对集合）' },
+        set: { sig: 'set(iterable=()) → set', doc: '创建集合，自动去除重复元素' },
+        tuple: { sig: 'tuple(iterable=()) → tuple', doc: '创建不可变的元组' },
+        str: { sig: 'str(object=\'\') → str', doc: '把对象转换为字符串' },
+        int: { sig: 'int(x=0, base=10) → int', doc: '把数字或字符串转换为整数' },
+        float: { sig: 'float(x=0.0) → float', doc: '把数字或字符串转换为浮点数' },
+        bool: { sig: 'bool(x=False) → bool', doc: '把对象转换为布尔值' },
+        print: { sig: 'print(*objects, sep=\' \', end=\'\\n\') → None', doc: '输出内容到控制台，用于调试查看变量' },
+        ord: { sig: 'ord(c) → int', doc: '返回单个字符对应的 Unicode 码点' },
+        chr: { sig: 'chr(i) → str', doc: '把 Unicode 码点转换为对应的字符' },
+        isinstance: { sig: 'isinstance(obj, class_or_tuple) → bool', doc: '判断对象是否为指定类型（或类型元组之一）' },
+        divmod: { sig: 'divmod(a, b) → (quotient, remainder)', doc: '同时返回除法的商和余数' },
+        pow: { sig: 'pow(base, exp, mod=None)', doc: '计算 base 的 exp 次幂，可带取模' },
+        round: { sig: 'round(number, ndigits=None)', doc: '对数字四舍五入，返回指定小数位数' },
+        format: { sig: 'format(value, format_spec=\'\') → str', doc: '按格式说明符格式化值' },
+        type: { sig: 'type(obj) → type', doc: '返回对象的类型' },
+        iter: { sig: 'iter(iterable) → iterator', doc: '获取可迭代对象的迭代器' },
+        next: { sig: 'next(iterator[, default])', doc: '返回迭代器的下一个元素' },
+        id: { sig: 'id(obj) → int', doc: '返回对象的唯一标识（内存地址）' },
+        repr: { sig: 'repr(obj) → str', doc: '返回对象的官方字符串表示' },
+        hash: { sig: 'hash(obj) → int', doc: '返回对象的哈希值（可哈希对象才可用）' },
+        bin: { sig: 'bin(x) → str', doc: '把整数转换为二进制字符串' },
+        hex: { sig: 'hex(x) → str', doc: '把整数转换为十六进制字符串' }
+    };
+    var LC_TYPES = {
+        List: { sig: 'List[int]', doc: '类型注解：元素类型为 int 的列表（来自 typing，LeetCode 已内置）' },
+        Dict: { sig: 'Dict[K, V]', doc: '类型注解：键值分别为 K、V 的字典（来自 typing）' },
+        Set: { sig: 'Set[T]', doc: '类型注解：元素类型为 T 的集合（来自 typing）' },
+        Tuple: { sig: 'Tuple[T1, T2]', doc: '类型注解：固定长度和元素类型的元组（来自 typing）' },
+        Optional: { sig: 'Optional[T]', doc: '类型注解：值可以为 T 或 None（来自 typing）' },
+        Any: { sig: 'Any', doc: '类型注解：任意类型（来自 typing）' },
+        deque: { sig: 'deque(iterable=())', doc: '双端队列：支持 O(1) 在两端 append / pop（from collections import deque）' },
+        Counter: { sig: 'Counter(iterable=None)', doc: '计数器：统计每个元素出现的次数（from collections import Counter）' },
+        defaultdict: { sig: 'defaultdict(default_factory)', doc: '带默认值的字典，访问不存在的键时自动创建（from collections import defaultdict）' },
+        ListNode: { sig: 'ListNode(val=0, next=None)', doc: '链表节点：包含 val 和 next 两个属性' },
+        TreeNode: { sig: 'TreeNode(val=0, left=None, right=None)', doc: '二叉树节点：包含 val、left、right 三个属性' }
+    };
+    var LC_MODULES = {
+        collections: { sig: 'collections', doc: '容器数据类型：deque、Counter、defaultdict、OrderedDict 等' },
+        heapq: { sig: 'heapq', doc: '最小堆工具：heappush、heappop、heapify 等' },
+        bisect: { sig: 'bisect', doc: '有序数组二分查找：bisect_left、bisect_right 等' },
+        math: { sig: 'math', doc: '数学函数：sqrt、floor、ceil、gcd 等' },
+        typing: { sig: 'typing', doc: '类型注解：List、Dict、Optional 等' },
+        itertools: { sig: 'itertools', doc: '迭代器工具：accumulate、permutations、combinations 等' },
+        functools: { sig: 'functools', doc: '高阶函数工具：lru_cache、cache、reduce 等' },
+        sys: { sig: 'sys', doc: 'Python 运行时相关：maxsize、setrecursionlimit 等' },
+        string: { sig: 'string', doc: '字符串常量：ascii_lowercase、digits 等' }
+    };
+    var LC_MODULE_MEMBERS = {
+        collections: {
+            deque: { kind: 'class', sig: 'deque(iterable=())', doc: '双端队列：支持 O(1) 在两端添加或弹出元素' },
+            Counter: { kind: 'class', sig: 'Counter(iterable=None)', doc: '计数器：统计每个元素出现的次数，返回字典状对象' },
+            defaultdict: { kind: 'class', sig: 'defaultdict(default_factory)', doc: '带默认值的字典，例如 defaultdict(int)' },
+            OrderedDict: { kind: 'class', sig: 'OrderedDict()', doc: '保持键插入顺序的字典' },
+            namedtuple: { kind: 'function', sig: 'namedtuple(typename, field_names)', doc: '创建带字段名的轻量级元组类' }
+        },
+        heapq: {
+            heappush: { sig: 'heapq.heappush(heap, item) → None', doc: '把元素加入最小堆，保持堆性质' },
+            heappop: { sig: 'heapq.heappop(heap) → item', doc: '弹出并返回最小堆中的最小元素' },
+            heapify: { sig: 'heapq.heapify(heap) → None', doc: '将列表原地转换为最小堆' },
+            heapreplace: { sig: 'heapq.heapreplace(heap, item) → item', doc: '弹出最小元素并加入新元素，返回被弹出的元素' },
+            heappushpop: { sig: 'heapq.heappushpop(heap, item) → item', doc: '先入堆再弹出最小元素，返回较小值' },
+            nlargest: { sig: 'heapq.nlargest(n, iterable) → list', doc: '返回最大的 n 个元素（降序）' },
+            nsmallest: { sig: 'heapq.nsmallest(n, iterable) → list', doc: '返回最小的 n 个元素（升序）' }
+        },
+        bisect: {
+            bisect_left: { sig: 'bisect.bisect_left(a, x, lo=0, hi=len(a)) → int', doc: '在有序列表中查找 x 的左侧插入位置' },
+            bisect_right: { sig: 'bisect.bisect_right(a, x, lo=0, hi=len(a)) → int', doc: '在有序列表中查找 x 的右侧插入位置' },
+            insort_left: { sig: 'bisect.insort_left(a, x) → None', doc: '把 x 插入有序列表，保持有序（放在相等元素左侧）' },
+            insort_right: { sig: 'bisect.insort_right(a, x) → None', doc: '把 x 插入有序列表，保持有序（放在相等元素右侧）' }
+        },
+        math: {
+            sqrt: { sig: 'math.sqrt(x) → float', doc: '返回 x 的平方根' },
+            isqrt: { sig: 'math.isqrt(n) → int', doc: '返回非负整数 n 的整数平方根（向下取整）' },
+            floor: { sig: 'math.floor(x) → int', doc: '向下取整' },
+            ceil: { sig: 'math.ceil(x) → int', doc: '向上取整' },
+            gcd: { sig: 'math.gcd(*integers) → int', doc: '返回所有参数的最大公约数' },
+            lcm: { sig: 'math.lcm(*integers) → int', doc: '返回所有参数的最小公倍数' },
+            factorial: { sig: 'math.factorial(n) → int', doc: '返回 n 的阶乘' },
+            comb: { sig: 'math.comb(n, k) → int', doc: '返回从 n 个元素中取 k 个的组合数' },
+            inf: { kind: 'variable', sig: 'math.inf', doc: '正无穷大浮点数' },
+            pi: { kind: 'variable', sig: 'math.pi', doc: '圆周率 π 的近似值' }
+        },
+        typing: {
+            List: { kind: 'class', sig: 'List[T]', doc: '列表类型注解' },
+            Dict: { kind: 'class', sig: 'Dict[K, V]', doc: '字典类型注解' },
+            Set: { kind: 'class', sig: 'Set[T]', doc: '集合类型注解' },
+            Tuple: { kind: 'class', sig: 'Tuple[T, ...]', doc: '元组类型注解' },
+            Optional: { kind: 'class', sig: 'Optional[T]', doc: '可选类型注解：T 或 None' },
+            Any: { kind: 'class', sig: 'Any', doc: '任意类型注解' },
+            Union: { kind: 'class', sig: 'Union[T1, T2]', doc: '联合类型注解' }
+        },
+        itertools: {
+            accumulate: { sig: 'itertools.accumulate(iterable) → iterator', doc: '返回前缀和（或累计函数结果）迭代器' },
+            permutations: { sig: 'itertools.permutations(iterable, r=None) → iterator', doc: '返回所有长度为 r 的排列' },
+            combinations: { sig: 'itertools.combinations(iterable, r) → iterator', doc: '返回所有长度为 r 的组合（不重复、不计顺序）' },
+            product: { sig: 'itertools.product(*iterables) → iterator', doc: '返回多个可迭代对象的笛卡尔积' },
+            groupby: { sig: 'itertools.groupby(iterable, key=None) → iterator', doc: '按 key 对相邻元素分组' }
+        },
+        functools: {
+            lru_cache: { sig: 'functools.lru_cache(maxsize=None)', doc: '装饰器：缓存函数结果（记忆化搜索）' },
+            cache: { sig: 'functools.cache(user_function)', doc: '装饰器：无容量限制的缓存' },
+            reduce: { sig: 'functools.reduce(function, iterable[, initializer])', doc: '对序列元素依次累积计算' },
+            cmp_to_key: { sig: 'functools.cmp_to_key(mycmp)', doc: '把比较函数转换为排序钥匙函数' }
+        },
+        sys: {
+            maxsize: { kind: 'variable', sig: 'sys.maxsize', doc: '当前平台上整数的最大值' },
+            setrecursionlimit: { sig: 'sys.setrecursionlimit(limit)', doc: '设置递归调用深度上限' },
+            stdin: { kind: 'variable', sig: 'sys.stdin', doc: '标准输入流' },
+            stdout: { kind: 'variable', sig: 'sys.stdout', doc: '标准输出流' }
+        },
+        string: {
+            ascii_lowercase: { kind: 'variable', sig: 'string.ascii_lowercase', doc: '字符串 \'abcdefghijklmnopqrstuvwxyz\'' },
+            ascii_uppercase: { kind: 'variable', sig: 'string.ascii_uppercase', doc: '字符串 \'ABCDEFGHIJKLMNOPQRSTUVWXYZ\'' },
+            digits: { kind: 'variable', sig: 'string.digits', doc: '字符串 \'0123456789\'' }
+        }
+    };
+    var LC_TYPE_MEMBERS = {
+        str: {
+            strip: { sig: 'str.strip([chars]) → str', doc: '去除字符串两端的空白字符（或指定字符集）' },
+            split: { sig: 'str.split(sep=None, maxsplit=-1) → list', doc: '按分隔符切分字符串，返回子串列表；不传参数按空白切分' },
+            join: { sig: 'str.join(iterable) → str', doc: '用当前字符串连接可迭代对象中的字符串，例如 ",".join([...])' },
+            startswith: { sig: 'str.startswith(prefix[, start[, end]]) → bool', doc: '判断字符串是否以指定前缀开头' },
+            endswith: { sig: 'str.endswith(suffix[, start[, end]]) → bool', doc: '判断字符串是否以指定后缀结尾' },
+            replace: { sig: 'str.replace(old, new, count=-1) → str', doc: '返回替换后的新字符串，可限制替换次数' },
+            find: { sig: 'str.find(sub[, start[, end]]) → int', doc: '返回子串第一次出现的下标，找不到返回 -1' },
+            rfind: { sig: 'str.rfind(sub[, start[, end]]) → int', doc: '返回子串最后一次出现的下标，找不到返回 -1' },
+            index: { sig: 'str.index(sub[, start[, end]]) → int', doc: '返回子串第一次出现的下标，找不到抛出 ValueError' },
+            count: { sig: 'str.count(sub[, start[, end]]) → int', doc: '统计子串出现的次数' },
+            lower: { sig: 'str.lower() → str', doc: '返回全部转换为小写的新字符串' },
+            upper: { sig: 'str.upper() → str', doc: '返回全部转换为大写的新字符串' },
+            isdigit: { sig: 'str.isdigit() → bool', doc: '判断字符串是否全部由数字字符组成' },
+            isalpha: { sig: 'str.isalpha() → bool', doc: '判断字符串是否全部由字母组成（至少一个字符）' },
+            isalnum: { sig: 'str.isalnum() → bool', doc: '判断字符串是否全部由字母或数字组成' },
+            isspace: { sig: 'str.isspace() → bool', doc: '判断字符串是否全部由空白字符组成' },
+            islower: { sig: 'str.islower() → bool', doc: '判断字符串中的字母是否全为小写' },
+            isupper: { sig: 'str.isupper() → bool', doc: '判断字符串中的字母是否全为大写' },
+            zfill: { sig: 'str.zfill(width) → str', doc: '在字符串左侧用 0 填充到指定宽度' },
+            ljust: { sig: 'str.ljust(width, fillchar=\' \') → str', doc: '在字符串右侧用指定字符填充到指定宽度' },
+            rjust: { sig: 'str.rjust(width, fillchar=\' \') → str', doc: '在字符串左侧用指定字符填充到指定宽度' },
+            center: { sig: 'str.center(width, fillchar=\' \') → str', doc: '把字符串居中，并用指定字符填充两侧' },
+            format: { sig: 'str.format(*args, **kwargs) → str', doc: '格式化字符串，用 {} 占位' },
+            lstrip: { sig: 'str.lstrip([chars]) → str', doc: '去除字符串左端的空白字符（或指定字符）' },
+            rstrip: { sig: 'str.rstrip([chars]) → str', doc: '去除字符串右端的空白字符（或指定字符）' },
+            rsplit: { sig: 'str.rsplit(sep=None, maxsplit=-1) → list', doc: '从右侧开始按分隔符切分字符串' },
+            splitlines: { sig: 'str.splitlines() → list', doc: '按行切分字符串，返回行列表' },
+            partition: { sig: 'str.partition(sep) → (head, sep, tail)', doc: '从左侧按首次出现的分隔符切成三部分' },
+            rpartition: { sig: 'str.rpartition(sep) → (head, sep, tail)', doc: '从右侧按首次出现的分隔符切成三部分' },
+            capitalize: { sig: 'str.capitalize() → str', doc: '首字母大写，其余字母小写' },
+            title: { sig: 'str.title() → str', doc: '每个单词首字母大写' },
+            swapcase: { sig: 'str.swapcase() → str', doc: '大小写互换' },
+            encode: { sig: 'str.encode(encoding=\'utf-8\') → bytes', doc: '按指定编码把字符串编码为字节串' }
+        },
+        list: {
+            append: { sig: 'list.append(x) → None', doc: '在列表末尾添加元素 x（原地修改）' },
+            pop: { sig: 'list.pop([i]) → item', doc: '删除并返回指定下标元素，默认删除最后一个' },
+            extend: { sig: 'list.extend(iterable) → None', doc: '把可迭代对象中的元素依次追加到列表末尾' },
+            insert: { sig: 'list.insert(i, x) → None', doc: '在下标 i 处插入元素 x' },
+            remove: { sig: 'list.remove(x) → None', doc: '删除列表中第一个等于 x 的元素' },
+            sort: { sig: 'list.sort(*, key=None, reverse=False) → None', doc: '原地排序列表，可指定 key 和 reverse' },
+            reverse: { sig: 'list.reverse() → None', doc: '原地反转列表元素顺序' },
+            count: { sig: 'list.count(x) → int', doc: '返回元素 x 在列表中出现的次数' },
+            index: { sig: 'list.index(x[, start[, end]]) → int', doc: '返回元素 x 第一次出现的下标，找不到抛出 ValueError' },
+            copy: { sig: 'list.copy() → list', doc: '返回列表的浅拷贝' },
+            clear: { sig: 'list.clear() → None', doc: '清空列表中的所有元素' }
+        },
+        dict: {
+            get: { sig: 'dict.get(key, default=None) → value', doc: '返回键对应的值，键不存在时返回 default，不会报错' },
+            items: { sig: 'dict.items() → view', doc: '返回所有键值对 (key, value) 的视图，可用于遍历' },
+            keys: { sig: 'dict.keys() → view', doc: '返回所有键的视图' },
+            values: { sig: 'dict.values() → view', doc: '返回所有值的视图' },
+            setdefault: { sig: 'dict.setdefault(key, default=None) → value', doc: '键存在则返回对应值，不存在则插入 default 并返回它' },
+            update: { sig: 'dict.update(other, **kwargs) → None', doc: '用另一个字典或键值对更新当前字典' },
+            pop: { sig: 'dict.pop(key[, default]) → value', doc: '删除指定键并返回其值，键不存在时返回 default' },
+            popitem: { sig: 'dict.popitem() → (key, value)', doc: '删除并返回最后插入的键值对' },
+            copy: { sig: 'dict.copy() → dict', doc: '返回字典的浅拷贝' },
+            clear: { sig: 'dict.clear() → None', doc: '清空字典' }
+        },
+        set: {
+            add: { sig: 'set.add(x) → None', doc: '向集合中添加元素 x' },
+            remove: { sig: 'set.remove(x) → None', doc: '删除元素 x，不存在时抛出 KeyError' },
+            discard: { sig: 'set.discard(x) → None', doc: '删除元素 x，不存在时不报错' },
+            union: { sig: 'set.union(*others) → set', doc: '返回与其它集合的并集' },
+            intersection: { sig: 'set.intersection(*others) → set', doc: '返回与其它集合的交集' },
+            difference: { sig: 'set.difference(*others) → set', doc: '返回与其它集合的差集' },
+            issubset: { sig: 'set.issubset(other) → bool', doc: '判断当前集合是否为另一个集合的子集' },
+            issuperset: { sig: 'set.issuperset(other) → bool', doc: '判断当前集合是否包含另一个集合' },
+            update: { sig: 'set.update(*others) → None', doc: '把其它集合的元素加入当前集合' },
+            pop: { sig: 'set.pop() → item', doc: '删除并返回集合中的一个任意元素' },
+            copy: { sig: 'set.copy() → set', doc: '返回集合的浅拷贝' },
+            clear: { sig: 'set.clear() → None', doc: '清空集合' }
+        },
+        tuple: {
+            count: { sig: 'tuple.count(x) → int', doc: '返回元素 x 在元组中出现的次数' },
+            index: { sig: 'tuple.index(x[, start[, end]]) → int', doc: '返回元素 x 第一次出现的下标' }
+        },
+        deque: {
+            append: { sig: 'deque.append(x) → None', doc: '在队尾（右端）添加元素' },
+            appendleft: { sig: 'deque.appendleft(x) → None', doc: '在队头（左端）添加元素' },
+            pop: { sig: 'deque.pop() → item', doc: '删除并返回队尾（右端）元素' },
+            popleft: { sig: 'deque.popleft() → item', doc: '删除并返回队头（左端）元素' },
+            extend: { sig: 'deque.extend(iterable) → None', doc: '在队尾依次追加多个元素' },
+            extendleft: { sig: 'deque.extendleft(iterable) → None', doc: '在队头依次添加多个元素（结果顺序会反转）' },
+            rotate: { sig: 'deque.rotate(n=1) → None', doc: '把元素循环移动 n 步，正数向右、负数向左' },
+            count: { sig: 'deque.count(x) → int', doc: '统计元素 x 出现的次数' },
+            remove: { sig: 'deque.remove(x) → None', doc: '删除第一个等于 x 的元素' },
+            clear: { sig: 'deque.clear() → None', doc: '清空双端队列' }
+        },
+        Counter: {
+            most_common: { sig: 'Counter.most_common(n=None) → list', doc: '返回出现次数最多的前 n 个元素及其次数，[(元素, 次数), ...]' },
+            update: { sig: 'Counter.update(iterable_or_mapping) → None', doc: '把新元素的计数累加到当前计数器' },
+            elements: { sig: 'Counter.elements() → iterator', doc: '按计数重复产出元素' },
+            subtract: { sig: 'Counter.subtract(iterable_or_mapping) → None', doc: '从计数中减去新元素的出现次数' },
+            get: { sig: 'Counter.get(key, default=0) → int', doc: '返回元素的计数，不存在时返回 default' },
+            keys: { sig: 'Counter.keys() → view', doc: '返回所有元素（键）的视图' },
+            values: { sig: 'Counter.values() → view', doc: '返回所有计数的视图' },
+            items: { sig: 'Counter.items() → view', doc: '返回 (元素, 次数) 对的视图' }
+        },
+        int: {
+            bit_count: { sig: 'int.bit_count() → int', doc: '返回整数二进制表示中 1 的个数（Python 3.10+）' },
+            bit_length: { sig: 'int.bit_length() → int', doc: '返回表示该整数所需的二进制位数' }
+        },
+        ListNode: {
+            val: { kind: 'field', sig: 'node.val: int', doc: '当前节点存储的值' },
+            next: { kind: 'field', sig: 'node.next: ListNode | None', doc: '指向下一个节点的引用，末尾为 None' }
+        },
+        TreeNode: {
+            val: { kind: 'field', sig: 'node.val: int', doc: '当前节点存储的值' },
+            left: { kind: 'field', sig: 'node.left: TreeNode | None', doc: '左子节点引用' },
+            right: { kind: 'field', sig: 'node.right: TreeNode | None', doc: '右子节点引用' }
+        }
+    };
+    var LC_GENERIC_METHODS = ['append', 'pop', 'appendleft', 'popleft', 'get', 'items', 'keys', 'values', 'split', 'strip', 'join', 'startswith', 'endswith', 'replace', 'lower', 'upper', 'sort', 'reverse', 'count', 'index', 'add', 'remove', 'discard', 'update', 'extend', 'insert', 'most_common', 'setdefault'];
+    var LC_METHOD_TYPES = ['str', 'list', 'dict', 'set', 'deque', 'Counter', 'tuple', 'int'];
+
+    function lcTypeInfo(raw) {
+        var t = String(raw || '').trim();
+        if (!t) return { type: '', ann: '', elem: '' };
+        var elem = '';
+        var em = t.match(/(?:List|list|Set|set|Tuple|tuple)\[\s*([A-Za-z_]\w*)/);
+        if (em) elem = normalizeLcType(em[1]);
+        var type = normalizeLcType(t);
+        return { type: type, ann: t, elem: elem };
+    }
+    function normalizeLcType(raw) {
+        var t = String(raw || '').trim();
+        if (!t) return '';
+        if (/ListNode/.test(t)) return 'ListNode';
+        if (/TreeNode/.test(t)) return 'TreeNode';
+        if (/defaultdict/.test(t)) return 'dict';
+        if (/Counter/.test(t)) return 'Counter';
+        if (/deque/i.test(t)) return 'deque';
+        if (/(?:^|\W)(?:List|list)\s*\[/.test(t) || /\blist\b/.test(t)) return 'list';
+        if (/(?:^|\W)(?:Dict|dict)\s*\[/.test(t) || /\bdict\b/.test(t)) return 'dict';
+        if (/(?:^|\W)(?:Set|set)\s*\[/.test(t) || /\bset\b/.test(t)) return 'set';
+        if (/(?:^|\W)(?:Tuple|tuple)\s*\[/.test(t) || /\btuple\b/.test(t)) return 'tuple';
+        if (/\bstr\b/.test(t) || /\bstring\b/.test(t)) return 'str';
+        if (/\bbool\b/.test(t)) return 'bool';
+        if (/\bfloat\b/.test(t)) return 'float';
+        if (/\bint\b/.test(t)) return 'int';
+        return '';
+    }
+    function sanitizePy(code) {
+        var src = String(code || ''), out = '', i = 0, n = src.length;
+        while (i < n) {
+            var c = src.charAt(i);
+            if (c === '#') {
+                while (i < n && src.charAt(i) !== '\n') i++;
+                continue;
+            }
+            if (c === '"' || c === "'") {
+                var q = c;
+                var triple = src.substr(i, 3) === q + q + q;
+                var j = i + (triple ? 3 : 1);
+                while (j < n) {
+                    var cj = src.charAt(j);
+                    if (cj === '\\') { j += 2; continue; }
+                    if (triple) {
+                        if (src.substr(j, 3) === q + q + q) { j += 3; break; }
+                        j++;
+                        continue;
+                    }
+                    if (cj === q) { j++; break; }
+                    if (cj === '\n') break;
+                    j++;
+                }
+                var seg = src.slice(i, Math.min(j, n));
+                var nl = (seg.match(/\n/g) || []).length;
+                out += '""';
+                while (nl-- > 0) out += '\n';
+                i = j;
+                continue;
+            }
+            out += c;
+            i++;
+        }
+        return out;
+    }
+    function pyScanState(code, pos) {
+        var src = String(code || ''), n = Math.min(Math.max(0, pos == null ? src.length : pos), src.length);
+        var i = 0, state = 'code', quote = '', triple = false;
+        while (i < n) {
+            var c = src.charAt(i);
+            if (state === 'comment') {
+                if (c === '\n') state = 'code';
+                i++;
+                continue;
+            }
+            if (state === 'string') {
+                if (triple) {
+                    if (src.substr(i, quote.length) === quote) { i += quote.length; state = 'code'; continue; }
+                    i++;
+                    continue;
+                }
+                if (c === '\\') { i += 2; continue; }
+                if (c === quote) { state = 'code'; i++; continue; }
+                if (c === '\n') { state = 'code'; i++; continue; }
+                i++;
+                continue;
+            }
+            if (c === '#') { state = 'comment'; i++; continue; }
+            if (c === '"' || c === "'") {
+                if (src.substr(i, 3) === c + c + c) { quote = c + c + c; triple = true; state = 'string'; i += 3; }
+                else { quote = c; triple = false; state = 'string'; i++; }
+                continue;
+            }
+            i++;
+        }
+        return { state: state, quote: quote, triple: triple };
+    }
+    function scanPyBrackets(code, end) {
+        var src = String(code || '');
+        var n = end == null ? src.length : Math.min(Math.max(0, end), src.length);
+        var pairs = {}, stack = [], i = 0, state = 'code', quote = '', triple = false;
+        while (i < n) {
+            var c = src.charAt(i);
+            if (state === 'comment') {
+                if (c === '\n') state = 'code';
+                i++;
+                continue;
+            }
+            if (state === 'string') {
+                if (triple) {
+                    if (src.substr(i, quote.length) === quote) { i += quote.length; state = 'code'; continue; }
+                    i++;
+                    continue;
+                }
+                if (c === '\\') { i += 2; continue; }
+                if (c === quote) { state = 'code'; i++; continue; }
+                if (c === '\n') { state = 'code'; i++; continue; }
+                i++;
+                continue;
+            }
+            if (c === '#') { state = 'comment'; i++; continue; }
+            if (c === '"' || c === "'") {
+                if (src.substr(i, 3) === c + c + c) { quote = c + c + c; triple = true; state = 'string'; i += 3; }
+                else { quote = c; triple = false; state = 'string'; i++; }
+                continue;
+            }
+            if (c === '(' || c === '[' || c === '{') { stack.push({ ch: c, idx: i }); i++; continue; }
+            if (c === ')' || c === ']' || c === '}') {
+                var open = c === ')' ? '(' : (c === ']' ? '[' : '{');
+                if (stack.length && stack[stack.length - 1].ch === open) {
+                    var fr = stack.pop();
+                    pairs[fr.idx] = i;
+                    pairs[i] = fr.idx;
+                }
+                i++;
+                continue;
+            }
+            i++;
+        }
+        return { pairs: pairs, stack: stack };
+    }
+    function computeBracketMatch(code, pos) {
+        var isBr = function (ch) { return ch === '(' || ch === ')' || ch === '[' || ch === ']' || ch === '{' || ch === '}'; };
+        var src = String(code || '');
+        var cand = -1;
+        if (pos < src.length && isBr(src.charAt(pos))) cand = pos;
+        else if (pos > 0 && isBr(src.charAt(pos - 1))) cand = pos - 1;
+        if (cand < 0) return null;
+        var scan = scanPyBrackets(src, src.length);
+        var mate = scan.pairs[cand];
+        if (mate == null) return null;
+        var marks = {};
+        marks[cand] = 1;
+        marks[mate] = 1;
+        return marks;
+    }
+    function splitTopLevel(str) {
+        var src = String(str || ''), out = [], depth = 0, cur = '', quote = '';
+        for (var i = 0; i < src.length; i++) {
+            var c = src.charAt(i);
+            if (quote) {
+                cur += c;
+                if (c === '\\') { if (i + 1 < src.length) { cur += src.charAt(++i); } continue; }
+                if (c === quote) quote = '';
+                continue;
+            }
+            if (c === '"' || c === "'") { quote = c; cur += c; continue; }
+            if (c === '(' || c === '[' || c === '{') depth++;
+            else if (c === ')' || c === ']' || c === '}') depth = Math.max(0, depth - 1);
+            if (c === ',' && depth === 0) { out.push(cur); cur = ''; continue; }
+            cur += c;
+        }
+        if (cur.trim() || out.length) out.push(cur);
+        return out;
+    }
+    function parseCodeSymbols(code) {
+        var clean = sanitizePy(code);
+        var info = { params: {}, paramOrder: [], vars: {}, attrs: {}, funcs: {}, classes: {}, typeMap: {}, elemMap: {} };
+        var reDef = /\bdef\s+([A-Za-z_]\w*)\s*\(([^)]*)\)/g, dm;
+        while ((dm = reDef.exec(clean))) {
+            var fname = dm[1];
+            var segs = splitTopLevel(dm[2]);
+            var sigParams = [];
+            for (var si = 0; si < segs.length; si++) {
+                var ps = segs[si].trim();
+                if (!ps || ps === '*' || ps === '/') continue;
+                var pm = ps.match(/^(\*{0,2})([A-Za-z_]\w*)\s*(?::\s*([^=]+?))?\s*(?:=\s*(.+))?$/);
+                if (!pm) continue;
+                var pname = pm[2];
+                var ann = (pm[3] || '').trim();
+                if (pname === 'self' || pname === 'cls') {
+                    if (pname === 'self' && !info.vars.self) {
+                        info.vars.self = { kind: 'variable', sig: 'self', doc: '当前 Solution 实例对象' };
+                        info.varOrder = info.varOrder || [];
+                        info.varOrder.push('self');
+                    }
+                    continue;
+                }
+                sigParams.push(ps);
+                var ti = lcTypeInfo(ann);
+                if (!info.params[pname]) info.paramOrder.push(pname);
+                info.params[pname] = { name: pname, ann: ti.ann, type: ti.type, func: fname };
+                if (ti.type) { info.typeMap[pname] = ti.type; if (ti.elem) info.elemMap[pname] = ti.elem; }
+            }
+            if (fname.indexOf('__') !== 0) {
+                info.funcs[fname] = { sig: fname + '(' + sigParams.join(', ') + ')', doc: '当前代码中定义的函数' };
+            }
+        }
+        var reClass = /\bclass\s+([A-Za-z_]\w*)/g, cm;
+        while ((cm = reClass.exec(clean))) {
+            info.classes[cm[1]] = { sig: cm[1], doc: '当前代码中定义的类' };
+        }
+        var lines = clean.split('\n');
+        var varOrder = info.varOrder || [];
+        for (var li = 0; li < lines.length; li++) {
+            var line = lines[li];
+            var sAt = line.match(/^\s*self\.([A-Za-z_]\w*)\s*(?::\s*([^=]+?))?\s*=(?!=)\s*(.+)$/);
+            if (sAt) {
+                var atName = sAt[1], atAnn = (sAt[2] || '').trim(), atExpr = sAt[3].trim();
+                var atType = normalizeLcType(atAnn) || inferTypeFromExpr(atExpr, info);
+                info.attrs[atName] = { name: atName, ann: atAnn, type: atType, expr: atExpr };
+                continue;
+            }
+            var am = line.match(/^\s*([A-Za-z_]\w*)\s*(?::\s*([^=]+?))?\s*=(?!=)\s*(.+)$/);
+            if (am && !PY_KW[am[1]]) {
+                var name = am[1], ann2 = (am[2] || '').trim(), expr = am[3].trim();
+                var tit = lcTypeInfo(ann2);
+                var type2 = tit.type || inferTypeFromExpr(expr, info);
+                info.vars[name] = { name: name, ann: tit.ann, type: type2, kind: 'variable', expr: expr };
+                if (type2) info.typeMap[name] = type2;
+                if (tit.elem) info.elemMap[name] = tit.elem;
+                if (varOrder.indexOf(name) === -1) varOrder.push(name);
+            }
+        }
+        var reFor = /\bfor\s+([A-Za-z_]\w*)(?:\s*,\s*([A-Za-z_]\w*))?\s+in\s+([^:\n]+):/g, fm;
+        while ((fm = reFor.exec(clean))) {
+            var f1 = fm[1], f2 = fm[2], itExpr = (fm[3] || '').trim();
+            var et = inferElementType(itExpr, info);
+            var fnames = f2 ? [f1, f2] : [f1];
+            for (var fi = 0; fi < fnames.length; fi++) {
+                var fn = fnames[fi];
+                if (PY_KW[fn]) continue;
+                if (!info.vars[fn]) {
+                    info.vars[fn] = { name: fn, ann: '', type: f2 && fi === 1 ? '' : et, kind: 'variable', loop: true };
+                    if (et && !f2) info.typeMap[fn] = et;
+                    if (varOrder.indexOf(fn) === -1) varOrder.push(fn);
+                }
+            }
+        }
+        info.varOrder = varOrder;
+        return info;
+    }
+    function inferTypeFromExpr(expr, info) {
+        var e = String(expr || '').trim();
+        if (!e) return '';
+        // 去掉外层多余括号
+        while (e.charAt(0) === '(' && e.charAt(e.length - 1) === ')' && scanPyBrackets(e, e.length).pairs[0] === e.length - 1) {
+            e = e.slice(1, -1).trim();
+        }
+        if (e.charAt(0) === '[') return 'list';
+        if (e.charAt(0) === '{') {
+            if (/^\{\s*\}$/.test(e)) return 'dict';
+            return e.indexOf(':') >= 0 ? 'dict' : 'set';
+        }
+        if (/^(?:set)\s*\(/.test(e)) return 'set';
+        if (/^(?:dict|defaultdict)\s*\(/.test(e)) return 'dict';
+        if (/^list\s*\(/.test(e)) return 'list';
+        if (/^str\s*\(/.test(e)) return 'str';
+        if (/^deque\s*\(/.test(e)) return 'deque';
+        if (/^Counter\s*\(/.test(e)) return 'Counter';
+        if (/^TreeNode\s*\(/.test(e)) return 'TreeNode';
+        if (/^ListNode\s*\(/.test(e)) return 'ListNode';
+        if (/^[rRbBuUfF]{0,2}""/.test(e) || /^[rRbBuUfF]{0,2}''/.test(e)) return 'str';
+        if (/^sorted\s*\(/.test(e)) return 'list';
+        if (/^enumerate\s*\(/.test(e)) return 'tuple';
+        if (/^zip\s*\(/.test(e)) return 'tuple';
+        if (/^-?\d+$/.test(e)) return 'int';
+        if (/^-?\d+\.\d+/.test(e)) return 'float';
+        if (e === 'True' || e === 'False') return 'bool';
+        var idm = e.match(/^([A-Za-z_]\w*)\b/);
+        if (idm && info && info.typeMap && info.typeMap[idm[1]]) return info.typeMap[idm[1]];
+        return '';
+    }
+    function inferElementType(expr, info) {
+        var e = String(expr || '').trim();
+        if (/^range\s*\(/.test(e)) return 'int';
+        if (/^enumerate\s*\(/.test(e) || /^zip\s*\(/.test(e) || /\.items\s*\(/.test(e) || /^enumerate\b/.test(e)) return 'tuple';
+        var idm = e.match(/^([A-Za-z_]\w*)\b/);
+        if (idm) {
+            if (info && info.elemMap && info.elemMap[idm[1]]) return info.elemMap[idm[1]];
+            if (info && info.typeMap && info.typeMap[idm[1]] === 'str') return 'str';
+            if (info && info.typeMap && info.typeMap[idm[1]] === 'dict') return '';
+        }
+        return '';
+    }
+    function propertyType(type, prop) {
+        if (!type) return '';
+        if (type === 'ListNode') {
+            if (prop === 'next') return 'ListNode';
+            if (prop === 'val') return 'int';
+        }
+        if (type === 'TreeNode') {
+            if (prop === 'left' || prop === 'right') return 'TreeNode';
+            if (prop === 'val') return 'int';
+        }
+        return '';
+    }
+    function inferReceiverType(receiver, info) {
+        if (!receiver) return '';
+        if (receiver === 'self') return 'Solution';
+        var parts = receiver.split('.');
+        var t = '';
+        if (parts[0] === 'self') {
+            var attr = info && info.attrs && info.attrs[parts[1]];
+            t = attr ? attr.type : '';
+            for (var i = 2; i < parts.length; i++) t = propertyType(t, parts[i]);
+            return t;
+        }
+        t = (info && info.typeMap && info.typeMap[parts[0]]) || '';
+        for (var j = 1; j < parts.length; j++) t = propertyType(t, parts[j]);
+        return t;
+    }
+    var LC_KIND_META = {
+        keyword: { icon: 'K', cls: 'ico-kw', label: '关键字' },
+        builtin: { icon: 'ƒ', cls: 'ico-fn', label: '内置函数' },
+        function: { icon: 'ƒ', cls: 'ico-fn', label: '函数' },
+        method: { icon: 'ƒ', cls: 'ico-method', label: '方法' },
+        class: { icon: 'C', cls: 'ico-cls', label: '类型' },
+        module: { icon: 'M', cls: 'ico-mod', label: '模块' },
+        variable: { icon: 'x', cls: 'ico-var', label: '变量' },
+        param: { icon: 'x', cls: 'ico-var', label: '参数' },
+        field: { icon: 'x', cls: 'ico-var', label: '属性' }
+    };
+    function makeLcItem(label, kind, sig, doc, score, insertText) {
+        return { label: label, insertText: insertText || label, kind: kind, sig: sig || label, doc: doc || '', score: score || 0, matchLen: 0 };
+    }
+    function matchPrefixInfo(label, prefix) {
+        if (!prefix) return { ok: true, ci: false };
+        if (label.indexOf(prefix) === 0) return { ok: true, ci: false };
+        if (label.toLowerCase().indexOf(prefix.toLowerCase()) === 0) return { ok: true, ci: true };
+        return { ok: false, ci: false };
+    }
+    function getCompletionContext(editor) {
+        if (!editor || editor.selectionStart !== editor.selectionEnd) return null;
+        var code = editor.value || '', pos = editor.selectionEnd;
+        var state = pyScanState(code, pos);
+        if (state.state === 'comment' || state.state === 'string') return { blocked: true };
+        var before = code.slice(0, pos);
+        var lineStart = before.lastIndexOf('\n') + 1;
+        var line = before.slice(lineStart);
+        var fromM = line.match(/^\s*from\s+([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)\s+import\s+([A-Za-z_]\w*)?$/);
+        if (fromM) {
+            var fpref = fromM[2] || '';
+            return { mode: 'module-import', module: fromM[1], prefix: fpref, replaceStart: pos - fpref.length };
+        }
+        var impM = line.match(/^\s*import\s+([A-Za-z_]\w*)?$/);
+        if (impM) {
+            var ipref = impM[1] || '';
+            return { mode: 'modules', prefix: ipref, replaceStart: pos - ipref.length };
+        }
+        var dotM = before.match(/([A-Za-z_]\w*(?:\s*\.\s*[A-Za-z_]\w*)*)\s*\.\s*([A-Za-z_]\w*)?$/);
+        if (dotM) {
+            var receiver = dotM[1].replace(/\s+/g, '');
+            var dpref = dotM[2] || '';
+            return { mode: 'member', receiver: receiver, prefix: dpref, replaceStart: pos - dpref.length };
+        }
+        var wordM = before.match(/([A-Za-z_]\w*)$/);
+        if (wordM) {
+            var wpref = wordM[1];
+            var prevCh = before.charAt(pos - wpref.length - 1);
+            if (prevCh && /\d/.test(prevCh)) return { blocked: true };
+            return { mode: 'normal', prefix: wpref, replaceStart: pos - wpref.length };
+        }
+        return { mode: 'normal', prefix: '', replaceStart: pos };
+    }
+    function buildCompletionItems(ctx, info, manual) {
+        var items = [];
+        var i, label, entry, mi;
+        if (!ctx || ctx.blocked) return items;
+        if (ctx.mode === 'modules') {
+            var mkeys = Object.keys(LC_MODULES);
+            for (i = 0; i < mkeys.length; i++) {
+                label = mkeys[i];
+                mi = matchPrefixInfo(label, ctx.prefix);
+                if (!mi.ok) continue;
+                entry = LC_MODULES[label];
+                items.push(makeLcItem(label, 'module', entry.sig, entry.doc, (mi.ci ? 1000 : 0) + 300 + i));
+            }
+            return items;
+        }
+        if (ctx.mode === 'module-import') {
+            var mod = ctx.module.split('.')[0];
+            var members = LC_MODULE_MEMBERS[mod];
+            if (members) {
+                var pkeys = Object.keys(members);
+                for (i = 0; i < pkeys.length; i++) {
+                    label = pkeys[i];
+                    mi = matchPrefixInfo(label, ctx.prefix);
+                    if (!mi.ok) continue;
+                    entry = members[label];
+                    items.push(makeLcItem(label, entry.kind || 'function', entry.sig, entry.doc, (mi.ci ? 1000 : 0) + i));
+                }
+            }
+            return items;
+        }
+        if (ctx.mode === 'member') {
+            var receiver = ctx.receiver;
+            var rType = inferReceiverType(receiver, info);
+            var map = null;
+            if (LC_MODULE_MEMBERS[receiver]) {
+                map = LC_MODULE_MEMBERS[receiver];
+            } else if (rType === 'Solution') {
+                // self：类方法和实例属性
+                var methodNames = Object.keys(info.funcs);
+                for (i = 0; i < methodNames.length; i++) {
+                    label = methodNames[i];
+                    mi = matchPrefixInfo(label, ctx.prefix);
+                    if (!mi.ok) continue;
+                    entry = info.funcs[label];
+                    items.push(makeLcItem(label, 'method', entry.sig, entry.doc, (mi.ci ? 1000 : 0) + i));
+                }
+                var attrNames = Object.keys(info.attrs);
+                for (var ai = 0; ai < attrNames.length; ai++) {
+                    label = attrNames[ai];
+                    mi = matchPrefixInfo(label, ctx.prefix);
+                    if (!mi.ok) continue;
+                    entry = info.attrs[label];
+                    var asig = 'self.' + label + (entry.ann ? ': ' + entry.ann : (entry.type ? ': ' + entry.type : ''));
+                    items.push(makeLcItem(label, 'field', asig, '当前实例的实例属性', (mi.ci ? 1000 : 0) + 60 + ai));
+                }
+                return items;
+            } else if (rType && LC_TYPE_MEMBERS[rType]) {
+                map = LC_TYPE_MEMBERS[rType];
+            } else {
+                // 无法推断接收者类型：提供常用方法集合
+                for (i = 0; i < LC_GENERIC_METHODS.length; i++) {
+                    label = LC_GENERIC_METHODS[i];
+                    mi = matchPrefixInfo(label, ctx.prefix);
+                    if (!mi.ok) continue;
+                    entry = null;
+                    for (var ti = 0; ti < LC_METHOD_TYPES.length; ti++) {
+                        var tm = LC_TYPE_MEMBERS[LC_METHOD_TYPES[ti]];
+                        if (tm && tm[label]) { entry = tm[label]; break; }
+                    }
+                    if (!entry) continue;
+                    items.push(makeLcItem(label, 'method', entry.sig, entry.doc, (mi.ci ? 1000 : 0) + i));
+                }
+                return items;
+            }
+            if (!map) return items;
+            var mk = Object.keys(map);
+            for (i = 0; i < mk.length; i++) {
+                label = mk[i];
+                mi = matchPrefixInfo(label, ctx.prefix);
+                if (!mi.ok) continue;
+                entry = map[label];
+                items.push(makeLcItem(label, entry.kind || 'method', entry.sig, entry.doc, (mi.ci ? 1000 : 0) + i));
+            }
+            return items;
+        }
+        // 普通标识符补全
+        if (!ctx.prefix && !manual) return items;
+        var add = function (label, kind, sig, doc, score) {
+            var mm = matchPrefixInfo(label, ctx.prefix);
+            if (!mm.ok) return;
+            var it = makeLcItem(label, kind, sig, doc, score + (mm.ci ? 1000 : 0));
+            it.matchLen = ctx.prefix.length;
+            items.push(it);
+        };
+        var order = info.paramOrder || [];
+        for (i = 0; i < order.length; i++) {
+            label = order[i];
+            var pp = info.params[label];
+            var psig = label + (pp.ann ? ': ' + pp.ann : (pp.type ? ': ' + pp.type : ''));
+            add(label, 'param', psig, '函数参数' + (pp.func ? '（' + pp.func + '）' : '') + (pp.type ? ' · 类型 ' + pp.type : ''), 10 + i);
+        }
+        var vorder = info.varOrder || [];
+        for (i = 0; i < vorder.length; i++) {
+            label = vorder[i];
+            if (info.params[label]) continue;
+            var vv = info.vars[label];
+            if (!vv) continue;
+            var vsig = label + (vv.ann ? ': ' + vv.ann : (vv.type ? ': ' + vv.type : ''));
+            var vdoc = vv.loop ? '循环变量' + (vv.type ? ' · 类型 ' + vv.type : '') : (label === 'self' ? '当前 Solution 实例对象' : '当前代码中的变量' + (vv.type ? ' · 类型 ' + vv.type : ''));
+            add(label, 'variable', vsig, vdoc, 100 + i);
+        }
+        var fnames = Object.keys(info.funcs);
+        for (i = 0; i < fnames.length; i++) {
+            label = fnames[i];
+            add(label, 'function', info.funcs[label].sig, info.funcs[label].doc, 200 + i);
+        }
+        var cnames = Object.keys(info.classes);
+        for (i = 0; i < cnames.length; i++) {
+            label = cnames[i];
+            add(label, 'class', info.classes[label].sig, info.classes[label].doc, 250 + i);
+        }
+        var bnames = Object.keys(LC_BUILTINS);
+        for (i = 0; i < bnames.length; i++) {
+            label = bnames[i];
+            entry = LC_BUILTINS[label];
+            add(label, 'builtin', entry.sig, entry.doc, 300 + i);
+        }
+        var tnames = Object.keys(LC_TYPES);
+        for (i = 0; i < tnames.length; i++) {
+            label = tnames[i];
+            entry = LC_TYPES[label];
+            add(label, 'class', entry.sig, entry.doc, 360 + i);
+        }
+        var mnames = Object.keys(LC_MODULES);
+        for (i = 0; i < mnames.length; i++) {
+            label = mnames[i];
+            entry = LC_MODULES[label];
+            add(label, 'module', entry.sig, entry.doc, 400 + i);
+        }
+        var knames = Object.keys(LC_KEYWORDS);
+        for (i = 0; i < knames.length; i++) {
+            label = knames[i];
+            add(label, 'keyword', label, LC_KEYWORDS[label], 500 + i);
+        }
+        items.sort(function (a, b) {
+            return (a.score - b.score) || (a.label.length - b.label.length) || (a.label < b.label ? -1 : (a.label > b.label ? 1 : 0));
+        });
+        var seen = {}, dedup = [];
+        for (i = 0; i < items.length; i++) {
+            if (seen[items[i].label]) continue;
+            seen[items[i].label] = 1;
+            dedup.push(items[i]);
+        }
+        return dedup;
+    }
+    function parseSigParams(sig) {
+        var s = String(sig || ''), start = s.indexOf('(');
+        if (start < 0) return [];
+        var depth = 0, end = -1;
+        for (var i = start; i < s.length; i++) {
+            var c = s.charAt(i);
+            if (c === '(') depth++;
+            else if (c === ')') { depth--; if (depth === 0) { end = i; break; } }
+        }
+        if (end < 0) return [];
+        var segs = splitTopLevel(s.slice(start + 1, end));
+        var out = [];
+        for (var j = 0; j < segs.length; j++) {
+            var t = segs[j].trim();
+            if (!t || t === '*' || t === '/') continue;
+            out.push(t);
+        }
+        return out;
+    }
+    function buildSigHtml(sig, activeIdx) {
+        var s = String(sig || ''), start = s.indexOf('(');
+        if (start < 0) return esc(s);
+        var depth = 0, end = -1;
+        for (var i = start; i < s.length; i++) {
+            var c = s.charAt(i);
+            if (c === '(') depth++;
+            else if (c === ')') { depth--; if (depth === 0) { end = i; break; } }
+        }
+        if (end < 0) return esc(s);
+        var inner = s.slice(start + 1, end);
+        var suffix = s.slice(end);
+        var segs = splitTopLevel(inner);
+        var outHtml = esc(s.slice(0, start + 1));
+        var visibleIdx = 0;
+        for (var j = 0; j < segs.length; j++) {
+            var raw = segs[j];
+            var trimmed = raw.trim();
+            if (j > 0) outHtml += ', ';
+            if (!trimmed) continue;
+            if (trimmed === '*' || trimmed === '/') { outHtml += esc(trimmed); continue; }
+            if (visibleIdx === activeIdx) outHtml += '<b>' + esc(trimmed) + '</b>';
+            else outHtml += esc(trimmed);
+            visibleIdx++;
+        }
+        outHtml += esc(suffix);
+        return outHtml;
+    }
+    function countCallCommas(code, start, end) {
+        var src = String(code || ''), n = Math.min(end, src.length), i = start;
+        var depth = 0, commas = 0, state = 'code', quote = '', triple = false;
+        while (i < n) {
+            var c = src.charAt(i);
+            if (state === 'comment') {
+                if (c === '\n') state = 'code';
+                i++;
+                continue;
+            }
+            if (state === 'string') {
+                if (triple) {
+                    if (src.substr(i, quote.length) === quote) { i += quote.length; state = 'code'; continue; }
+                    i++;
+                    continue;
+                }
+                if (c === '\\') { i += 2; continue; }
+                if (c === quote) { state = 'code'; i++; continue; }
+                if (c === '\n') { state = 'code'; i++; continue; }
+                i++;
+                continue;
+            }
+            if (c === '#') { state = 'comment'; i++; continue; }
+            if (c === '"' || c === "'") {
+                if (src.substr(i, 3) === c + c + c) { quote = c + c + c; triple = true; state = 'string'; i += 3; }
+                else { quote = c; triple = false; state = 'string'; i++; }
+                continue;
+            }
+            if (c === '(' || c === '[' || c === '{') depth++;
+            else if (c === ')' || c === ']' || c === '}') { if (depth > 0) depth--; }
+            else if (c === ',' && depth === 0) commas++;
+            i++;
+        }
+        return commas;
+    }
+    function findMethodDoc(name) {
+        for (var i = 0; i < LC_METHOD_TYPES.length; i++) {
+            var map = LC_TYPE_MEMBERS[LC_METHOD_TYPES[i]];
+            if (map && map[name]) return map[name];
+        }
+        return null;
+    }
+    function resolveCallableDoc(rawName, info) {
+        var parts = String(rawName || '').split('.');
+        var base = parts[parts.length - 1];
+        if (!base || PY_KW[base]) return null;
+        if (parts.length > 1) {
+            var head = parts[0];
+            if (LC_MODULE_MEMBERS[head] && LC_MODULE_MEMBERS[head][base]) return LC_MODULE_MEMBERS[head][base];
+            if (head === 'self') {
+                if (info.funcs[base]) return info.funcs[base];
+                return findMethodDoc(base);
+            }
+            var rt = inferReceiverType(parts.slice(0, -1).join('.'), info);
+            if (rt && LC_TYPE_MEMBERS[rt] && LC_TYPE_MEMBERS[rt][base]) return LC_TYPE_MEMBERS[rt][base];
+            return findMethodDoc(base);
+        }
+        if (LC_BUILTINS[base]) return LC_BUILTINS[base];
+        if (info.funcs[base]) return info.funcs[base];
+        if (LC_TYPES[base]) return { sig: LC_TYPES[base].sig, doc: LC_TYPES[base].doc };
+        return null;
+    }
+    function computeSignatureHelp(code, pos) {
+        var scan = scanPyBrackets(code, pos);
+        if (!scan.stack.length) return null;
+        var top = scan.stack[scan.stack.length - 1];
+        if (top.ch !== '(') return null;
+        var before = code.slice(0, top.idx);
+        var nm = before.match(/([A-Za-z_][A-Za-z0-9_]*(?:\s*\.\s*[A-Za-z_][A-Za-z0-9_]*)*)\s*$/);
+        if (!nm) return null;
+        var rawName = nm[1].replace(/\s+/g, '');
+        var info = parseCodeSymbols(code);
+        var doc = resolveCallableDoc(rawName, info);
+        if (!doc || !doc.sig) return null;
+        var params = parseSigParams(doc.sig);
+        var active = -1;
+        if (params.length) {
+            active = Math.min(countCallCommas(code, top.idx + 1, pos), params.length - 1);
+        }
+        return { sig: doc.sig, active: active, openIdx: top.idx, name: rawName };
+    }
+
+    /* —— 编辑器补全与参数提示 UI 状态 —— */
+    var suggestState = { open: false, items: [], index: 0, start: 0, end: 0, prefix: '' };
+    var assistMuted = false;
+    var assistPointerHold = 0;
+    var editorInputSeq = 0;
+    var sigHelpState = { open: false, pos: 0 };
+    var sigSuppressedPos = -1;
+    var lastBracketKey = null;
+    var editorCharCache = { key: '', width: 8 };
+
+    function editorEl() { return document.getElementById('lcPracticeCode'); }
+    function suggestEl() { return document.getElementById('lcCodeSuggest'); }
+    function sigHelpEl() { return document.getElementById('lcCodeSigHelp'); }
+    function editorAreaEl() { return document.getElementById('lcCodeEditorArea'); }
+    function isSuggestOpen() { return !!suggestState.open; }
+    function isSigHelpVisible() { return !!sigHelpState.open; }
+    function getEditorCharWidth(editor, cs) {
+        var key = cs.fontStyle + '|' + cs.fontWeight + '|' + cs.fontSize + '|' + cs.fontFamily;
+        if (editorCharCache.key === key) return editorCharCache.width;
+        var canvas = getEditorCharWidth.canvas || (getEditorCharWidth.canvas = document.createElement('canvas'));
+        var ctx = canvas.getContext('2d');
+        ctx.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+        var w = ctx.measureText('0000000000').width / 10;
+        if (!w || !isFinite(w)) w = parseFloat(cs.fontSize) * 0.6 || 8;
+        editorCharCache = { key: key, width: w };
+        return w;
+    }
+    function caretPx(editor, pos) {
+        var before = (editor.value || '').slice(0, pos);
+        var lines = before.split('\n');
+        var row = lines.length - 1;
+        var line = lines[row];
+        var col = 0;
+        for (var i = 0; i < line.length; i++) {
+            if (line.charAt(i) === '\t') col += 4 - (col % 4);
+            else col++;
+        }
+        var cs = getComputedStyle(editor);
+        var lh = parseFloat(cs.lineHeight) || 21;
+        var padTop = parseFloat(cs.paddingTop) || 0;
+        var padLeft = parseFloat(cs.paddingLeft) || 0;
+        var charW = getEditorCharWidth(editor, cs);
+        return { x: padLeft + col * charW - editor.scrollLeft, y: padTop + row * lh - editor.scrollTop, h: lh, bottom: padTop + (row + 1) * lh - editor.scrollTop };
+    }
+    function positionFloating(el, pos) {
+        var editor = editorEl(), area = editorAreaEl();
+        if (!editor || !area || !el) return;
+        var c = caretPx(editor, pos);
+        var aw = area.clientWidth, ah = area.clientHeight;
+        var w = el.offsetWidth, h = el.offsetHeight;
+        var left = Math.max(8, Math.min(c.x - 4, aw - w - 8));
+        if (left < 8) left = 8;
+        var below = c.bottom + 4;
+        var top = below;
+        if (top + h > ah - 6) {
+            top = c.y - h - 4;
+            if (top < 6) top = Math.max(6, ah - h - 6);
+        }
+        el.style.left = Math.round(left) + 'px';
+        el.style.top = Math.round(top) + 'px';
+    }
+    function renderSuggest() {
+        var el = suggestEl(), editor = editorEl();
+        if (!el || !editor) return;
+        el.innerHTML = '';
+        var list = document.createElement('div');
+        list.className = 'code-suggest-list';
+        for (var i = 0; i < suggestState.items.length; i++) {
+            var it = suggestState.items[i], meta = LC_KIND_META[it.kind] || LC_KIND_META.variable;
+            var row = document.createElement('div');
+            row.className = 'code-suggest-item' + (i === suggestState.index ? ' active' : '');
+            row.setAttribute('role', 'option');
+            row.setAttribute('aria-selected', i === suggestState.index ? 'true' : 'false');
+            row.setAttribute('data-idx', String(i));
+            row.id = 'lcSuggestOpt' + i;
+            var ico = document.createElement('span');
+            ico.className = 'code-suggest-ico ' + meta.cls;
+            ico.textContent = meta.icon;
+            ico.setAttribute('aria-hidden', 'true');
+            var lab = document.createElement('span');
+            lab.className = 'code-suggest-label';
+            var ml = Math.min(it.matchLen || 0, it.label.length);
+            if (ml > 0) {
+                var b = document.createElement('span');
+                b.className = 'code-suggest-match';
+                b.textContent = it.label.slice(0, ml);
+                lab.appendChild(b);
+                lab.appendChild(document.createTextNode(it.label.slice(ml)));
+            } else {
+                lab.textContent = it.label;
+            }
+            var kind = document.createElement('span');
+            kind.className = 'code-suggest-kind';
+            kind.textContent = meta.label;
+            row.appendChild(ico);
+            row.appendChild(lab);
+            row.appendChild(kind);
+            list.appendChild(row);
+        }
+        var detail = document.createElement('div');
+        detail.className = 'code-suggest-detail';
+        var sig = document.createElement('div');
+        sig.className = 'code-suggest-sig';
+        var doc = document.createElement('div');
+        doc.className = 'code-suggest-doc';
+        detail.appendChild(sig);
+        detail.appendChild(doc);
+        el.appendChild(list);
+        el.appendChild(detail);
+        el.hidden = false;
+        editor.setAttribute('aria-expanded', 'true');
+        updateSuggestSelection();
+        positionFloating(el, editor.selectionEnd);
+    }
+    function updateSuggestSelection() {
+        var el = suggestEl(), editor = editorEl();
+        if (!el || !editor || !suggestState.items.length) return;
+        var rows = el.querySelectorAll('.code-suggest-item');
+        for (var i = 0; i < rows.length; i++) {
+            var on = i === suggestState.index;
+            rows[i].classList.toggle('active', on);
+            rows[i].setAttribute('aria-selected', on ? 'true' : 'false');
+        }
+        var cur = suggestState.items[suggestState.index];
+        if (!cur) return;
+        var sigEl = el.querySelector('.code-suggest-sig');
+        var docEl = el.querySelector('.code-suggest-doc');
+        if (sigEl) sigEl.textContent = cur.sig || cur.label;
+        if (docEl) {
+            docEl.textContent = cur.doc || '';
+            docEl.style.display = cur.doc ? '' : 'none';
+        }
+        editor.setAttribute('aria-activedescendant', 'lcSuggestOpt' + suggestState.index);
+        if (rows[suggestState.index] && rows[suggestState.index].scrollIntoView) {
+            try { rows[suggestState.index].scrollIntoView({ block: 'nearest' }); } catch (err) {}
+        }
+    }
+    function moveSuggest(delta) {
+        if (!suggestState.open || !suggestState.items.length) return;
+        var n = suggestState.items.length;
+        suggestState.index = (suggestState.index + delta + n) % n;
+        updateSuggestSelection();
+    }
+    function hideSuggest() {
+        suggestState.open = false;
+        var el = suggestEl(), editor = editorEl();
+        if (el) el.hidden = true;
+        if (editor) {
+            editor.setAttribute('aria-expanded', 'false');
+            editor.removeAttribute('aria-activedescendant');
+        }
+    }
+    function openSuggest(manual) {
+        var editor = editorEl();
+        if (!editor || editor.readOnly || document.activeElement !== editor) { hideSuggest(); return false; }
+        if (editor.selectionStart !== editor.selectionEnd) { hideSuggest(); return false; }
+        var ctx = getCompletionContext(editor);
+        if (!ctx || ctx.blocked) { hideSuggest(); return false; }
+        if (!ctx.prefix && !manual && ctx.mode === 'normal') { hideSuggest(); return false; }
+        var info = parseCodeSymbols(editor.value || '');
+        var items = buildCompletionItems(ctx, info, !!manual);
+        if (!items.length) { hideSuggest(); return false; }
+        suggestState = { open: true, items: items, index: 0, start: ctx.replaceStart, end: editor.selectionEnd, prefix: ctx.prefix };
+        hideSigHelp();
+        renderSuggest();
+        return true;
+    }
+    function acceptSuggest(item) {
+        if (!suggestState.open) return;
+        var it = item || suggestState.items[suggestState.index];
+        if (!it) { hideSuggest(); return; }
+        var editor = editorEl(), start = suggestState.start;
+        var end = editor ? editor.selectionEnd : suggestState.end;
+        if (!editor) return;
+        // 用户中途移动了光标则放弃补齐
+        if (end < start) { hideSuggest(); return; }
+        var text = it.insertText || it.label;
+        assistMuted = true;
+        replaceRange(start, end, text, start + text.length, start + text.length);
+        assistMuted = false;
+        hideSuggest();
+        updateSignatureHelp();
+    }
+    function updateEditorAssist() {
+        if (assistMuted) return;
+        var editor = editorEl();
+        if (!editor) return;
+        if (document.activeElement !== editor || editor.readOnly) { hideSuggest(); hideSigHelp(); return; }
+        var opened = openSuggest(false);
+        if (!opened) updateSignatureHelp();
+    }
+    function hideSigHelp() {
+        sigHelpState.open = false;
+        var el = sigHelpEl();
+        if (el) el.hidden = true;
+    }
+    function renderSigHelp(hint, pos) {
+        var el = sigHelpEl();
+        if (!el) return;
+        el.innerHTML = '<span class="sig-arrow" aria-hidden="true">ƒ</span><code>' + buildSigHtml(hint.sig, hint.active) + '</code>';
+        el.hidden = false;
+        sigHelpState = { open: true, pos: pos };
+        positionFloating(el, pos);
+    }
+    function updateSignatureHelp() {
+        var editor = editorEl();
+        if (!editor || document.activeElement !== editor || editor.readOnly) { hideSigHelp(); return; }
+        if (editor.selectionStart !== editor.selectionEnd) { hideSigHelp(); return; }
+        var pos = editor.selectionEnd;
+        if (sigSuppressedPos === pos) { hideSigHelp(); return; }
+        var state = pyScanState(editor.value || '', pos);
+        if (state.state !== 'code') { hideSigHelp(); return; }
+        if (suggestState.open) { hideSigHelp(); return; }
+        var hint = computeSignatureHelp(editor.value || '', pos);
+        if (!hint) { hideSigHelp(); return; }
+        renderSigHelp(hint, pos);
+    }
+    function refreshFloatingOnScroll() {
+        var editor = editorEl();
+        if (!editor) return;
+        if (suggestState.open) positionFloating(suggestEl(), editor.selectionEnd);
+        if (sigHelpState.open) positionFloating(sigHelpEl(), editor.selectionEnd);
+    }
+    function refreshCaretVisuals() {
+        syncPracticeHighlight();
+    }
+    function replaceRange(start, end, text, selStart, selEnd) {
+        var editor = editorEl();
+        if (!editor) return;
+        var val = editor.value || '';
+        start = Math.max(0, Math.min(start, val.length));
+        end = Math.max(start, Math.min(end, val.length));
+        text = String(text == null ? '' : text);
+        var finalStart = selStart == null ? start + text.length : selStart;
+        var finalEnd = selEnd == null ? finalStart : selEnd;
+        var expected = val.slice(0, start) + text + val.slice(end);
+        try { editor.focus({ preventScroll: true }); } catch (err) { try { editor.focus(); } catch (err2) {} }
+        try { editor.setSelectionRange(start, end); } catch (err) {}
+        var beforeSeq = editorInputSeq;
+        var ok = false;
+        try {
+            if (start !== end && !text) ok = document.execCommand('delete', false, '');
+            else ok = document.execCommand('insertText', false, text);
+        } catch (err) { ok = false; }
+        if (!ok || editor.value !== expected) {
+            editor.value = expected;
+            try { editor.setSelectionRange(finalStart, finalEnd); } catch (err) {}
+            onPracticeEditorInput();
+        } else {
+            try { editor.setSelectionRange(finalStart, finalEnd); } catch (err) {}
+            if (editorInputSeq === beforeSeq) onPracticeEditorInput();
+        }
+        syncPracticeHighlight();
+    }
+    function handleEditorTab(editor, shift) {
+        hideSuggest();
+        var val = editor.value || '', start = editor.selectionStart, end = editor.selectionEnd;
+        if (start === end) {
+            var lineStart = val.lastIndexOf('\n', start - 1) + 1;
+            var col = start - lineStart;
+            if (!shift) {
+                var n = 4 - (col % 4);
+                replaceRange(start, end, new Array(n + 1).join(' '), start + n, start + n);
+                return;
+            }
+            // Shift+Tab：减少当前行缩进
+            var lineEnd = val.indexOf('\n', start);
+            if (lineEnd < 0) lineEnd = val.length;
+            var range = lineRangeOf(val, start, start);
+            var block = val.slice(range.start, range.end);
+            var m = block.match(/^( {1,4}|\t)/);
+            if (!m) return;
+            var removed = m[0].length;
+            var newBlock = block.slice(removed);
+            var newCaret = Math.max(range.start, start - Math.min(removed, start - range.start));
+            replaceRange(range.start, range.end, newBlock, newCaret, newCaret);
+            return;
+        }
+        var lr = lineRangeOf(val, start, end);
+        var lines = val.slice(lr.start, lr.end).split('\n');
+        var newLines = [], firstDelta = 0, totalDelta = 0;
+        for (var i = 0; i < lines.length; i++) {
+            var oldLine = lines[i], newLine = oldLine;
+            if (!shift) {
+                if (oldLine.trim().length) newLine = '    ' + oldLine;
+            } else {
+                var rm = oldLine.match(/^( {1,4}|\t)/);
+                if (rm) newLine = oldLine.slice(rm[0].length);
+            }
+            var d = newLine.length - oldLine.length;
+            if (i === 0) firstDelta = d;
+            totalDelta += d;
+            newLines.push(newLine);
+        }
+        if (!totalDelta) return;
+        var ns = start === lr.start ? lr.start : start + firstDelta;
+        var ne = end + totalDelta;
+        replaceRange(lr.start, lr.end, newLines.join('\n'), ns, ne);
+    }
+    function lineRangeOf(val, start, end) {
+        var blockStart = val.lastIndexOf('\n', start - 1) + 1;
+        var probeEnd = end;
+        if (end > start && val.charAt(end - 1) === '\n') probeEnd = end - 1;
+        var blockEnd = val.indexOf('\n', probeEnd);
+        if (blockEnd < 0) blockEnd = val.length;
+        return { start: blockStart, end: blockEnd };
+    }
+    function handleEditorEnter(editor) {
+        hideSuggest();
+        var val = editor.value || '', start = editor.selectionStart, end = editor.selectionEnd;
+        var lineStart = val.lastIndexOf('\n', start - 1) + 1;
+        var line = val.slice(lineStart, start);
+        var indent = (line.match(/^[ \t]*/) || [''])[0];
+        if (start !== end) {
+            replaceRange(start, end, '\n' + indent, start + 1 + indent.length, start + 1 + indent.length);
+            return;
+        }
+        var prevCh = val.charAt(start - 1), nextCh = val.charAt(start);
+        var openClose = { '(': ')', '[': ']', '{': '}' };
+        if (openClose[prevCh] && nextCh === openClose[prevCh]) {
+            var inner = indent + '    ';
+            var text = '\n' + inner + '\n' + indent;
+            replaceRange(start, start, text, start + 1 + inner.length, start + 1 + inner.length);
+            return;
+        }
+        var trimmed = line.replace(/[ \t]+$/, '');
+        if (trimmed.endsWith(':')) indent += '    ';
+        replaceRange(start, start, '\n' + indent, start + 1 + indent.length, start + 1 + indent.length);
+    }
+    function handlePairBackspace(editor) {
+        var val = editor.value || '', start = editor.selectionStart;
+        if (start <= 0) return false;
+        var prev = val.charAt(start - 1), next = val.charAt(start);
+        var pairs = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'" };
+        if (pairs[prev] === next) {
+            hideSuggest();
+            replaceRange(start - 1, start + 1, '', start - 1, start - 1);
+            return true;
+        }
+        return false;
+    }
+    function handleAutoPairKey(e, editor) {
+        var ch = e.key;
+        if (!ch || ch.length !== 1) return false;
+        var val = editor.value || '', start = editor.selectionStart, end = editor.selectionEnd;
+        var openMap = { '(': ')', '[': ']', '{': '}' };
+        var closeMap = { ')': '(', ']': '[', '}': '{' };
+        if (openMap[ch]) {
+            e.preventDefault();
+            hideSuggest();
+            if (start !== end) {
+                var inner = val.slice(start, end);
+                replaceRange(start, end, ch + inner + openMap[ch], start + 1, start + 1 + inner.length);
+            } else {
+                replaceRange(start, start, ch + openMap[ch], start + 1, start + 1);
+            }
+            return true;
+        }
+        if (closeMap[ch]) {
+            if (start === end && val.charAt(start) === ch) {
+                e.preventDefault();
+                try { editor.setSelectionRange(start + 1, start + 1); } catch (err) {}
+                refreshCaretVisuals();
+                updateSignatureHelp();
+                return true;
+            }
+            if (start === end) {
+                var before = val.slice(0, start);
+                var ls = before.lastIndexOf('\n') + 1;
+                var linePrefix = before.slice(ls);
+                if (linePrefix.length >= 4 && /^ +$/.test(linePrefix)) {
+                    var st = pyScanState(val, start);
+                    if (st.state === 'code') {
+                        e.preventDefault();
+                        hideSuggest();
+                        var back = Math.min(4, linePrefix.length);
+                        replaceRange(start - back, start, ch, start - back + 1, start - back + 1);
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+        if (ch === '"' || ch === "'") {
+            if (start === end && val.charAt(start) === ch) {
+                e.preventDefault();
+                try { editor.setSelectionRange(start + 1, start + 1); } catch (err) {}
+                refreshCaretVisuals();
+                updateSignatureHelp();
+                return true;
+            }
+            var st2 = pyScanState(val, start);
+            if (st2.state === 'string' || st2.state === 'comment') return false;
+            if (start !== end) {
+                e.preventDefault();
+                var sel = val.slice(start, end);
+                replaceRange(start, end, ch + sel + ch, start + 1, start + 1 + sel.length);
+                return true;
+            }
+            if (val.charAt(start - 1) === '\\') return false;
+            e.preventDefault();
+            hideSuggest();
+            replaceRange(start, start, ch + ch, start + 1, start + 1);
+            return true;
+        }
+        return false;
+    }
+    function toggleEditorComment(editor) {
+        var val = editor.value || '', start = editor.selectionStart, end = editor.selectionEnd;
+        var lr = lineRangeOf(val, start, end);
+        var block = val.slice(lr.start, lr.end);
+        var lines = block.split('\n');
+        var nonEmpty = [];
+        for (var i = 0; i < lines.length; i++) if (lines[i].trim()) nonEmpty.push(lines[i]);
+        var allCommented = nonEmpty.length > 0;
+        for (var j = 0; j < nonEmpty.length; j++) {
+            if (!/^\s*#/.test(nonEmpty[j])) { allCommented = false; break; }
+        }
+        var newLines = [];
+        for (var k = 0; k < lines.length; k++) {
+            var l = lines[k];
+            if (!l.trim()) {
+                if (!allCommented && lines.length === 1) newLines.push(l + '# ');
+                else newLines.push(l);
+                continue;
+            }
+            if (allCommented) {
+                var cm = l.match(/^(\s*)# ?/);
+                newLines.push(cm ? cm[1] + l.slice(cm[0].length) : l);
+            } else {
+                var im = l.match(/^(\s*)/);
+                var ind = im ? im[1] : '';
+                newLines.push(ind + '# ' + l.slice(ind.length));
+            }
+        }
+        var newBlock = newLines.join('\n');
+        if (newBlock === block) return;
+        var delta = newBlock.length - block.length;
+        var ns, ne;
+        if (start === end) {
+            ns = ne = start + delta;
+        } else {
+            ns = lr.start;
+            ne = lr.end + delta;
+        }
+        hideSuggest();
+        hideSigHelp();
+        replaceRange(lr.start, lr.end, newBlock, ns, ne);
+    }
+    function handleEditorKeydown(e) {
+        var editor = this;
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runPractice(); return; }
+        if (e.isComposing || e.keyCode === 229) return;
+        if (isSuggestOpen()) {
+            if (e.key === 'ArrowDown') { e.preventDefault(); moveSuggest(1); return; }
+            if (e.key === 'ArrowUp') { e.preventDefault(); moveSuggest(-1); return; }
+            if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); acceptSuggest(); return; }
+            if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); hideSuggest(); return; }
+            if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'Home' || e.key === 'End') hideSuggest();
+        }
+        if ((e.ctrlKey || e.metaKey) && (e.code === 'Space' || e.key === ' ' || e.key === 'Spacebar')) {
+            e.preventDefault();
+            openSuggest(true);
+            return;
+        }
+        if ((e.ctrlKey || e.metaKey) && e.key === '/') { e.preventDefault(); toggleEditorComment(editor); return; }
+        if (e.key === 'Escape') {
+            if (isSigHelpVisible()) {
+                e.preventDefault();
+                e.stopPropagation();
+                sigSuppressedPos = editor.selectionStart;
+                hideSigHelp();
+            }
+            return;
+        }
+        if (e.key === 'Tab') { e.preventDefault(); handleEditorTab(editor, e.shiftKey); return; }
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleEditorEnter(editor); return; }
+        if (e.key === 'Backspace' && !e.ctrlKey && !e.metaKey && !e.altKey && editor.selectionStart === editor.selectionEnd) {
+            if (handlePairBackspace(editor)) { e.preventDefault(); return; }
+            return;
+        }
+        if (!e.ctrlKey && !e.metaKey && !e.altKey && !editor.readOnly) {
+            handleAutoPairKey(e, editor);
+        }
+    }
+    function initEditorAssist() {
+        var editor = editorEl(), popup = suggestEl();
+        if (!editor) return;
+        editor.addEventListener('keydown', handleEditorKeydown);
+        editor.addEventListener('blur', function () {
+            setTimeout(function () {
+                if (document.activeElement !== editor && Date.now() - assistPointerHold > 400) {
+                    hideSuggest();
+                    hideSigHelp();
+                }
+            }, 150);
+        });
+        editor.addEventListener('click', function () {
+            if (Date.now() - assistPointerHold > 400) {
+                hideSuggest();
+                hideSigHelp();
+            }
+        });
+        editor.addEventListener('keyup', function (e) {
+            if (e.key === 'Escape') return;
+            updateCodePos();
+            if (!isSuggestOpen()) updateSignatureHelp();
+        });
+        editor.addEventListener('select', function () { updateCodePos(); });
+        editor.addEventListener('compositionstart', function () { hideSuggest(); hideSigHelp(); });
+        editor.addEventListener('compositionend', function () {
+            setTimeout(function () { if (document.activeElement === editor) updateEditorAssist(); }, 0);
+        });
+        editor.addEventListener('scroll', function () {
+            syncPracticeScroll();
+            refreshFloatingOnScroll();
+        }, { passive: true });
+        if (popup) {
+            popup.addEventListener('pointerdown', function () { assistPointerHold = Date.now(); }, true);
+            popup.addEventListener('mousedown', function (e) {
+                if (e.target && e.target.closest && e.target.closest('.code-suggest-item')) e.preventDefault();
+            });
+            popup.addEventListener('click', function (e) {
+                var row = e.target && e.target.closest ? e.target.closest('.code-suggest-item') : null;
+                if (!row) return;
+                var idx = parseInt(row.getAttribute('data-idx'), 10);
+                if (isNaN(idx)) return;
+                var it = suggestState.items[idx];
+                if (it) acceptSuggest(it);
+                setTimeout(function () { assistPointerHold = 0; }, 0);
+            });
+            popup.addEventListener('mousemove', function (e) {
+                var row = e.target && e.target.closest ? e.target.closest('.code-suggest-item') : null;
+                if (!row) return;
+                var idx = parseInt(row.getAttribute('data-idx'), 10);
+                if (!isNaN(idx) && idx !== suggestState.index) {
+                    suggestState.index = idx;
+                    updateSuggestSelection();
+                }
+            });
+        }
+        document.addEventListener('pointerdown', function (e) {
+            if (!isSuggestOpen()) return;
+            if (popup && popup.contains(e.target)) return;
+            if (e.target === editor) return;
+            hideSuggest();
+        }, true);
+        window.addEventListener('resize', function () { hideSuggest(); hideSigHelp(); });
+    }
+    function hideEditorAssist() {
+        hideSuggest();
+        hideSigHelp();
+        sigSuppressedPos = -1;
+    }
+    initEditorAssist();
 
     /* —— 代码区与下方判题区之间的拖动分隔条 —— */
     var practiceSplit = { bottomH: null, editorH: null };
@@ -1723,11 +3269,13 @@ body.is-resizing-code, body.is-resizing-code * { cursor: row-resize !important; 
             box.style.display = 'none';
             editor.value = '';
             practiceSlug = '';
+            hideEditorAssist();
             syncPracticeHighlight();
             return;
         }
         box.style.display = '';
         practiceSlug = p.slug;
+        hideEditorAssist();
         var draft = normalizePracticeDraft(drafts[p.slug], prac.template);
         var fresh = draft == null;
         if (fresh && typeof drafts[p.slug] === 'string') { delete drafts[p.slug]; saveDrafts(); }
@@ -1748,9 +3296,12 @@ body.is-resizing-code, body.is-resizing-code * { cursor: row-resize !important; 
     function onPracticeEditorInput() {
         var editor = document.getElementById('lcPracticeCode');
         if (!practiceSlug) return;
+        editorInputSeq++;
+        sigSuppressedPos = -1;
         drafts[practiceSlug] = editor.value;
         saveDrafts();
         syncPracticeHighlight();
+        if (!assistMuted) updateEditorAssist();
         if (!practiceBusy) {
             document.getElementById('lcPracticeResults').innerHTML = '';
             setPracticeStatus('', '');
@@ -1761,10 +3312,7 @@ body.is-resizing-code, body.is-resizing-code * { cursor: row-resize !important; 
         var editor = document.getElementById('lcPracticeCode');
         var start = typeof editor.selectionStart === 'number' ? editor.selectionStart : editor.value.length;
         var end = typeof editor.selectionEnd === 'number' ? editor.selectionEnd : start;
-        editor.value = editor.value.slice(0, start) + text + editor.value.slice(end);
-        var pos = start + text.length;
-        editor.selectionStart = editor.selectionEnd = pos;
-        onPracticeEditorInput();
+        replaceRange(start, end, text, start + text.length, start + text.length);
     }
 
     function buildJudgeScript(userCode, practice) {
@@ -2374,20 +3922,6 @@ json.dumps(_run(), ensure_ascii=False)`;
         syncCodeGutter();
     });
     initPracticeResizer();
-    document.getElementById('lcPracticeCode').addEventListener('keydown', function (e) {
-        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runPractice(); return; }
-        if (e.isComposing) return;
-        var editor = this;
-        if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); practiceInsert('    '); return; }
-        if (e.key === 'Enter' && !e.shiftKey) {
-            var val = editor.value, start = editor.selectionStart;
-            var lineStart = val.lastIndexOf('\n', start - 1) + 1;
-            var line = val.slice(lineStart, start);
-            var indent = (line.match(/^[ \t]*/) || [''])[0];
-            if (line.trim().endsWith(':')) indent += '    ';
-            if (indent) { e.preventDefault(); practiceInsert('\n' + indent); }
-        }
-    });
     document.getElementById('lcPracticeRun').addEventListener('click', runPractice);
     document.getElementById('lcPracticeReset').addEventListener('click', function () {
         var p = DATA[state.sel], rec = p && ANSWERS[p.slug], prac = rec && rec.practice;
@@ -2401,6 +3935,7 @@ json.dumps(_run(), ensure_ascii=False)`;
         try { editor.selectionStart = editor.selectionEnd = editor.value.length; } catch (e) {}
         editor.scrollTop = 0;
         editor.scrollLeft = 0;
+        hideEditorAssist();
         syncPracticeHighlight();
         document.getElementById('lcPracticeResults').innerHTML = '';
         setPracticeStatus('', '');
@@ -2456,6 +3991,7 @@ json.dumps(_run(), ensure_ascii=False)`;
     document.getElementById('lcClose').addEventListener('click', openMobileList);
     document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') {
+            if (e.defaultPrevented) return;
             toggleDd(false);
             if (document.body.classList.contains('mob-list-open')) closeMobileList();
             return;
