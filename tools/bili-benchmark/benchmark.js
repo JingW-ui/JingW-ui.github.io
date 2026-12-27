@@ -1410,7 +1410,7 @@ function renderVideos() {
   const allCount = state.videos.length;
   const c30 = windowVideos(30).length;
   const c60 = windowVideos(60).length;
-  $('videoCount').textContent = '近 30 天 ' + c30 + ' 条 · 已拉取 ' + allCount + ' 条 / 共 ' + fmtExact(state.videoTotal) + ' 条投稿';
+  $('videoCount').textContent = '已拉取 ' + allCount + ' / 共 ' + fmtExact(state.videoTotal) + ' 条投稿';
 
   if (filtersEl) {
     const defs = [

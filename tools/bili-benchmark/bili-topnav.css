@@ -285,3 +285,129 @@ body.bui-shell-page .bui-tool-page .bui-dm-row:hover { background: #fff4f7; }
   body.bui-shell-page .btp-land-input input { flex-basis: calc(100% - 20px); height: 38px; }
   body.bui-shell-page .btp-land-input button { width: 100%; }
 }
+
+
+/* ==========================================================================
+   5. UP 主解析详情页 · 极简化布局与样式（v6-detail-simple）
+   合并资料卡与摘要指标、去掉渐变横幅、页签改下划线、导出单行筛选工具条
+   ========================================================================== */
+
+/* --- 5.1 吸顶详情条：只保留返回与刷新，去掉与顶栏重复的搜索框 --- */
+body.bui-shell-page .bui-detail-bar {
+  margin: 10px 0 8px; padding: 2px 4px; gap: 8px; border-radius: 10px; min-height: 40px;
+  border: 0; background: rgba(244,245,247,.88); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  box-shadow: none;
+}
+body.bui-shell-page .bui-detail-back {
+  height: 32px; padding: 0 10px 0 6px; border-radius: 8px; background: transparent; font-size: 0.82rem; font-weight: 500;
+}
+body.bui-shell-page .bui-detail-back:hover { background: var(--b-pink-soft); color: var(--b-pink-deep); }
+body.bui-shell-page .bui-detail-refresh {
+  margin-left: auto; height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent;
+  font-size: 0.8rem; color: var(--b-text2);
+}
+body.bui-shell-page .bui-detail-refresh:hover { background: #f4f5f7; color: var(--b-pink-deep); }
+
+/* --- 5.2 资料卡：去掉渐变横幅，改为单张白卡 + 底部浅灰四指标条 --- */
+body.bui-shell-page .bui-up-hero { border-radius: 14px; border-color: #e3e5e7; }
+body.bui-shell-page .bui-up-banner { display: none; }
+body.bui-shell-page .bui-up-card { align-items: center; padding: 18px 22px; gap: 16px; }
+body.bui-shell-page .bui-up-left { align-items: center; gap: 16px; }
+body.bui-shell-page .bui-up-av {
+  width: 68px; height: 68px; margin-top: 0; border: 0; box-shadow: 0 0 0 1px rgba(24,25,28,.06);
+  font-size: 1.3rem;
+}
+body.bui-shell-page .bui-up-meta { padding-top: 0; }
+body.bui-shell-page .bui-up-name { font-size: 1.22rem; font-weight: 800; }
+body.bui-shell-page .bui-up-sign { margin-top: 4px; font-size: 0.8rem; }
+body.bui-shell-page .bui-up-uid { margin-top: 6px; }
+body.bui-shell-page .bui-up-inline-stats { gap: 24px; padding-bottom: 0; }
+body.bui-shell-page .bui-up-stat b { font-size: 1.1rem; font-weight: 800; }
+
+body.bui-shell-page .bui-wb-summary {
+  margin-top: 0; padding: 13px 22px; border-top: 1px solid #eef1f5; border-radius: 0;
+  background: #f8f9fb; grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+body.bui-shell-page .bui-wb-summary:hover { background: #f3f5f7; }
+body.bui-shell-page .bui-ws-metric { padding: 0 18px; border-left: 1px solid #eaedf1; }
+body.bui-shell-page .bui-ws-metric:first-child { border-left: 0; padding-left: 0; }
+body.bui-shell-page .ws-label { font-size: 0.72rem; font-weight: 500; color: var(--b-muted); }
+body.bui-shell-page .ws-val { margin-top: 3px; font-size: 1.2rem; font-weight: 800; color: var(--b-ink); }
+body.bui-shell-page .ws-val small { font-size: 0.72rem; font-weight: 600; color: var(--b-muted); margin-left: 2px; }
+body.bui-shell-page .ws-sub { margin-top: 2px; font-size: 0.68rem; color: var(--b-muted); }
+body.bui-shell-page .ws-sub.hi { color: var(--b-pink-deep); }
+
+/* --- 5.3 详情页签：B站风下划线页签，替换灰色滑块胶囊 --- */
+body.bui-shell-page #buiWbtTabs.bui-wbt-tabs {
+  width: 100%; margin: 14px 0 16px; padding: 0 2px; gap: 26px; background: transparent;
+  border-bottom: 1px solid #e3e5e7; border-radius: 0;
+}
+body.bui-shell-page #buiWbtTabs.bui-wbt-tabs button {
+  flex: 0 0 auto; height: 40px; padding: 0 2px; gap: 0; border-radius: 0; background: transparent;
+  color: var(--b-text2); font-size: 0.92rem; font-weight: 500; position: relative; box-shadow: none;
+}
+body.bui-shell-page #buiWbtTabs.bui-wbt-tabs button svg { display: none; }
+body.bui-shell-page #buiWbtTabs.bui-wbt-tabs button:hover { color: var(--b-pink); background: transparent; }
+body.bui-shell-page #buiWbtTabs.bui-wbt-tabs button.active {
+  background: transparent; color: var(--b-pink); font-weight: 700; box-shadow: none;
+}
+body.bui-shell-page #buiWbtTabs.bui-wbt-tabs button.active::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; border-radius: 3px; background: var(--b-pink);
+}
+
+/* --- 5.4 近期投稿：头部搜索与视图切换靠右；排序文字页签 + 时间胶囊合并单行 --- */
+body.bui-shell-page main#result .bui-wbt-panel > #videosCard { padding: 18px 20px 20px !important; }
+body.bui-shell-page #videosCard .sec-head { align-items: center; gap: 8px 10px; }
+body.bui-shell-page #videosCard .sec-tools { gap: 8px; }
+body.bui-shell-page #videosCard .vsearch {
+  width: 196px; height: 32px; border-radius: 8px; padding: 0 11px; font-size: 0.78rem;
+}
+body.bui-shell-page #buiVideoViewSeg { border-radius: 8px; padding: 2px; }
+body.bui-shell-page #buiVideoViewSeg button { padding: 3px 10px; font-size: 0.73rem; }
+
+body.bui-shell-page #videosCard .video-filter-row {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px;
+  justify-content: flex-start; margin: 12px 0 14px; padding-top: 12px; border-top: 1px solid #f0f2f5;
+}
+body.bui-shell-page #buiVsortChips { display: flex; align-items: center; gap: 18px; margin: 0; flex-wrap: wrap; }
+body.bui-shell-page #buiVsortChips button {
+  position: relative; padding: 4px 0; border: 0; border-radius: 0; background: transparent;
+  font-size: 0.82rem; font-weight: 500; color: var(--b-text2);
+}
+body.bui-shell-page #buiVsortChips button:hover { background: transparent; color: var(--b-ink); }
+body.bui-shell-page #buiVsortChips button.active { background: transparent; color: var(--b-pink-deep); font-weight: 700; }
+body.bui-shell-page #buiVsortChips button.active::after {
+  content: ''; position: absolute; left: 50%; bottom: -1px; width: 16px; height: 2.5px; border-radius: 2px;
+  background: var(--b-pink); transform: translateX(-50%);
+}
+body.bui-shell-page #videoFilters { margin-left: auto; display: flex; flex-wrap: wrap; gap: 4px; }
+body.bui-shell-page #videoFilters .vfilter {
+  padding: 4px 10px; border-radius: 100px; font-size: 0.74rem; font-weight: 500; color: var(--b-text2);
+}
+body.bui-shell-page #videoFilters .vfilter:hover { background: #f4f5f7 !important; color: var(--b-ink) !important; }
+body.bui-shell-page #videoFilters .vfilter.active { background: var(--b-pink-soft) !important; color: var(--b-pink-deep) !important; font-weight: 600; }
+
+/* --- 5.5 响应式适配 --- */
+@media (max-width: 1180px) {
+  body.bui-shell-page #videoFilters { margin-left: 0; }
+}
+@media (max-width: 960px) {
+  body.bui-shell-page .bui-detail-bar { position: static; margin: 12px 0 10px; padding: 4px 6px; }
+  body.bui-shell-page .bui-up-card { padding: 14px; align-items: flex-start; gap: 10px; }
+  body.bui-shell-page .bui-up-left { align-items: flex-start; gap: 12px; }
+  body.bui-shell-page .bui-up-av { width: 56px; height: 56px; font-size: 1.05rem; }
+  body.bui-shell-page .bui-up-name { font-size: 1.04rem; }
+  body.bui-shell-page .bui-up-inline-stats { flex-basis: 100%; padding-left: 68px; margin-top: 2px; gap: 20px; }
+  body.bui-shell-page .bui-wb-summary { padding: 11px 12px; }
+  body.bui-shell-page .bui-ws-metric { padding: 0 8px; }
+  body.bui-shell-page .ws-label { font-size: 0.62rem; }
+  body.bui-shell-page .ws-val { font-size: 1.02rem; }
+  body.bui-shell-page .ws-sub { display: none; }
+  body.bui-shell-page #buiWbtTabs.bui-wbt-tabs { margin: 12px 0; gap: 22px; }
+  body.bui-shell-page #videosCard .sec-tools { width: 100%; }
+  body.bui-shell-page #videosCard .vsearch { flex: 1; min-width: 0; width: auto; }
+  body.bui-shell-page #videosCard .video-filter-row { gap: 8px 12px; padding-top: 10px; margin: 10px 0 12px; }
+  body.bui-shell-page #buiVsortChips { gap: 14px; }
+  body.bui-shell-page main#result .bui-wbt-panel > #videosCard { padding: 14px 13px 16px !important; }
+}
+/* v6-detail-simple-end */

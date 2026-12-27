@@ -163,7 +163,6 @@
     var s = S().profileStats || {};
 
     var html = '<div class="bui-up-hero">'
-      + '<div class="bui-up-banner"></div>'
       + '<div class="bui-up-card">'
       +   '<div class="bui-up-left">'
       +     '<span class="bui-up-av"><span>' + esc(initChar) + '</span>' + (face ? '<img src="' + esc(face) + '" referrerpolicy="no-referrer" alt="" onerror="this.style.display=\'none\'">' : '') + '</span>'
@@ -176,9 +175,8 @@
       +   '<div class="bui-up-inline-stats">'
       +     '<div class="bui-up-stat"><b>' + fmtNum(p.fans || 0) + '</b><span>粉丝</span></div>'
       +     '<div class="bui-up-stat"><b>' + fmtExact(S().videoTotal || S().videos.length || 0) + '</b><span>投稿</span></div>'
-      +     '<div class="bui-up-stat"><b>' + (s.count30 != null ? s.count30 : '—') + '</b><span>近30天更新</span></div>'
       +   '</div>'
-      + '</div></div>';
+      + '</div>';
 
     if (s && s.count30 != null) {
       html += '<div class="bui-wb-summary" id="buiWbSummary" title="点击查看完整创作画像">'
@@ -188,6 +186,8 @@
         + summaryMetric('互动率', (Number(s.interactRate) || 0).toFixed(1), '%', '弹幕 + 评论 / 播放', false)
         + '</div>';
     }
+    html += '</div>';
+
     wrap.innerHTML = html;
     var sum = $('buiWbSummary');
     if (sum) sum.addEventListener('click', function () { BUI.switchWbtTab('profile'); });
