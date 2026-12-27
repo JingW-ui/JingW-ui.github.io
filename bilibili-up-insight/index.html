@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UP主解析 官网 - B站UP主画像、字幕提取与本地离线转写 Android App</title>
+    <meta name="description" content="UP主解析（bilibili-up-insight）官方介绍与下载页：面向内容研究的 Android 工具，支持 B 站 UP 主创作画像、字幕提取与 AI 总结、本机离线语音转字幕、弹幕词云、AI 借鉴数据包与音乐库歌词。Android 7.0+ 免费开源，GitHub Releases 直接下载。">
+    <meta name="keywords" content="UP主解析,bilibili-up-insight,B站UP主分析,字幕提取,本地离线转字幕,SenseVoice,弹幕词云,Android App,Flutter">
+    <link rel="canonical" href="https://jingw-ui.github.io/bilibili-up-insight/">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon.ico" type="image/x-icon">
+    <link rel="apple-touch-icon" href="assets/icon.png">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="UP主解析">
+    <meta property="og:title" content="UP主解析 · B 站创作拆解与字幕分析 Android App">
+    <meta property="og:description" content="UP 主创作画像、字幕提取与 AI 总结、本机离线语音转字幕、弹幕词云与音乐库歌词，免费开源，Android 7.0+ 直接安装。">
+    <meta property="og:url" content="https://jingw-ui.github.io/bilibili-up-insight/">
+    <meta property="og:image" content="https://jingw-ui.github.io/bilibili-up-insight/assets/icon.png">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "UP主解析",
+        "alternateName": "bilibili-up-insight",
+        "description": "面向 B 站内容研究与个人创作分析的 Android 工具：UP 主创作画像、字幕提取与 AI 总结、本机离线语音转字幕、弹幕分析、AI 借鉴数据包与音乐库播放器。",
+        "url": "https://jingw-ui.github.io/bilibili-up-insight/",
+        "image": "https://jingw-ui.github.io/bilibili-up-insight/assets/icon.png",
+        "operatingSystem": "Android 7.0+",
+        "applicationCategory": "MobileApplication",
+        "softwareVersion": "1.9.51",
+        "license": "https://opensource.org/licenses/MIT",
+        "author": { "@type": "Person", "name": "JingW-ui", "url": "https://github.com/JingW-ui" },
+        "sameAs": "https://github.com/JingW-ui/bilibili-up-insight",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" },
+        "downloadUrl": "https://github.com/JingW-ui/bilibili-up-insight/releases/download/v1.9.51/app-arm64-v8a-release.apk"
+    }
+    </script>
+    <style>
+        :root {
+            --pink: #fb7299;
+            --pink-deep: #e85d84;
+            --pink-soft: #fff0f5;
+            --pink-tint: #fff7fa;
+            --ink: #18191c;
+            --muted: #5b6168;
+            --dim: #9499a0;
+            --line: #edf0f2;
+            --surface: #f6f7f8;
+            --bg: #ffffff;
+            --radius: 18px;
+            --shadow-sm: 0 2px 12px rgba(24, 25, 28, 0.04);
+            --shadow-md: 0 16px 40px rgba(24, 25, 28, 0.08);
+            --shadow-pink: 0 12px 28px rgba(251, 114, 153, 0.28);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; overflow-x: clip; }
+        body {
+            font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: var(--bg);
+            color: var(--ink);
+            line-height: 1.65;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+        a { color: inherit; text-decoration: none; }
+        img { display: block; max-width: 100%; }
+        button { font: inherit; cursor: pointer; }
+        :focus-visible { outline: 2px solid var(--pink); outline-offset: 3px; border-radius: 6px; }
+        .container { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+        section { scroll-margin-top: 88px; }
+
+        /* 顶栏 */
+        .site-header {
+            position: sticky; top: 0; z-index: 50;
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-bottom: 1px solid rgba(237, 240, 242, 0.9);
+        }
+        .header-inner { height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+        .brand { display: inline-flex; align-items: center; gap: 11px; font-weight: 800; font-size: 1.12rem; letter-spacing: -0.3px; }
+        .brand img { width: 36px; height: 36px; border-radius: 10px; box-shadow: 0 3px 10px rgba(251, 114, 153, 0.22); }
+        .brand .brand-en { font-size: 0.72rem; font-weight: 500; color: var(--dim); margin-left: 2px; }
+        .nav-links { display: flex; align-items: center; gap: 28px; font-size: 0.9rem; color: var(--muted); }
+        .nav-links a { transition: color 0.18s ease; }
+        .nav-links a:hover { color: var(--pink); }
+        .header-actions { display: flex; align-items: center; gap: 10px; }
+
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            padding: 10px 18px; border-radius: 999px; font-weight: 600; font-size: 0.92rem;
+            border: 1px solid transparent; transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+            white-space: nowrap;
+        }
+        .btn svg { width: 18px; height: 18px; flex-shrink: 0; }
+        .btn-primary { background: var(--pink); color: #fff; box-shadow: var(--shadow-pink); }
+        .btn-primary:hover { background: var(--pink-deep); transform: translateY(-2px); box-shadow: 0 14px 32px rgba(251, 114, 153, 0.36); }
+        .btn-outline { background: #fff; color: var(--ink); border-color: #e4e6e9; }
+        .btn-outline:hover { border-color: var(--pink); color: var(--pink); background: var(--pink-tint); }
+        .btn-ghost { background: var(--surface); color: var(--ink); font-size: 0.86rem; padding: 8px 15px; }
+        .btn-ghost:hover { background: var(--pink-soft); color: var(--pink-deep); }
+        .btn-lg { padding: 15px 28px; font-size: 1.02rem; }
+        .btn-block { width: 100%; }
+
+        /* Hero */
+        .hero { position: relative; padding: 72px 0 56px; overflow: hidden; }
+        .hero::before {
+            content: ""; position: absolute; top: -120px; right: -180px; width: 680px; height: 680px;
+            background: radial-gradient(circle, rgba(251, 114, 153, 0.13) 0%, rgba(251, 114, 153, 0.04) 45%, transparent 70%);
+            pointer-events: none; z-index: -1;
+        }
+        .hero-grid { display: grid; grid-template-columns: 1.12fr 0.88fr; align-items: center; gap: 48px; }
+        .pill-badge {
+            display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px;
+            background: var(--pink-soft); color: var(--pink-deep); border-radius: 999px;
+            font-size: 0.8rem; font-weight: 600; margin-bottom: 22px;
+        }
+        .pill-badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--pink); box-shadow: 0 0 0 4px rgba(251, 114, 153, 0.18); }
+        .hero h1 { font-size: 3.5rem; line-height: 1.12; font-weight: 900; letter-spacing: -1.5px; margin-bottom: 16px; }
+        .hero h1 span { color: var(--pink); }
+        .hero-sub { font-size: 1.28rem; font-weight: 700; color: var(--ink); margin-bottom: 14px; letter-spacing: -0.2px; }
+        .hero-desc { font-size: 1.02rem; color: var(--muted); max-width: 560px; margin-bottom: 30px; }
+        .hero-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 20px; }
+        .web-version-line { font-size: 0.88rem; color: var(--muted); margin-bottom: 24px; }
+        .web-version-line a { color: var(--pink-deep); font-weight: 600; border-bottom: 1px dashed rgba(232, 93, 132, 0.4); }
+        .web-version-line a:hover { border-bottom-style: solid; }
+        .hero-specs { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 0.82rem; color: var(--dim); }
+        .hero-specs span:not(.sep) { background: var(--surface); padding: 4px 11px; border-radius: 7px; color: var(--muted); font-weight: 500; }
+
+        .phone-stage { position: relative; display: flex; justify-content: center; padding: 12px 0 20px; }
+        .phone-stage::before {
+            content: ""; position: absolute; inset: 12% 6% 4% 10%; border-radius: 48px;
+            background: linear-gradient(145deg, #ffe3ed 0%, #fff5f8 60%, #f7f8fa 100%);
+            transform: rotate(-4deg);
+        }
+        .phone {
+            position: relative; z-index: 2; width: min(320px, 78vw); padding: 10px;
+            background: #fff; border-radius: 42px;
+            box-shadow: 0 0 0 1px #e7e9ec, 0 30px 70px rgba(24, 25, 28, 0.14), 0 8px 24px rgba(251, 114, 153, 0.12);
+        }
+        .phone-screen { position: relative; border-radius: 33px; overflow: hidden; background: #fff; aspect-ratio: 9 / 20; }
+        .phone-screen img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+        .float-card {
+            position: absolute; z-index: 4; bottom: 4px; left: -6px;
+            background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(10px);
+            border: 1px solid rgba(237, 240, 242, 0.9); border-radius: 16px;
+            padding: 13px 16px; box-shadow: var(--shadow-md); max-width: 225px;
+            display: flex; gap: 11px; align-items: flex-start;
+        }
+        .float-card .fc-icon {
+            width: 34px; height: 34px; flex-shrink: 0; border-radius: 10px;
+            background: var(--pink-soft); color: var(--pink); display: grid; place-items: center;
+        }
+        .float-card strong { display: block; font-size: 0.86rem; line-height: 1.35; }
+        .float-card span { font-size: 0.74rem; color: var(--dim); line-height: 1.4; display: block; margin-top: 3px; }
+
+        /* 数据带 */
+        .stats-band { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: #fcfcfd; }
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); }
+        .stat-item { padding: 26px 18px; text-align: center; }
+        .stat-item + .stat-item { border-left: 1px solid var(--line); }
+        .stat-num { font-size: 1.85rem; font-weight: 800; letter-spacing: -0.6px; color: var(--ink); }
+        .stat-num em { font-style: normal; color: var(--pink); }
+        .stat-label { font-size: 0.84rem; color: var(--muted); margin-top: 2px; }
+
+        /* 通用 Section */
+        .section { padding: 88px 0; }
+        .section-kicker { font-size: 0.78rem; font-weight: 700; letter-spacing: 1.6px; color: var(--pink); text-transform: uppercase; margin-bottom: 10px; }
+        .section-head { max-width: 700px; margin-bottom: 40px; }
+        .section-head.center { margin-left: auto; margin-right: auto; text-align: center; }
+        .section-head h2 { font-size: 2.15rem; line-height: 1.25; font-weight: 800; letter-spacing: -0.8px; margin-bottom: 12px; }
+        .section-head p { color: var(--muted); font-size: 1rem; }
+
+        /* 功能卡片 */
+        .features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+        .feature-card {
+            background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+            padding: 28px 26px; transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+        }
+        .feature-card:hover { transform: translateY(-4px); border-color: rgba(251, 114, 153, 0.4); box-shadow: var(--shadow-md); }
+        .fc-badge {
+            width: 48px; height: 48px; border-radius: 14px; background: var(--pink-soft); color: var(--pink);
+            display: grid; place-items: center; margin-bottom: 20px;
+        }
+        .fc-badge svg { width: 24px; height: 24px; }
+        .feature-card h3 { font-size: 1.15rem; font-weight: 700; margin-bottom: 10px; }
+        .feature-card p { font-size: 0.92rem; color: var(--muted); line-height: 1.7; margin-bottom: 16px; }
+        .tag-list { display: flex; flex-wrap: wrap; gap: 7px; }
+        .tag-list span { font-size: 0.74rem; color: var(--muted); background: var(--surface); padding: 3px 9px; border-radius: 6px; }
+
+        /* 离线转写专区 */
+        .asr-section { background: linear-gradient(180deg, #fff8fa 0%, #ffffff 100%); border-top: 1px solid #fff0f4; border-bottom: 1px solid var(--line); }
+        .pipeline {
+            background: #fff; border: 1px solid rgba(251, 114, 153, 0.2); border-radius: 20px;
+            padding: 26px 24px; box-shadow: var(--shadow-sm);
+            display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; position: relative;
+        }
+        .pipe-step { position: relative; padding: 4px 6px; }
+        .pipe-step:not(:last-child)::after {
+            content: "→"; position: absolute; right: -14px; top: 10px; color: var(--pink); font-weight: 700; font-size: 1.1rem;
+        }
+        .pipe-num { display: inline-block; font-size: 0.72rem; font-weight: 700; color: var(--pink); background: var(--pink-soft); border-radius: 6px; padding: 2px 8px; margin-bottom: 9px; }
+        .pipe-step h3 { font-size: 0.98rem; font-weight: 700; margin-bottom: 4px; }
+        .pipe-step p { font-size: 0.8rem; color: var(--muted); line-height: 1.5; }
+        .asr-points { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 24px; }
+        .asr-point { background: rgba(255,255,255,0.75); border-radius: 14px; padding: 18px 20px; border: 1px solid var(--line); }
+        .asr-point strong { display: block; font-size: 0.96rem; margin-bottom: 5px; }
+        .asr-point p { font-size: 0.85rem; color: var(--muted); }
+
+        /* 实机截图 */
+        .shots-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; }
+        .shot-card { text-align: left; background: transparent; border: none; padding: 0; display: flex; flex-direction: column; }
+        .shot-frame {
+            width: 100%; border-radius: 28px; overflow: hidden; background: #fff; padding: 7px;
+            box-shadow: 0 0 0 1px #e8eaed, 0 14px 34px rgba(24, 25, 28, 0.08);
+            transition: transform 0.24s ease, box-shadow 0.24s ease;
+        }
+        .shot-card:hover .shot-frame { transform: translateY(-5px); box-shadow: 0 0 0 1px rgba(251, 114, 153, 0.45), 0 20px 44px rgba(251, 114, 153, 0.16); }
+        .shot-img-wrap { border-radius: 22px; overflow: hidden; aspect-ratio: 9 / 20; background: #fafafa; }
+        .shot-img-wrap img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+        .shot-caption { padding: 18px 4px 0; }
+        .shot-caption h3 { font-size: 1rem; font-weight: 700; margin-bottom: 6px; }
+        .shot-caption p { font-size: 0.84rem; color: var(--muted); line-height: 1.6; }
+        .shot-zoom-hint { display: inline-block; margin-top: 8px; font-size: 0.75rem; color: var(--pink); font-weight: 600; }
+
+        /* 更新日志条 */
+        .release-note {
+            border-radius: 20px; padding: 28px 30px;
+            background: linear-gradient(135deg, #fff0f5 0%, #fff9fb 100%);
+            border: 1px solid rgba(251, 114, 153, 0.22);
+            display: flex; gap: 28px; align-items: flex-start; justify-content: space-between;
+        }
+        .release-note-main { flex: 1; }
+        .release-note h3 { font-size: 1.2rem; margin-bottom: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+        .ver-chip { font-size: 0.78rem; background: var(--pink); color: #fff; padding: 2px 10px; border-radius: 999px; font-weight: 600; }
+        .release-note ul { list-style: none; display: grid; gap: 6px; font-size: 0.92rem; color: var(--muted); }
+        .release-note li::before { content: "· "; color: var(--pink); font-weight: 900; margin-right: 4px; }
+        .release-link { font-size: 0.88rem; font-weight: 600; color: var(--pink-deep); white-space: nowrap; padding-top: 6px; }
+        .release-link:hover { text-decoration: underline; }
+
+        /* 下载区 */
+        .download-grid { display: grid; grid-template-columns: 0.95fr 1.05fr; gap: 26px; align-items: stretch; }
+        .dl-card {
+            background: #18191c; color: #fff; border-radius: 24px; padding: 34px 32px;
+            box-shadow: 0 24px 56px rgba(24, 25, 28, 0.2); display: flex; flex-direction: column;
+        }
+        .dl-head { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
+        .dl-head img { width: 58px; height: 58px; border-radius: 16px; box-shadow: 0 8px 20px rgba(251, 114, 153, 0.35); }
+        .dl-head h3 { font-size: 1.45rem; font-weight: 800; }
+        .dl-head p { font-size: 0.84rem; color: rgba(255, 255, 255, 0.6); }
+        .dl-specs { border-top: 1px solid rgba(255, 255, 255, 0.1); margin-bottom: 26px; }
+        .dl-spec { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.08); font-size: 0.88rem; }
+        .dl-spec span:first-child { color: rgba(255, 255, 255, 0.56); flex-shrink: 0; }
+        .dl-spec span:last-child { font-weight: 600; text-align: right; word-break: break-all; }
+        .dl-actions { margin-top: auto; display: grid; gap: 11px; }
+        .dl-secondary { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+        .btn-dark-ghost { background: rgba(255, 255, 255, 0.08); color: #fff; border-color: rgba(255, 255, 255, 0.12); padding: 10px 12px; font-size: 0.86rem; }
+        .btn-dark-ghost:hover { background: rgba(255, 255, 255, 0.15); }
+        .dl-note { font-size: 0.78rem; color: rgba(255, 255, 255, 0.5); text-align: center; margin-top: 14px; }
+
+        .guide-card { background: var(--surface); border-radius: 24px; padding: 32px 30px; border: 1px solid var(--line); }
+        .guide-card h3 { font-size: 1.2rem; font-weight: 800; margin-bottom: 20px; }
+        .steps { list-style: none; display: grid; gap: 18px; counter-reset: step; }
+        .steps li { display: flex; gap: 14px; counter-increment: step; font-size: 0.92rem; color: var(--muted); }
+        .steps li::before {
+            content: counter(step); width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
+            background: #fff; color: var(--pink); font-weight: 800; font-size: 0.84rem;
+            display: grid; place-items: center; box-shadow: 0 0 0 1px rgba(251, 114, 153, 0.3); margin-top: 2px;
+        }
+        .steps li strong { color: var(--ink); }
+        .web-alt {
+            margin-top: 22px; padding: 16px 18px; background: #fff; border: 1px dashed rgba(251, 114, 153, 0.45);
+            border-radius: 14px; font-size: 0.86rem; color: var(--muted);
+        }
+        .web-alt a { color: var(--pink-deep); font-weight: 700; }
+        .web-alt a:hover { text-decoration: underline; }
+
+        /* 隐私与开源 */
+        .trust-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+        .trust-card { padding: 24px; border-radius: 18px; border: 1px solid var(--line); }
+        .trust-card h3 { font-size: 1.02rem; font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; gap: 9px; }
+        .trust-card h3 svg { width: 19px; height: 19px; color: var(--pink); }
+        .trust-card p { font-size: 0.88rem; color: var(--muted); }
+        .disclaimer { margin-top: 24px; font-size: 0.8rem; color: var(--dim); text-align: center; }
+
+        /* FAQ */
+        .faq-list { max-width: 840px; margin: 0 auto; display: grid; gap: 12px; }
+        .faq-item { border: 1px solid var(--line); border-radius: 14px; background: #fff; overflow: hidden; transition: border-color 0.2s ease; }
+        .faq-item[open] { border-color: rgba(251, 114, 153, 0.4); }
+        .faq-item summary { list-style: none; cursor: pointer; padding: 18px 22px; font-weight: 700; font-size: 0.96rem; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+        .faq-item summary::-webkit-details-marker { display: none; }
+        .faq-item summary::after { content: "+"; font-size: 1.25rem; color: var(--pink); font-weight: 400; transition: transform 0.2s ease; }
+        .faq-item[open] summary::after { transform: rotate(45deg); }
+        .faq-body { padding: 0 22px 20px; font-size: 0.9rem; color: var(--muted); line-height: 1.75; }
+        .faq-body a { color: var(--pink-deep); font-weight: 600; }
+
+        /* 页脚 */
+        .site-footer { border-top: 1px solid var(--line); background: #fafbfc; padding: 40px 0 34px; font-size: 0.84rem; color: var(--muted); }
+        .footer-inner { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; flex-wrap: wrap; }
+        .footer-links { display: flex; flex-wrap: wrap; gap: 20px; }
+        .footer-links a:hover { color: var(--pink); }
+        .footer-copy { margin-top: 22px; font-size: 0.78rem; color: var(--dim); }
+
+        /* 灯箱 */
+        .lightbox {
+            position: fixed; inset: 0; z-index: 100; background: rgba(18, 18, 20, 0.86);
+            backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center;
+            padding: 24px; opacity: 0; transition: opacity 0.2s ease;
+        }
+        .lightbox[hidden] { display: none; }
+        .lightbox.show { opacity: 1; }
+        .lightbox-inner { position: relative; max-height: 92vh; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+        .lightbox-inner img { max-height: 82vh; width: auto; max-width: 92vw; border-radius: 22px; box-shadow: 0 24px 80px rgba(0,0,0,0.45); background: #fff; }
+        .lightbox-cap { color: rgba(255,255,255,0.85); font-size: 0.88rem; }
+        .lightbox-close {
+            position: fixed; top: 20px; right: 24px; width: 42px; height: 42px; border-radius: 50%;
+            border: none; background: rgba(255,255,255,0.15); color: #fff; font-size: 1.4rem; line-height: 1;
+        }
+        .lightbox-close:hover { background: rgba(255,255,255,0.28); }
+
+        /* 入场动画 */
+        .reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.22,1,0.36,1); }
+        .reveal.in { opacity: 1; transform: none; }
+
+        @media (max-width: 980px) {
+            .nav-links { display: none; }
+            .hero { padding: 46px 0 40px; }
+            .hero-grid { grid-template-columns: 1fr; gap: 34px; }
+            .hero h1 { font-size: 2.8rem; }
+            .hero-desc { max-width: none; }
+            .float-card { left: 4px; }
+            .features-grid { grid-template-columns: repeat(2, 1fr); }
+            .shots-grid { grid-template-columns: repeat(2, 1fr); }
+            .pipeline { grid-template-columns: repeat(2, 1fr); }
+            .pipe-step:not(:last-child)::after { display: none; }
+            .asr-points, .trust-grid { grid-template-columns: 1fr; }
+            .download-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 640px) {
+            .container { padding: 0 18px; }
+            .brand-en { display: none; }
+            .header-actions .btn-ghost { display: none; }
+            .hero { padding-top: 32px; }
+            .hero h1 { font-size: 2.45rem; letter-spacing: -1px; }
+            .hero-sub { font-size: 1.08rem; }
+            .hero-desc { font-size: 0.94rem; }
+            .btn-lg { padding: 13px 20px; font-size: 0.94rem; width: 100%; }
+            .hero-cta { display: grid; grid-template-columns: 1fr; }
+            .hero-cta .btn { width: 100%; }
+            .float-card { position: relative; left: auto; bottom: auto; margin-top: 14px; max-width: 100%; width: 100%; }
+            .phone-stage { flex-direction: column; align-items: center; }
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .stat-item:nth-child(3) { border-left: none; }
+            .stat-item:nth-child(n+3) { border-top: 1px solid var(--line); }
+            .stat-item { padding: 20px 10px; }
+            .stat-num { font-size: 1.5rem; }
+            .section { padding: 60px 0; }
+            .section-head h2 { font-size: 1.68rem; }
+            .features-grid, .shots-grid, .pipeline { grid-template-columns: 1fr; }
+            .shots-grid { max-width: 340px; margin: 0 auto; }
+            .release-note { flex-direction: column; padding: 22px; gap: 10px; }
+            .dl-card, .guide-card { padding: 26px 20px; }
+            .dl-secondary { grid-template-columns: 1fr; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            *, *::before, *::after { transition: none !important; animation: none !important; }
+            .reveal { opacity: 1; transform: none; }
+        }
+    </style>
+</head>
+<body>
+    <!-- 顶栏 -->
+    <header class="site-header">
+        <div class="container header-inner">
+            <a class="brand" href="./" aria-label="UP主解析官网首页">
+                <img src="assets/icon.png" alt="UP主解析图标" width="36" height="36">
+                <span>UP主解析</span>
+                <span class="brand-en">bilibili-up-insight</span>
+            </a>
+            <nav class="nav-links" aria-label="页面导航">
+                <a href="#features">功能特性</a>
+                <a href="#screenshots">实机截图</a>
+                <a href="#local-asr">离线转写</a>
+                <a href="#download">下载安装</a>
+                <a href="#faq">常见问题</a>
+            </nav>
+            <div class="header-actions">
+                <a class="btn btn-ghost" href="https://github.com/JingW-ui/bilibili-up-insight" target="_blank" rel="noopener noreferrer">
+                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="width:16px;height:16px"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+                    GitHub
+                </a>
+                <a class="btn btn-primary" style="padding:8px 16px;font-size:0.85rem;" href="#download">立即下载</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero -->
+    <section class="hero">
+        <div class="container hero-grid">
+            <div>
+                <div class="pill-badge"><span class="dot"></span><span>最新稳定版 <span data-latest-tag>v1.9.51</span> · 免费开源 · 无广告</span></div>
+                <h1><span>UP主解析</span></h1>
+                <p class="hero-sub">B 站创作画像、字幕文稿与弹幕规律，一个 App 拆清楚。</p>
+                <p class="hero-desc">
+                    面向内容研究与个人创作分析的 Android 工具：拆解 UP 主的更新节奏、爆款合集与标题风格，提取官方字幕或在本机离线语音识别，分析弹幕词云，还能一键打包成给 AI 的借鉴数据包。
+                </p>
+                <div class="hero-cta">
+                    <a class="btn btn-primary btn-lg" href="https://github.com/JingW-ui/bilibili-up-insight/releases/download/v1.9.51/app-arm64-v8a-release.apk" download data-dl-link>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        下载 APK <span data-latest-tag>v1.9.51</span>
+                    </a>
+                    <a class="btn btn-outline btn-lg" href="https://github.com/JingW-ui/bilibili-up-insight/releases" target="_blank" rel="noopener noreferrer">
+                        Releases 全部版本
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><polyline points="7 7 17 7 17 17"/></svg>
+                    </a>
+                </div>
+                <p class="web-version-line">只想在电脑浏览器上体验部分功能？试试 <a href="/tools/bili-benchmark/">网页版「UP主解析」</a> 或 <a href="/tools/bili-subtitle/">「B站字幕提取」</a></p>
+                <div class="hero-specs">
+                    <span>Android 7.0+</span>
+                    <span>arm64-v8a</span>
+                    <span>约 <span data-apk-size style="background:none;padding:0;color:inherit;">50.26</span> MB</span>
+                    <span>Flutter 原生构建</span>
+                    <span>MIT License</span>
+                </div>
+            </div>
+
+            <div class="phone-stage">
+                <div class="phone">
+                    <div class="phone-screen">
+                        <img src="assets/screenshots/home.webp" alt="UP主解析 App 首页：头部 UP 主推荐与分区标签" width="720" height="1600" fetchpriority="high">
+                    </div>
+                </div>
+                <div class="float-card">
+                    <div class="fc-icon">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>
+                    </div>
+                    <div>
+                        <strong>本机离线语音转字幕</strong>
+                        <span>SenseVoice Small 本地推理，音频不上传服务器</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 数据带 -->
+    <div class="stats-band">
+        <div class="container stats-grid">
+            <div class="stat-item"><div class="stat-num"><em>80</em> 位</div><div class="stat-label">内置头部 UP 主精选库</div></div>
+            <div class="stat-item"><div class="stat-num"><em>5</em> 种</div><div class="stat-label">字幕与风格分析视图</div></div>
+            <div class="stat-item"><div class="stat-num"><em>2.4</em> 万条</div><div class="stat-label">单视频弹幕分段抓取上限</div></div>
+            <div class="stat-item"><div class="stat-num"><em>100%</em> 本机</div><div class="stat-label">离线转写字幕识别计算</div></div>
+        </div>
+    </div>
+
+    <!-- 核心功能 -->
+    <section class="section" id="features">
+        <div class="container">
+            <div class="section-head reveal">
+                <div class="section-kicker">Core Features</div>
+                <h2>从选题拆解到字幕成稿，完整覆盖</h2>
+                <p>把散落在各个网页工具里的分析流程收进一个极简白底 App，常用操作就在卡片上。</p>
+            </div>
+            <div class="features-grid">
+                <article class="feature-card reveal">
+                    <div class="fc-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="11" width="3" height="6" rx="1"/><rect x="12" y="7" width="3" height="10" rx="1"/><rect x="17" y="4" width="3" height="13" rx="1"/></svg></div>
+                    <h3>UP 主创作画像与投稿工作台</h3>
+                    <p>近 30 天数据快照与爆款倍数标记，拆更新节奏、时长结构、发布时间与标题高频词；近 30 天无投稿自动扩展统计窗口。</p>
+                    <div class="tag-list"><span>KPI 四宫格</span><span>爆款 ≥2× 标记</span><span>合集聚合分析</span></div>
+                </article>
+
+                <article class="feature-card reveal">
+                    <div class="fc-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M6 10h5M6 14h3M13 10h5M13 14h4"/></svg></div>
+                    <h3>字幕提取、文稿整理与 AI 总结</h3>
+                    <p>支持 B 站官方 CC 与 AI 字幕、多语言轨切换；文稿模式自动去语气词、补标点并按停顿分段，也能导出标准字幕文件。</p>
+                    <div class="tag-list"><span>时间轴 / 文稿 / 纯文本</span><span>AI 总结与词云</span><span>SRT / TXT 导出</span></div>
+                </article>
+
+                <article class="feature-card reveal">
+                    <div class="fc-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3M8 22h8"/></svg></div>
+                    <h3>本机离线语音转字幕</h3>
+                    <p>没有官方字幕的视频也能转：Silero VAD 切人声、SenseVoice Small int8 本地识别，生成独立字幕轨且不覆盖原字幕。</p>
+                    <div class="tag-list"><span>音频不出手机</span><span>后台任务运行</span><span>断点续传 + SHA-256</span></div>
+                </article>
+
+                <article class="feature-card reveal">
+                    <div class="fc-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg></div>
+                    <h3>弹幕抓取与热词分析</h3>
+                    <p>按时长分段拉取弹幕，单段失败自动重试；给出弹幕概览、密度峰值、时间分布曲线、词云与高频词 Top 10。</p>
+                    <div class="tag-list"><span>弹幕词云</span><span>峰值定位</span><span>XML / JSON / TXT / ASS</span></div>
+                </article>
+
+                <article class="feature-card reveal">
+                    <div class="fc-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8H20l-4.9 3.6 1.9 5.8-5-3.6-5 3.6 1.9-5.8L4 8.8h6.1z"/></svg></div>
+                    <h3>AI 借鉴数据包与一键复制</h3>
+                    <p>把账号画像、合集、代表作与字幕风格整理成六段式 Markdown；合集封面与标题可按最近 10/20 集配对复制给 AI。</p>
+                    <div class="tag-list"><span>六段式 Markdown</span><span>排版预览</span><span>导出 .md</span></div>
+                </article>
+
+                <article class="feature-card reveal">
+                    <div class="fc-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+                    <h3>音频下载与音乐库播放器</h3>
+                    <p>直连 CDN 下载高码率 m4a 存入系统下载目录；收藏夹音频一键加入音乐库，带同步歌词与全屏歌词浏览。</p>
+                    <div class="tag-list"><span>m4a 导出</span><span>同步歌词</span><span>滑动预览 + 确认播放</span></div>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <!-- 本地离线转写 -->
+    <section class="section asr-section" id="local-asr">
+        <div class="container">
+            <div class="section-head reveal">
+                <div class="section-kicker">On-Device ASR</div>
+                <h2>没有官方字幕？本机离线也能转出文稿。</h2>
+                <p>下载音频后在手机本地完成解码、人声切分与语音识别，整条链路无需把音频上传到任何服务器。</p>
+            </div>
+
+            <div class="pipeline reveal" aria-label="本地离线语音识别流程">
+                <div class="pipe-step">
+                    <span class="pipe-num">STEP 01</span>
+                    <h3>直连下载音频</h3>
+                    <p>直连 B 站音频 CDN 获取 m4a，主备节点自动切换</p>
+                </div>
+                <div class="pipe-step">
+                    <span class="pipe-num">STEP 02</span>
+                    <h3>原生解码 PCM</h3>
+                    <p>MediaExtractor + MediaCodec 解码 16kHz 音频</p>
+                </div>
+                <div class="pipe-step">
+                    <span class="pipe-num">STEP 03</span>
+                    <h3>Silero VAD 切分</h3>
+                    <p>自动识别人声片段、跳过静音，减少无效推理</p>
+                </div>
+                <div class="pipe-step">
+                    <span class="pipe-num">STEP 04</span>
+                    <h3>SenseVoice 识别</h3>
+                    <p>Small int8 模型本机推理，按标点与长度切字幕条</p>
+                </div>
+                <div class="pipe-step">
+                    <span class="pipe-num">STEP 05</span>
+                    <h3>独立轨与导出</h3>
+                    <p>单独字幕轨保存，支持文稿 / 词云与 SRT / TXT 导出</p>
+                </div>
+            </div>
+
+            <div class="asr-points reveal">
+                <div class="asr-point">
+                    <strong>约 228 MB 模型，只下一次</strong>
+                    <p>首次使用按需下载 int8 模型，支持断点续传与 SHA-256 完整性校验，不打进安装包占体积。</p>
+                </div>
+                <div class="asr-point">
+                    <strong>后台任务，不卡页面</strong>
+                    <p>转写在后台持续运行，可关掉弹层继续浏览其他 UP 主，完成后自动回到字幕页展示。</p>
+                </div>
+                <div class="asr-point">
+                    <strong>Android 13+ 系统引擎对比</strong>
+                    <p>额外提供「系统语音识别（实验）」轨，可与 SenseVoice 结果并排对比，按场景选默认引擎。</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 实机截图 -->
+    <section class="section" id="screenshots">
+        <div class="container">
+            <div class="section-head center reveal">
+                <div class="section-kicker">Real Screenshots</div>
+                <h2>实机运行截图，看到的就是你拿到的</h2>
+                <p>以下画面均直接截取自 <span data-latest-tag>v1.9.51</span> 版本真实运行界面，点击任意图片可放大查看。</p>
+            </div>
+            <div class="shots-grid">
+                <button type="button" class="shot-card reveal" data-full="assets/screenshots/home.webp" data-cap="首页与头部 UP 主库">
+                    <div class="shot-frame"><div class="shot-img-wrap"><img src="assets/screenshots/home.webp" alt="UP主解析首页与头部UP主推荐截图" width="720" height="1600" loading="lazy"></div></div>
+                    <div class="shot-caption">
+                        <h3>01 · 首页与头部 UP 主库</h3>
+                        <p>80 位头部 UP 主与分区标签、新晋/涨粉榜，支持粘贴主页链接、UID 或 BV 号解析。</p>
+                        <span class="shot-zoom-hint">点击放大 ↗</span>
+                    </div>
+                </button>
+                <button type="button" class="shot-card reveal" data-full="assets/screenshots/workbench.webp" data-cap="UP 主创作工作台与合集卡片">
+                    <div class="shot-frame"><div class="shot-img-wrap"><img src="assets/screenshots/workbench.webp" alt="UP主解析创作工作台与合集系列卡片截图" width="720" height="1600" loading="lazy"></div></div>
+                    <div class="shot-caption">
+                        <h3>02 · UP 主创作工作台</h3>
+                        <p>资料头部 + 投稿 / 画像 / 分析三视图，合集与系列独立聚合（示例：影视飓风）。</p>
+                        <span class="shot-zoom-hint">点击放大 ↗</span>
+                    </div>
+                </button>
+                <button type="button" class="shot-card reveal" data-full="assets/screenshots/danmaku.webp" data-cap="弹幕词云与时间分布分析">
+                    <div class="shot-frame"><div class="shot-img-wrap"><img src="assets/screenshots/danmaku.webp" alt="UP主解析弹幕词云与时间分布曲线截图" width="720" height="1600" loading="lazy"></div></div>
+                    <div class="shot-caption">
+                        <h3>03 · 弹幕词云与峰值分布</h3>
+                        <p>弹幕概览、密度峰值、高频词云与时间分布趋势图，一键导出 XML / JSON / TXT / ASS。</p>
+                        <span class="shot-zoom-hint">点击放大 ↗</span>
+                    </div>
+                </button>
+                <button type="button" class="shot-card reveal" data-full="assets/screenshots/local-asr.webp" data-cap="本机离线字幕模型下载与后台转写">
+                    <div class="shot-frame"><div class="shot-img-wrap"><img src="assets/screenshots/local-asr.webp" alt="UP主解析本地离线字幕模型下载进度截图" width="720" height="1600" loading="lazy"></div></div>
+                    <div class="shot-caption">
+                        <h3>04 · 本机离线字幕生成</h3>
+                        <p>离线模型按需下载、进度实时可见，识别任务后台执行，可离开页面继续浏览。</p>
+                        <span class="shot-zoom-hint">点击放大 ↗</span>
+                    </div>
+                </button>
+            </div>
+
+            <div class="release-note reveal" style="margin-top:48px;">
+                <div class="release-note-main">
+                    <h3><span class="ver-chip" data-latest-tag>v1.9.51</span> 当前版本更新亮点</h3>
+                    <ul>
+                        <li>全屏歌词改为「滑动预览 + 点击播放确认」：滑动只吸附预览不自动切歌，点右侧播放键确认后再跳转。</li>
+                        <li>头部 UP 主扩充至 80 位，新晋 / 涨粉榜布局重构，首页搜索占位文字垂直居中优化。</li>
+                        <li>应用图标与标题栏 Logo 升级为 B 站官方粉色渐变方案；135 项自动化测试全部通过。</li>
+                    </ul>
+                </div>
+                <a class="release-link" href="https://github.com/JingW-ui/bilibili-up-insight/releases" target="_blank" rel="noopener noreferrer">完整更新日志 →</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- 下载安装 -->
+    <section class="section" id="download" style="padding-top:20px;">
+        <div class="container">
+            <div class="section-head reveal">
+                <div class="section-kicker">Download & Install</div>
+                <h2>下载安装，三分钟上手</h2>
+                <p>安装包通过 GitHub Releases 官方直链分发，不经过第三方网盘，也不捆绑任何安装器。</p>
+            </div>
+
+            <div class="download-grid">
+                <div class="dl-card reveal">
+                    <div class="dl-head">
+                        <img src="assets/icon.png" alt="UP主解析 Logo" width="58" height="58">
+                        <div>
+                            <h3>UP主解析</h3>
+                            <p>Android 稳定版 · <span data-latest-tag>v1.9.51</span></p>
+                        </div>
+                    </div>
+                    <div class="dl-specs">
+                        <div class="dl-spec"><span>安装包</span><span data-apk-name>app-arm64-v8a-release.apk</span></div>
+                        <div class="dl-spec"><span>文件大小</span><span>约 <span data-apk-size style="font:inherit;color:inherit;">50.26</span> MB</span></div>
+                        <div class="dl-spec"><span>系统要求</span><span>Android 7.0 及以上（minSdk 24）</span></div>
+                        <div class="dl-spec"><span>CPU 架构</span><span>arm64-v8a（现代安卓手机推荐）</span></div>
+                        <div class="dl-spec"><span>包名</span><span>com.jingwui.bili_benchmark</span></div>
+                        <div class="dl-spec"><span>授权许可</span><span>MIT 开源 · 免费使用</span></div>
+                    </div>
+                    <div class="dl-actions">
+                        <a class="btn btn-primary btn-block btn-lg" href="https://github.com/JingW-ui/bilibili-up-insight/releases/download/v1.9.51/app-arm64-v8a-release.apk" download data-dl-link>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                            立即下载 Android APK
+                        </a>
+                        <div class="dl-secondary">
+                            <a class="btn btn-dark-ghost" href="https://github.com/JingW-ui/bilibili-up-insight/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a>
+                            <a class="btn btn-dark-ghost" href="https://github.com/JingW-ui/bilibili-up-insight" target="_blank" rel="noopener noreferrer">查看源代码</a>
+                        </div>
+                        <p class="dl-note">若在其他页面看到旧版本号，以 GitHub Releases 最新发布为准。</p>
+                    </div>
+                </div>
+
+                <div class="guide-card reveal">
+                    <h3>安装与首次使用说明</h3>
+                    <ol class="steps">
+                        <li><div><strong>下载并安装 APK。</strong>建议直接在安卓手机上点击左侧下载按钮；下载完成后在通知栏或「文件管理」中打开安装包，按系统提示允许本次「安装未知应用」即可。部分品牌机型会进行安全扫描，选择继续安装。</div></li>
+                        <li><div><strong>需要完整数据时登录 B 站。</strong>安装后可直接浏览头部 UP 主库、合集与弹幕分析；B 站投稿列表、字幕等接口需要登录态，点击页面内「登录」跳转 B 站官方授权即可。</div></li>
+                        <li><div><strong>首次离线转写下载一次模型。</strong>使用「本地转字幕」时自动下载约 228 MB 模型，建议在 Wi-Fi 下完成；之后转写都在手机本地进行。</div></li>
+                        <li><div><strong>获取后续版本更新。</strong>收藏本页或关注 GitHub Releases，新版发布后直接下载覆盖安装；若提示签名冲突，请先备份数据后再卸载旧版重装。</div></li>
+                    </ol>
+                    <div class="web-alt">
+                        <strong>电脑端不想装模拟器？</strong>可以直接用网页版：进入 <a href="/tools/bili-benchmark/">网页版 UP主解析</a>（合集、爆款、字幕风格拆解）或 <a href="/tools/bili-subtitle/">B站字幕提取</a>（扫码登录、在线查看与导出字幕）。
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 隐私与开源 -->
+    <section class="section" id="open-source" style="padding-top:10px;">
+        <div class="container">
+            <div class="trust-grid reveal">
+                <div class="trust-card">
+                    <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>登录凭证只留在本机</h3>
+                    <p>Cookie 仅保存在设备本机存储中，中继服务只在单次请求内存中透传给 B 站，不落盘、不打印日志。</p>
+                </div>
+                <div class="trust-card">
+                    <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>本地转写隐私可控</h3>
+                    <p>本地离线转字幕的音频仅在手机内解码和识别，不上传服务器；仅中继负责签发音频地址与 WBI 签名。</p>
+                </div>
+                <div class="trust-card">
+                    <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>代码与中继全部开源</h3>
+                    <p>Flutter 客户端、阿里云 FC 中继（含接口白名单与限流逻辑）与测试代码均在 GitHub 公开，可自部署中继。</p>
+                </div>
+            </div>
+            <p class="disclaimer">免责声明：本项目与哔哩哔哩官方无关，仅供个人学习、内容研究与技术交流使用。请遵守 B 站用户协议与相关法律法规，合理使用接口。</p>
+        </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section" id="faq" style="padding-top:20px;">
+        <div class="container">
+            <div class="section-head center reveal">
+                <div class="section-kicker">FAQ</div>
+                <h2>常见问题</h2>
+            </div>
+            <div class="faq-list reveal">
+                <details class="faq-item">
+                    <summary>有 Windows、Mac 或 iOS 版本吗？</summary>
+                    <div class="faq-body">目前安装包只提供 <strong>Android（arm64-v8a）</strong>。项目基于 Flutter 开发，业务代码可复用，但 iOS 尚未构建与适配。Windows / Mac 用户可直接使用站内网页工具：<a href="/tools/bili-benchmark/">网页版 UP主解析</a> 和 <a href="/tools/bili-subtitle/">B站字幕提取</a>。</div>
+                </details>
+                <details class="faq-item">
+                    <summary>为什么拉取投稿列表或字幕时提示需要登录？</summary>
+                    <div class="faq-body">B 站对投稿列表、字幕等接口有登录态校验。请在 App 顶栏或提示卡片点击「登录」，在 B 站官方页面完成授权（如扫码登录），凭证仅保存在本机。受平台风控策略影响，极少数情况下即使登录后也可能需要稍后重试。</div>
+                </details>
+                <details class="faq-item">
+                    <summary>本地离线转字幕完全不需要网络吗？</summary>
+                    <div class="faq-body">首次使用需要联网下载约 228 MB 的识别模型，转写前也需要联网从 B 站音频 CDN 拉取音频；但音频解码、VAD 人声切分和 SenseVoice 语音识别计算全程在设备本机运行，不会把音频上传到服务器。Android 13+ 的「系统语音识别（实验）」是否离线取决于手机系统语音服务。</div>
+                </details>
+                <details class="faq-item">
+                    <summary>为什么我的手机提示无法安装或解析包错误？</summary>
+                    <div class="faq-body">请确认两点：1）系统版本不低于 <strong>Android 7.0</strong>；2）本安装包为 <strong>arm64-v8a</strong> 架构（近年的主流安卓手机均支持），少数模拟器或极早期 32 位设备不适用。安装失败时也可前往 <a href="https://github.com/JingW-ui/bilibili-up-insight/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a> 重新下载完整 APK，避免下载中断导致安装包损坏。</div>
+                </details>
+                <details class="faq-item">
+                    <summary>如何自己从源码编译或部署中继？</summary>
+                    <div class="faq-body">仓库提供了完整的 Flutter 工程与阿里云函数计算（FC 3.0 Web 函数）中继代码。克隆仓库后参考 README「快速开始」与「部署自己的中继」章节：部署中继并配置 <code>config.local.json</code> 后，执行 <code>flutter build apk --release --split-per-abi --dart-define-from-file=config.local.json</code> 即可。</div>
+                </details>
+            </div>
+        </div>
+    </section>
+
+    <!-- 页脚 -->
+    <footer class="site-footer">
+        <div class="container">
+            <div class="footer-inner">
+                <a class="brand" href="./">
+                    <img src="assets/icon.png" alt="" width="32" height="32" style="width:32px;height:32px;">
+                    <span style="font-size:1rem;">UP主解析</span>
+                </a>
+                <div class="footer-links">
+                    <a href="https://github.com/JingW-ui/bilibili-up-insight" target="_blank" rel="noopener noreferrer">GitHub 仓库</a>
+                    <a href="https://github.com/JingW-ui/bilibili-up-insight/releases" target="_blank" rel="noopener noreferrer">版本发布</a>
+                    <a href="https://github.com/JingW-ui/bilibili-up-insight/issues" target="_blank" rel="noopener noreferrer">问题反馈</a>
+                    <a href="/softwares/">软件下载中心</a>
+                    <a href="/">返回主站</a>
+                </div>
+            </div>
+            <p class="footer-copy">© 2026 JingW-ui · UP主解析（bilibili-up-insight）· 基于 MIT License 开源</p>
+        </div>
+    </footer>
+
+    <!-- 截图放大灯箱 -->
+    <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="截图预览">
+        <button type="button" class="lightbox-close" id="lightboxClose" aria-label="关闭预览">×</button>
+        <div class="lightbox-inner">
+            <img id="lightboxImg" src="assets/screenshots/home.webp" alt="">
+            <div class="lightbox-cap" id="lightboxCap"></div>
+        </div>
+    </div>
+
+    <script>
+        // 入场动画
+        (() => {
+            const els = document.querySelectorAll('.reveal');
+            if (!('IntersectionObserver' in window)) {
+                els.forEach(el => el.classList.add('in'));
+                return;
+            }
+            const io = new IntersectionObserver(entries => {
+                entries.forEach(e => {
+                    if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+                });
+            }, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
+            els.forEach(el => io.observe(el));
+            setTimeout(() => els.forEach(el => el.classList.add('in')), 1200);
+        })();
+
+        // 截图灯箱
+        (() => {
+            const box = document.getElementById('lightbox');
+            const img = document.getElementById('lightboxImg');
+            const cap = document.getElementById('lightboxCap');
+            const closeBtn = document.getElementById('lightboxClose');
+            let lastTrigger = null;
+
+            function open(card) {
+                lastTrigger = card;
+                img.src = card.dataset.full;
+                img.alt = card.dataset.cap || 'App 截图';
+                cap.textContent = card.dataset.cap || '';
+                box.hidden = false;
+                requestAnimationFrame(() => box.classList.add('show'));
+                document.body.style.overflow = 'hidden';
+                closeBtn.focus();
+            }
+            function close() {
+                box.classList.remove('show');
+                box.hidden = true;
+                document.body.style.overflow = '';
+                if (lastTrigger) lastTrigger.focus();
+            }
+            document.querySelectorAll('.shot-card[data-full]').forEach(card => {
+                card.addEventListener('click', () => open(card));
+            });
+            closeBtn.addEventListener('click', close);
+            box.addEventListener('click', e => { if (e.target === box) close(); });
+            document.addEventListener('keydown', e => { if (e.key === 'Escape' && !box.hidden) close(); });
+        })();
+
+        // 自动同步 GitHub 最新 Release（失败时静默回退到页面内置稳定版链接）
+        (async () => {
+            const CACHE_KEY = 'up_insight_latest_rel_v1';
+            let rel = null;
+            try {
+                const cached = JSON.parse(sessionStorage.getItem(CACHE_KEY) || 'null');
+                if (cached && Date.now() - cached.ts < 30 * 60 * 1000) rel = cached.rel;
+            } catch (e) {}
+            if (!rel) {
+                try {
+                    const ctrl = new AbortController();
+                    const timer = setTimeout(() => ctrl.abort(), 6000);
+                    const res = await fetch('https://api.github.com/repos/JingW-ui/bilibili-up-insight/releases/latest', {
+                        headers: { 'Accept': 'application/vnd.github+json' },
+                        signal: ctrl.signal
+                    });
+                    clearTimeout(timer);
+                    if (!res.ok) return;
+                    rel = await res.json();
+                    try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), rel })); } catch (e) {}
+                } catch (e) { return; }
+            }
+            if (!rel || !rel.tag_name) return;
+            const asset = (rel.assets || []).find(a => a.name === 'app-arm64-v8a-release.apk')
+                || (rel.assets || []).find(a => /\.apk$/i.test(a.name));
+            document.querySelectorAll('[data-latest-tag]').forEach(el => { el.textContent = rel.tag_name; });
+            if (asset && asset.browser_download_url) {
+                document.querySelectorAll('[data-dl-link]').forEach(el => {
+                    el.href = asset.browser_download_url;
+                    el.removeAttribute('download');
+                });
+                document.querySelectorAll('[data-apk-name]').forEach(el => { el.textContent = asset.name; });
+            }
+            if (asset && typeof asset.size === 'number') {
+                const mb = (asset.size / (1024 * 1024)).toFixed(2);
+                document.querySelectorAll('[data-apk-size]').forEach(el => { el.textContent = mb; });
+            }
+        })();
+    </script>
+</body>
+</html>
