@@ -130,14 +130,34 @@
       if (cur !== st) return;
       st.tab = tab;
       renderShell();
-      if (tab === 'ai' && !st.aiSummary && !st.aiLoading && !st.aiAutoTried) {
+      if (tab === 'ai' && !st.aiAutoTried && aiNeedsLoad(st)) {
         st.aiAutoTried = true;
-        loadAiSummary(st, false);
+        loadAiSummary(st, !!st.aiSummary);
       }
     };
 
     st.loadAll();
   };
+
+  function isLocalTrackLan(lan) { return String(lan || '').indexOf('local-') === 0; }
+  function isLocalTrackObj(t) { return !!(t && (t.local || isLocalTrackLan(t.lan))); }
+
+  // 读取 AI 总结缓存：本地轨只缓存 GLM 结果；旧版/降级生成的 engine=local 缓存直接清理并重试 GLM
+  function cachedAiSummary(bvid, lan) {
+    var c = BUI.aiCacheGet(bvid, lan);
+    if (c && c.engine === 'local' && isLocalTrackLan(lan)) {
+      BUI.aiCacheRemove(bvid, lan);
+      return null;
+    }
+    return c;
+  }
+
+  function aiNeedsLoad(st) {
+    if (st.aiLoading || !st.cues || !st.cues.length) return false;
+    if (!st.aiSummary) return true;
+    // 已降级为本地离线摘要，但用户已登录：下次进入 AI 页签时自动重试 GLM
+    return !!(isLocalTrackObj(st.track) && st.aiSummary.engine === 'local' && state.login);
+  }
 
   function pageTitle(st) {
     if (!st.info) return st.bvid;
@@ -204,7 +224,7 @@
         if (cur !== st) return;
         st.entry = entry; st.cues = entry.cues || [];
       }
-      st.aiSummary = BUI.aiCacheGet(st.bvid, t.lan);
+      st.aiSummary = cachedAiSummary(st.bvid, t.lan);
       st.aiAutoTried = false; st.aiError = '';
     } catch (e) {
       if (cur !== st) return;
@@ -214,9 +234,9 @@
     if (cur !== st) return;
     st.loading = false;
     renderShell();
-    if (st.tab === 'ai' && st.cues.length && !st.aiSummary && !st.aiAutoTried) {
+    if (st.tab === 'ai' && !st.aiAutoTried && aiNeedsLoad(st)) {
       st.aiAutoTried = true;
-      loadAiSummary(st, false);
+      loadAiSummary(st, !!st.aiSummary);
     }
   }
 
@@ -227,7 +247,7 @@
       if (hit) {
         st.track = { lan: 'local-sensevoice', lanDoc: '本地语音识别', url: '', local: true };
         st.entry = hit; st.cues = hit.cues || [];
-        st.aiSummary = BUI.aiCacheGet(st.bvid, 'local-sensevoice');
+        st.aiSummary = cachedAiSummary(st.bvid, 'local-sensevoice');
         st.aiError = ''; st.aiAutoTried = false;
         st.tab = 'timeline'; st.error = '';
         renderShell();
@@ -239,21 +259,55 @@
   async function loadAiSummary(st, force) {
     if (st.aiLoading || cur !== st) return;
     if (!st.track) return;
-    // 本地语音识别轨：不走中继，直接用本地字幕在浏览器内生成离线摘要（无需登录、不消耗额度）
-    if (st.track.local || String(st.track.lan).indexOf('local-') === 0) {
+    // 本地语音识别轨：首选调用中继 GLM 总结本地字幕；未登录、网络/接口失败时自动降级为浏览器本地离线摘要
+    if (isLocalTrackObj(st.track)) {
       st.aiLoading = true; st.aiError = '';
       renderShell();
-      try {
-        await new Promise(function (r) { setTimeout(r, 160); });
+      if (!st.cues || !st.cues.length) {
+        st.aiLoading = false;
+        st.aiError = '当前本地语音字幕为空，请先在「本地转写」生成字幕';
+        if (cur === st) renderShell();
+        return;
+      }
+      var fallbackReason = '';
+      if (state.login) {
+        try {
+          var payloadCues = st.cues.slice(0, 400).map(function (c) {
+            return { from: Number(c.from) || 0, to: Number(c.to) || 0, content: String(c.content || '').slice(0, 160) };
+          }).filter(function (c) { return !!c.content; });
+          var lres = await fetch(WORKER_BASE + '/ai/summary', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-bili-cookie': cookieHeader() },
+            body: JSON.stringify({ bvid: st.bvid, cid: st.cid, lan: st.track.lan, cues: payloadCues }),
+          });
+          var lj = null;
+          try { lj = await lres.json(); } catch (e2) { lj = null; }
+          if (lj && lj.code === 0 && lj.data && lj.data.tldr) {
+            var gdata = Object.assign({ engine: 'glm' }, lj.data);
+            BUI.aiCacheSet(st.bvid, st.track.lan, gdata);
+            if (cur === st) { st.aiSummary = Object.assign({ createdAt: Date.now() }, gdata); st.aiError = ''; }
+            st.aiLoading = false;
+            if (cur === st) renderShell();
+            return;
+          }
+          fallbackReason = (lj && lj.message) || ('HTTP ' + lres.status);
+          if (lres.status === 401) fallbackReason += '（请先扫码登录）';
+        } catch (e) {
+          fallbackReason = (e && e.message) || '网络异常';
+        }
         if (cur !== st) return;
-        if (!st.cues || !st.cues.length) throw new Error('当前本地语音字幕为空，请先在「本地转写」生成字幕');
+      } else {
+        fallbackReason = '未登录 B 站账号';
+      }
+      try {
         var localData = BUI.localAiSummary(st.cues);
         if (!localData || !localData.tldr) throw new Error('当前本地语音字幕内容过少，暂时无法生成总结');
-        BUI.aiCacheSet(st.bvid, st.track.lan, localData);
-        st.aiSummary = Object.assign({ createdAt: Date.now() }, localData);
-        st.aiError = '';
+        localData.engine = 'local';
+        localData.fallback = true;
+        if (fallbackReason) localData.fallbackReason = fallbackReason;
+        if (cur === st) { st.aiSummary = Object.assign({ createdAt: Date.now() }, localData); st.aiError = ''; }
       } catch (e) {
-        st.aiError = (e && e.message) || String(e);
+        if (cur === st) st.aiError = (e && e.message) || String(e);
       }
       st.aiLoading = false;
       if (cur === st) renderShell();
@@ -620,8 +674,7 @@
   function renderAiView(st) {
     var s = st.aiSummary;
     if (st.aiLoading) {
-      var aiIsLocal = st.track && (st.track.local || String(st.track.lan).indexOf('local-') === 0);
-      if (aiIsLocal) return '<div class="sub-panel"><div class="bui-sub-loading"><span class="spinner"></span> 正在根据本地语音字幕生成离线总结…</div><p class="hint" style="text-align:center;margin-top:6px">在浏览器本地完成，无需登录、不消耗额度，生成后按视频与字幕轨缓存</p></div>';
+      if (isLocalTrackObj(st.track)) return '<div class="sub-panel"><div class="bui-sub-loading"><span class="spinner"></span> 正在调用 GLM 总结本地字幕（约 5–20 秒）…</div><p class="hint" style="text-align:center;margin-top:6px">首选 GLM 生成；未登录、超时或调用失败时会自动降级为浏览器本地离线摘要</p></div>';
       return '<div class="sub-panel"><div class="bui-sub-loading"><span class="spinner"></span> 正在生成 AI 总结（服务端拉取字幕并调用 GLM 模型，约 5–20 秒）…</div><p class="hint" style="text-align:center;margin-top:6px">生成后按视频与字幕轨缓存在本浏览器，重复打开不再消耗额度</p></div>';
     }
     if (st.aiError) {
@@ -631,11 +684,20 @@
       return '<div class="sub-panel"><div class="bui-empty-box"><p>尚未生成这条字幕轨的 AI 总结</p><button type="button" class="btn sm" data-sub-act="ai-retry" style="margin-top:8px">立即生成</button></div></div>';
     }
     var isLocalAi = s.engine === 'local';
-    var aiHint = (isLocalAi ? '本地字幕离线摘要' : '') + (isLocalAi && s.createdAt ? ' · ' : '') + (s.createdAt ? '生成于 ' + new Date(s.createdAt).toLocaleString('zh-CN') : '');
+    var isLocalTr = isLocalTrackObj(st.track);
+    var aiKind = isLocalAi ? '本地字幕离线摘要' : (isLocalTr ? '本地字幕 · GLM 总结' : '');
+    var aiHint = (aiKind ? aiKind + ' · ' : '') + (s.createdAt ? '生成于 ' + new Date(s.createdAt).toLocaleString('zh-CN') : '');
+    var aiNote = '';
+    if (isLocalAi) {
+      if (s.fallback) aiNote = '当前为本地语音识别字幕，GLM 暂不可用' + (s.fallbackReason ? '（' + s.fallbackReason + '）' : '') + '，已自动降级为浏览器本地离线摘要；可点击「重新生成」重试 GLM。';
+      else aiNote = '当前为本地语音识别字幕，总结由浏览器在本地离线抽取生成（不调用 GLM、无需登录、不消耗额度）。';
+    } else if (isLocalTr) {
+      aiNote = '当前为本地语音识别字幕，已由中继调用 GLM 模型生成总结；GLM 不可用时会自动降级为本地离线摘要。';
+    }
     var html = '<div class="sub-panel sub-ai-panel">'
       + '<div class="sub-panel-head"><div class="sub-panel-title">AI 总结' + (aiHint ? '<span class="sub-panel-hint">' + esc(aiHint) + '</span>' : '') + '</div>'
       + '<div class="sub-actions"><button type="button" class="btn sm sub-btn-soft" data-sub-act="ai-copy">复制总结</button><button type="button" class="btn ghost sm" data-sub-act="ai-retry">重新生成</button></div></div>'
-      + (isLocalAi ? '<p class="hint" style="margin:-2px 0 10px">当前为本地语音识别字幕，总结由浏览器在本地离线抽取生成（不调用 GLM、无需登录、不消耗额度）。</p>' : '');
+      + (aiNote ? '<p class="hint" style="margin:-2px 0 10px">' + esc(aiNote) + '</p>' : '');
     if (s.tldr) html += '<div class="bui-ai-tldr"><div class="bui-ai-label">一句话总结</div><div class="bui-ai-tldr-t">' + esc(s.tldr) + '</div></div>';
     var leftHtml = '', rightHtml = '';
     if (s.points && s.points.length) {

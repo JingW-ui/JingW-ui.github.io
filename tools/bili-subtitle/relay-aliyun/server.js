@@ -389,31 +389,49 @@ async function aiSummaryHandler(req, res, url) {
   // AI 强制登录：滥用需消耗真实 B 站账号（校验结果按 Cookie 哈希缓存 10 分钟）
   if (!(await requireLogin(req))) return json({ code: -1, message: 'AI 总结需要登录后使用' }, 401);
 
-  await bootstrapFingerprint();
-  const userCookie = req.headers['x-bili-cookie'] || '';
-  const fullCookie = baseCookieString() + (userCookie ? '; ' + userCookie : '');
-  const hdrs = {
-    'User-Agent': UPSTREAM_UA,
-    'Accept': 'application/json, text/plain, */*',
-    'Referer': 'https://www.bilibili.com/',
-    'Cookie': fullCookie,
-  };
-
-  // 服务端自己拉字幕（不接受客户端传文本，杜绝端点被当成任意摘要服务）
-  const qs = wbiSignNode({ bvid: bvid, cid: cid, dm_img_list: '[]', dm_img_str: 'V2ViR0wgMS4wIChPcGVuR0wgRVMgMi4wIENocm9taXVtKQ', dm_cover_img_str: 'QU5HTEUgKE5WSURJQSwgTlZJRElBIEdlRm9yY2UgUlRYIDQwNjAgTGFwdG9wIEdQVSAoMHgwMDAwMjhFMCkgRGlyZWN0M0QxMSB2c181XzAgcHNfNV8wLCBEM0QxMSlHb29nbGUgSW5jLiAoTlZJRElBKQ', dm_img_inter: '{"ds":[],"wh":[5231,6067,75],"of":[475,950,475]}' });
-  const player = await (await fetch('https://api.bilibili.com/x/player/wbi/v2?' + qs, { headers: hdrs })).json();
-  if (player.code !== 0) return json({ code: -1, message: '字幕列表获取失败：' + (player.message || player.code) });
-  const entry = ((player.data.subtitle || {}).subtitles || []).find(s => s.lan === lan);
-  if (!entry || !entry.subtitle_url) return json({ code: -1, message: '未找到该语言的字幕' });
-  let sUrl = entry.subtitle_url;
-  if (sUrl.startsWith('//')) sUrl = 'https:' + sUrl;
-  const subBody = await (await fetch(sUrl, { headers: hdrs, signal: AbortSignal.timeout(15000) })).json();
-  if (!Array.isArray(subBody.body) || !subBody.body.length) return json({ code: -1, message: '字幕内容为空' });
-
-  // 拼接带时间戳的字幕文本（上限 400 行 / 8000 字）
-  const text = subBody.body.slice(0, 400)
-    .map(it => '[' + fmtTs(it.from || 0) + ']' + (it.content || ''))
-    .join('\n').slice(0, 8000);
+  // 官方字幕轨：服务端自行拉取；仅本地语音识别轨（lan 以 local- 开头）接受客户端传字幕，
+  // 仍受登录、Origin 白名单、频率限制和 400 行 / 8000 字上限约束
+  const isLocalTrack = lan.indexOf('local-') === 0;
+  let text = '';
+  if (isLocalTrack) {
+    const rawCues = Array.isArray(reqBody.cues) ? reqBody.cues : [];
+    const lines = [];
+    for (const it of rawCues) {
+      if (!it || typeof it !== 'object') continue;
+      const content = String(it.content != null ? it.content : (it.text != null ? it.text : ''))
+        .replace(/\s+/g, ' ').trim();
+      if (!content) continue;
+      const from = Number(it.from);
+      lines.push('[' + fmtTs(Number.isFinite(from) ? from : 0) + ']' + content.slice(0, 160));
+      if (lines.length >= 400) break;
+    }
+    text = lines.join('\n').slice(0, 8000);
+    if (!text) return json({ code: -1, message: '本地字幕内容为空，无法生成总结' });
+  } else {
+    await bootstrapFingerprint();
+    const userCookie = req.headers['x-bili-cookie'] || '';
+    const fullCookie = baseCookieString() + (userCookie ? '; ' + userCookie : '');
+    const hdrs = {
+      'User-Agent': UPSTREAM_UA,
+      'Accept': 'application/json, text/plain, */*',
+      'Referer': 'https://www.bilibili.com/',
+      'Cookie': fullCookie,
+    };
+    const qs = wbiSignNode({ bvid: bvid, cid: cid, dm_img_list: '[]', dm_img_str: 'V2ViR0wgMS4wIChPcGVuR0wgRVMgMi4wIENocm9taXVtKQ', dm_cover_img_str: 'QU5HTEUgKE5WSURJQSwgTlZJRElBIEdlRm9yY2UgUlRYIDQwNjAgTGFwdG9wIEdQVSAoMHgwMDAwMjhFMCkgRGlyZWN0M0QxMSB2c181XzAgcHNfNV8wLCBEM0QxMSlHb29nbGUgSW5jLiAoTlZJRElBKQ', dm_img_inter: '{"ds":[],"wh":[5231,6067,75],"of":[475,950,475]}' });
+    const player = await (await fetch('https://api.bilibili.com/x/player/wbi/v2?' + qs, { headers: hdrs })).json();
+    if (player.code !== 0) return json({ code: -1, message: '字幕列表获取失败：' + (player.message || player.code) });
+    const entry = ((player.data.subtitle || {}).subtitles || []).find(s => s.lan === lan);
+    if (!entry || !entry.subtitle_url) return json({ code: -1, message: '未找到该语言的字幕' });
+    let sUrl = entry.subtitle_url;
+    if (sUrl.startsWith('//')) sUrl = 'https:' + sUrl;
+    const subBody = await (await fetch(sUrl, { headers: hdrs, signal: AbortSignal.timeout(15000) })).json();
+    if (!Array.isArray(subBody.body) || !subBody.body.length) return json({ code: -1, message: '字幕内容为空' });
+    // 拼接带时间戳的字幕文本（上限 400 行 / 8000 字）
+    text = subBody.body.slice(0, 400)
+      .map(it => '[' + fmtTs(it.from || 0) + ']' + (it.content || ''))
+      .join('\n').slice(0, 8000);
+  }
+  if (!text) return json({ code: -1, message: '字幕内容为空' });
 
   const sys = '你是视频字幕总结助手。根据带时间戳的字幕内容输出 JSON（不要输出其他内容），字段：'
     + 'tldr（一句话总结，不超过 60 字）、points（核心要点字符串数组，3-7 条，每条不超过 40 字）、'
@@ -428,7 +446,7 @@ async function aiSummaryHandler(req, res, url) {
       model: 'glm-4-flash',
       messages: [
         { role: 'system', content: sys },
-        { role: 'user', content: '以下是视频字幕：\n' + text },
+        { role: 'user', content: (isLocalTrack ? '以下是视频字幕（本地语音识别转写，可能缺少标点）：\n' : '以下是视频字幕：\n') + text },
       ],
       temperature: 0.3,
       response_format: { type: 'json_object' },

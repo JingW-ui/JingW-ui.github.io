@@ -40,7 +40,7 @@ B 站 WAF 在 IP 层封锁 Cloudflare Workers 出口段（所有 api/passport �
 | `/bili/passport/*` | 透传 passport.bilibili.com（扫码登录） |
 | `/bili/cdn?url=` | 拉取字幕 JSON（`*.hdslb.com`）或音频流（`*.bilivideo.com`，支持 Range 透传与 inline 播放） |
 | `/resolve?url=` | b23.tv 短链跟随重定向，返回最终 URL |
-| `/ai/summary` | POST `{bvid, cid, lan}` → 服务端拉字幕并调 GLM-4-Flash 生成结构化总结 |
+| `/ai/summary` | POST `{bvid, cid, lan}` → 服务端拉字幕并调 GLM-4-Flash 生成结构化总结；本地语音识别轨（`lan` 以 `local-` 开头）额外允许传 `cues: [{from, content}]`，由中继调用 GLM 总结客户端本地转写字幕 |
 | `/debug/fp` | 设备指纹引导状态 |
 
 ## AI 总结配置
@@ -48,4 +48,4 @@ B 站 WAF 在 IP 层封锁 Cloudflare Workers 出口段（所有 api/passport �
 1. https://bigmodel.cn 注册并实名，创建 API key（GLM-4-Flash 模型免费）
 2. FC 控制台 → 函数详情 → 配置 → 环境变量 → 创建 `ZHIPU_API_KEY` = 你的 key
 3. 无 key 时 `/ai/summary` 返回 503；软限流：每 IP 10 次/时、50 次/日，全局 300 次/日
-4. 字幕文本由服务端自行拉取（不接受客户端传文本），上限 400 行 / 8000 字
+4. 官方字幕轨的文本由服务端自行拉取（不接受客户端传文本）；仅 `local-*` 本地语音轨可传 `cues`，同样限制 400 行 / 8000 字；前端在未登录或 GLM 调用失败时会自动降级为浏览器本地离线摘要
