@@ -274,6 +274,100 @@
     runFetch();
   };
 
+  /* 弹幕词云：移植手机端 WordCloudCanvas 的中心向外螺旋排布（椭圆缩放 1.32 / 0.88，尽量不重叠） */
+  var dmCloudResizeBound = false;
+  function layoutDmCloud(box) {
+    if (!box) return;
+    var btns = Array.prototype.slice.call(box.querySelectorAll('.bui-cloud-w'));
+    if (!btns.length) return;
+    var S = Math.round(box.clientWidth);
+    if (S < 60) return;
+    var pad = Math.max(8, Math.round(S * 0.035));
+    var cx = S / 2, cy = S / 2;
+    var counts = btns.map(function (b) { return Number(b.getAttribute('data-count') || 0); });
+    var maxC = Math.max.apply(null, counts), minC = Math.min.apply(null, counts);
+    // 字号随画布尺寸等比放大（以手机端约 330px 宽度为基准），保证正方形画布被词云充分填满
+    var sizeK = Math.max(0.9, Math.min(1.5, S / 330));
+    var baseSizes = counts.map(function (c) {
+      var t = maxC === minC ? 0.5 : (c - minC) / (maxC - minC);
+      t = Math.max(0, Math.min(1, t));
+      return (11.5 + 20 * Math.pow(t, 0.72)) * sizeK;
+    });
+    btns.forEach(function (b) {
+      b.style.position = 'absolute';
+      b.style.left = '0px'; b.style.top = '0px';
+      b.style.margin = '0'; b.style.padding = '0';
+      b.style.border = '0'; b.style.background = 'transparent';
+      b.style.whiteSpace = 'nowrap'; b.style.lineHeight = '1';
+      b.style.display = 'inline-block';
+      b.style.visibility = 'hidden';
+    });
+    var unit = S / 250;
+    function tryLayout(scale) {
+      var items = btns.map(function (b, i) {
+        b.style.fontSize = (baseSizes[i] * scale).toFixed(1) + 'px';
+        return { el: b, i: i, w: b.offsetWidth, h: b.offsetHeight };
+      });
+      var placed = [];
+      for (var n = 0; n < items.length; n++) {
+        var it = items[n];
+        if (!it.w || !it.h || it.w > S - pad * 2 || it.h > S - pad * 2) continue;
+        for (var attempt = 0; attempt < 2600; attempt++) {
+          var angle = attempt * 0.27 + n * 1.17;
+          var radius = 2.5 * unit * Math.sqrt(attempt);
+          // 正方形画布采用等比螺旋（手机端是横版画布，才用了 1.32 / 0.88 的椭圆拉伸）
+          var x = cx + Math.cos(angle) * radius;
+          var y = cy + Math.sin(angle) * radius;
+          var left = x - it.w / 2, top = y - it.h / 2;
+          if (left < pad || top < pad || left + it.w > S - pad || top + it.h > S - pad) continue;
+          var overlap = false;
+          for (var k = 0; k < placed.length; k++) {
+            var pr = placed[k];
+            if (left < pr.left + pr.w + 4 && left + it.w + 4 > pr.left && top < pr.top + pr.h + 4 && top + it.h + 4 > pr.top) { overlap = true; break; }
+          }
+          if (overlap) continue;
+          placed.push({ el: it.el, left: left, top: top, w: it.w, h: it.h });
+          break;
+        }
+      }
+      return { placed: placed, count: placed.length, scale: scale };
+    }
+    var best = null;
+    for (var sc = 1; sc >= 0.6; sc -= 0.06) {
+      var res = tryLayout(sc);
+      if (!best || res.count > best.count) best = res;
+      if (res.count === btns.length) break;
+    }
+    if (!best) return;
+    btns.forEach(function (b, i) {
+      b.style.fontSize = (baseSizes[i] * best.scale).toFixed(1) + 'px';
+      b.style.display = 'inline-block';
+      b.style.visibility = 'hidden';
+    });
+    best.placed.forEach(function (pl) {
+      pl.el.style.left = Math.round(pl.left) + 'px';
+      pl.el.style.top = Math.round(pl.top) + 'px';
+      pl.el.style.visibility = 'visible';
+    });
+    btns.forEach(function (b) {
+      if (b.style.visibility !== 'visible') b.style.display = 'none';
+    });
+  }
+
+  function scheduleDmCloudLayout(root, st) {
+    var box = root.querySelector('.bui-dm-cloud-box .bui-cloud-dm');
+    if (!box) return;
+    var run = function () {
+      if (curDm !== st) return;
+      if (!box.isConnected || box.offsetParent === null) return;
+      layoutDmCloud(box);
+    };
+    if (window.requestAnimationFrame) requestAnimationFrame(run); else run();
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () { if (curDm === st && box.isConnected) layoutDmCloud(box); });
+    }
+  }
+
   function dmKpi(label, value, unit, sub) {
     return '<div class="bui-dm-metric"><div class="dm-k">' + esc(label) + '</div>'
       + '<div class="dm-v"><b>' + esc(value) + '</b>' + (unit ? '<small>' + esc(unit) + '</small>' : '') + '</div>'
@@ -401,11 +495,23 @@
       + '</section>';
 
     m.innerHTML = dmHeadHtml(st.bvid, '弹幕概览 · 词云 · 时间分布曲线 · 点击词语或节点可复制统计') + '<div class="btp-body">' + html + '</div>';
+    scheduleDmCloudLayout(m, st);
   }
 
   function ensureDmRootBound(root) {
     if (root.getAttribute('data-dm-bound') === '1') return;
     root.setAttribute('data-dm-bound', '1');
+    if (!dmCloudResizeBound) {
+      dmCloudResizeBound = true;
+      var dmCloudRt = 0;
+      window.addEventListener('resize', function () {
+        clearTimeout(dmCloudRt);
+        dmCloudRt = setTimeout(function () {
+          var box = document.querySelector('#page-danmaku .bui-dm-cloud-box .bui-cloud-dm');
+          if (box && box.offsetParent !== null) layoutDmCloud(box);
+        }, 160);
+      });
+    }
 
     root.addEventListener('click', function (e) {
       var card = e.target.closest('[data-dm-open]');
