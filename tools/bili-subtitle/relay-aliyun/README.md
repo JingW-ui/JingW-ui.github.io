@@ -38,7 +38,7 @@ B 站 WAF 在 IP 层封锁 Cloudflare Workers 出口段（所有 api/passport �
 |---|---|
 | `/bili/api/*` | 透传 api.bilibili.com（GET） |
 | `/bili/passport/*` | 透传 passport.bilibili.com（扫码登录） |
-| `/bili/cdn?url=` | 拉取字幕 JSON，仅限 `*.hdslb.com` |
+| `/bili/cdn?url=` | 拉取字幕 JSON（`*.hdslb.com`）或音频流（`*.bilivideo.com`，支持 Range 透传与 inline 播放） |
 | `/resolve?url=` | b23.tv 短链跟随重定向，返回最终 URL |
 | `/ai/summary` | POST `{bvid, cid, lan}` → 服务端拉字幕并调 GLM-4-Flash 生成结构化总结 |
 | `/debug/fp` | 设备指纹引导状态 |

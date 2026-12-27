@@ -640,9 +640,10 @@ function parseVlist(v) {
 async function fetchUpVideos(mid) {
   const nowSec = Date.now() / 1000;
   const cutoff60 = nowSec - FETCH_WINDOW_DAYS * 86400;
-  let all = [], pageNum = 1, pages = 0, total = 0, reachedEnd = false, oldestCreated = 0;
+  let all = [], pageNum = 1, pages = 0, total = 0, reachedEnd = false, oldestCreated = 0, maxPages = FETCH_MAX_PAGES;
+  const cutoff365 = nowSec - 365 * 86400;
 
-  while (pageNum <= FETCH_MAX_PAGES) {
+  while (pageNum <= maxPages) {
     if (pageNum > 1) await sleep(FETCH_PACE_MS + Math.random() * FETCH_PACE_JITTER);
     setStatus('正在获取投稿（第 ' + pageNum + ' 页' + (all.length ? '，已 ' + all.length + ' 条' : '') + '）…', true);
     let j;
@@ -669,7 +670,12 @@ async function fetchUpVideos(mid) {
     if (last && last.created) oldestCreated = oldestCreated ? Math.min(oldestCreated, last.created) : last.created;
     if (list.length < FETCH_PAGE_SIZE) { reachedEnd = true; break; }
     if (total && all.length >= total) { reachedEnd = true; break; }
-    if (last && last.created && last.created < cutoff60) break;
+    // 近 30 天 / 60 天无投稿或样本不足时（对应移动端「自动扩展到半年/一年/最近30条」），继续向一年窗口翻页
+    const in60 = all.filter(function (v) { return v.created >= cutoff60; }).length;
+    if (in60 < 30) {
+      if (pageNum >= maxPages && maxPages < 20) maxPages = Math.min(20, maxPages + 4);
+      if (last && last.created && last.created < cutoff365) break;
+    } else if (last && last.created && last.created < cutoff60) break;
     pageNum++;
   }
 
@@ -1321,15 +1327,24 @@ function renderCollDetail() {
     + '<span class="count">共 ' + items.length + ' 集 · 合计时长 ' + fmtDuration(totalDur) + ' · 平均单集 ' + fmtDuration(avgDur) + ' · 合计播放 ' + fmtNum(totalPlay) + ' · 平均 ' + fmtNum(items.length ? Math.round(totalPlay / items.length) : 0) + '</span>'
     + '<span class="sec-tools"><button class="btn sm" onclick="useCollectionForSub()">用该合集做字幕分析</button><button class="btn ghost sm" onclick="closeCollection()">收起</button></span>'
     + '</div>';
+  const collToolbar = '<div class="bui-coll-toolbar"><div class="bui-act-row" style="flex-wrap:wrap">'
+    + '<button type="button" class="btn ghost sm" data-coll-act="copy-ai">复制给 AI（封面/标题）</button>'
+    + '<span class="bui-coll-sel-div">多选：</span><button type="button" class="btn ghost sm" data-coll-act="sel-all">全选</button><button type="button" class="btn ghost sm" data-coll-act="sel-none">清空</button>'
+    + '<span class="count">已勾选 <b class="js-coll-sel-n">0</b> 集</span>'
+    + '<button type="button" class="btn ghost sm" data-coll-act="sel-sub">用勾选集分析字幕</button>'
+    + '<button type="button" class="btn ghost sm" data-coll-act="sel-copy-pair">复制配对</button>'
+    + '<button type="button" class="btn ghost sm" data-coll-act="sel-copy-cover">复制封面</button>'
+    + '<button type="button" class="btn ghost sm" data-coll-act="sel-copy-title">复制标题</button></div></div>';
   const rows = items.map(function (a) {
     return '<div class="cv-row">'
+      + '<input type="checkbox" class="bui-coll-cb" data-cb-bvid="' + esc(a.bvid) + '" aria-label="选择该集">'
       + '<img class="cv-cover" loading="lazy" referrerpolicy="no-referrer" src="' + esc(a.pic) + '" alt="">'
       + '<div class="cv-main"><a class="cv-title" target="_blank" rel="noopener" href="https://www.bilibili.com/video/' + esc(a.bvid) + '">' + esc(a.title) + '</a>'
       + '<div class="cv-meta">' + fmtDate(a.pubdate) + ' · 时长 ' + fmtSec(a.duration) + (a.danmaku ? ' · 弹幕 ' + fmtNum(a.danmaku) : '') + '</div></div>'
       + '<div class="cv-play">▶ ' + fmtNum(a.play) + '</div>'
-      + subtitleLink(a.bvid) + '</div>';
+      + (window.BUI && BUI.rowActions ? BUI.rowActions(a.bvid, a.title, a.pic, a.duration, true) : subtitleLink(a.bvid)) + '</div>';
   }).join('');
-  el.innerHTML = head + '<div class="coll-detail-list">' + rows + '</div>';
+  el.innerHTML = head + collToolbar + '<div class="coll-detail-list">' + rows + '</div>';
 }
 
 function closeCollection() {
@@ -1358,9 +1373,9 @@ function windowVideos(days) {
 }
 
 function videoPool() {
-  if (state.videoWindow === '30') return windowVideos(30);
-  if (state.videoWindow === '60') return windowVideos(60);
-  return state.videos.slice();
+  if (state.videoWindow === 'all') return state.videos.slice();
+  const d = Number(state.videoWindow);
+  return windowVideos(d > 0 ? d : 30);
 }
 
 function videoInteractRate(v) {
@@ -1399,6 +1414,8 @@ function renderVideos() {
     const defs = [
       ['30', '近 30 天（' + c30 + '）'],
       ['60', '近 60 天（' + c60 + '）'],
+      ['180', '近半年（' + windowVideos(180).length + '）'],
+      ['365', '近一年（' + windowVideos(365).length + '）'],
       ['all', '全部已拉取（' + allCount + '）'],
     ];
     filtersEl.innerHTML = defs.map(function (o) {
@@ -1433,11 +1450,11 @@ function renderVideos() {
       + '<td class="num">' + fmtNum(v.danmaku) + '</td>'
       + '<td class="num hide-sm">' + fmtNum(v.comment) + '</td>'
       + '<td class="num hide-sm">' + (v.play ? ir.toFixed(1) + '%' : '—') + '</td>'
-      + '<td class="sub-col">' + subtitleLink(v.bvid) + '</td>'
+      + '<td class="act-col">' + (window.BUI && BUI.rowActions ? BUI.rowActions(v.bvid, v.title, v.pic, v.length, false) : subtitleLink(v.bvid)) + '</td>'
       + '</tr>';
   }).join('');
   wrap.innerHTML = '<table class="vtable video-vtable"><thead><tr>'
-    + '<th class="num hide-sm">#</th><th>封面</th><th>标题（点击跳转 B 站）</th><th class="hide-sm">发布</th><th class="hide-sm">时长</th><th class="num">播放</th><th class="num">弹幕</th><th class="num hide-sm">评论</th><th class="num hide-sm">互动率</th><th class="sub-col">字幕</th>'
+    + '<th class="num hide-sm">#</th><th>封面</th><th>标题（点击跳转 B 站）</th><th class="hide-sm">发布</th><th class="hide-sm">时长</th><th class="num">播放</th><th class="num">弹幕</th><th class="num hide-sm">评论</th><th class="num hide-sm">互动率</th><th class="act-col">操作</th>'
     + '</tr></thead><tbody>' + rows + '</tbody></table>';
 }
 
@@ -1460,7 +1477,7 @@ function renderScopeSelect() {
   if (state.scopeColl) {
     const opt = document.createElement('option');
     opt.value = 'coll';
-    opt.textContent = '合集《' + state.scopeColl.name + '》（共 ' + state.scopeColl.items.length + ' 集）';
+    opt.textContent = (state.scopeColl.key === 'fav-selected' ? '' : '合集《') + state.scopeColl.name + (state.scopeColl.key === 'fav-selected' ? '' : '》') + '（共 ' + state.scopeColl.items.length + ' 集）';
     sel.appendChild(opt);
   }
 }
@@ -1471,7 +1488,7 @@ function buildSubtitleScope() {
     const items = state.scopeColl.items.slice(0, MAX_SUB_VIDEOS).map(function (a) {
       return { bvid: a.bvid, title: a.title, pic: a.pic, play: a.play };
     });
-    return { name: '合集《' + state.scopeColl.name + '》', items: items, truncated: state.scopeColl.items.length > MAX_SUB_VIDEOS };
+    return { name: (state.scopeColl.key === 'fav-selected' ? '' : '合集《') + state.scopeColl.name + (state.scopeColl.key === 'fav-selected' ? '' : '》'), items: items, truncated: state.scopeColl.items.length > MAX_SUB_VIDEOS };
   }
   const n = parseInt(val, 10) || 10;
   const items = state.videos.slice(0, n).map(function (v) {
@@ -1801,7 +1818,7 @@ function buildPack() {
   const meta = (ms && ms.meta) || state.fetchMeta || {};
   L.push('# B站 UP 主拆解：' + p.name + '（UID ' + p.mid + '）');
   L.push('');
-  L.push('> 来源：https://space.bilibili.com/' + p.mid + ' · 生成时间：' + new Date().toLocaleString('zh-CN') + ' · 工具：UP主解析 https://jingw-ui.github.io/tools/bili-benchmark/');
+  L.push('> 来源：https://space.bilibili.com/' + p.mid + ' · 生成时间：' + new Date().toLocaleString('zh-CN') + ' · 工具：bilibili-up-insight https://jingw-ui.github.io/tools/bili-benchmark/');
   L.push('');
   L.push('## 一、账号概况');
   L.push('- 昵称：' + p.name + (p.official ? '（' + p.official + '）' : ''));
@@ -1923,7 +1940,7 @@ function downloadPack() {
   const a = document.createElement('a');
   const name = (state.profile ? state.profile.name : 'up').replace(/[\\/:*?"<>|]/g, '_');
   a.href = URL.createObjectURL(blob);
-  a.download = 'UP主解析_' + name + '_借鉴数据包.md';
+  a.download = 'bilibili-up-insight_' + name + '_借鉴数据包.md';
   document.body.appendChild(a); a.click();
   setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   toast('已下载 Markdown 数据包');

@@ -3,11 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>UP主解析 - B站UP主合集、爆款与字幕风格拆解 | JingW-ui</title>
-<meta name="description" content="输入 B 站 UP 主主页链接或 UID，拆解其合集与系列、近期投稿与爆款，并基于视频 AI 字幕统计字幕长短、语速、节奏与开场白，一键生成可交给 AI 借鉴的创作数据包。">
-<meta name="keywords" content="B站UP主分析,UP主解析,字幕分析,自媒体对标,B站合集,B站创作,AI借鉴">
+<title>bilibili-up-insight - B站UP主解析、字幕弹幕分析与音乐库 | JingW-ui</title>
+<meta name="description" content="bilibili-up-insight（UP主解析）Web 版：拆解 B 站 UP 主合集、爆款与近 30 天画像，支持字幕五视图、AI 总结、本地语音识别、弹幕分析、音频下载与音乐库歌词、收藏夹聚合与 AI 借鉴数据包。">
+<meta name="keywords" content="bilibili-up-insight,B站UP主分析,UP主解析,字幕分析,弹幕分析,B站音乐库,自媒体对标,AI借鉴">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="benchmark.css">
+<link rel="stylesheet" href="bili-ext.css">
 </head>
 <body>
 <button class="back-top" id="backTop" title="返回顶部" aria-label="返回顶部" onclick="scrollToTop()">
@@ -23,10 +24,13 @@
   <button class="up-logout" onclick="logout()">退出登录</button>
 </div>
 
+<button type="button" class="settings-float" id="buiSettingsBtn" title="设置与缓存管理" aria-label="设置与缓存管理"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>设置</span></button>
+
 <div class="wrap">
   <header class="hero">
-    <h1>UP主<span class="accent">解析</span></h1>
-    <p class="sub">拆解 UP 主的合集、爆款与字幕风格，一键生成可交给 AI 的借鉴数据包</p>
+    <h1 class="bui-brand-title">bilibili-<span class="accent">up-insight</span></h1>
+    <div class="bui-brand-cn">UP 主解析 · Web 工作台</div>
+    <p class="sub">创作画像 · 合集与爆款 · 字幕文稿/AI 总结/本地语音识别 · 弹幕分析 · 音频音乐库 · 收藏夹聚合</p>
   </header>
 
   <div class="query-row">
@@ -34,6 +38,14 @@
     <button class="btn" id="queryBtn">解析</button>
   </div>
   <div class="hint-line" id="hintLine">粘贴 space.bilibili.com 主页链接、UID、b23.tv 短链或 B 站视频链接直接解析，也可以点下方推荐的头部 UP 主 · 需扫码登录（凭证仅存本浏览器）</div>
+
+  <nav class="bui-main-tabs" id="buiMainTabs" aria-label="功能模块导航">
+    <button type="button" class="bui-mtab active" data-ptab="work">UP 工作台</button>
+    <button type="button" class="bui-mtab" data-ptab="discover">榜单与动态</button>
+    <button type="button" class="bui-mtab" data-ptab="fav">收藏夹</button>
+    <button type="button" class="bui-mtab" data-ptab="music">音乐库</button>
+    <button type="button" class="bui-mtab" data-ptab="packs">数据包</button>
+  </nav>
 
   <div class="status-box" id="statusBox" style="display:none"></div>
 
@@ -149,8 +161,36 @@
     </section>
   </main>
 
+  <!-- 榜单与动态 -->
+  <section class="bui-page card" id="page-discover" style="display:none">
+    <div class="sec-head"><h2>榜单与动态</h2><span class="sub-tag">新晋 / 涨粉</span></div>
+    <p class="sec-desc">跟踪新晋百大与潜力 UP 主的实时粉丝变化、近期投稿动态和日均点赞/互动表现，按分区与增速指标筛选。</p>
+    <div id="discoverBody"></div>
+  </section>
+
+  <!-- 收藏夹聚合 -->
+  <section class="bui-page card" id="page-fav" style="display:none">
+    <div class="sec-head"><h2>收藏夹聚合分析</h2><span class="sub-tag">合集外选题库</span></div>
+    <p class="sec-desc">聚合分析你的 B 站收藏夹或任意公开收藏夹：总时长、播放分布、高频 UP 主、时长档与标题词云；支持多选后批量做字幕分析、加入音乐库或复制封面标题。</p>
+    <div id="favBody"></div>
+  </section>
+
+  <!-- 音乐库 -->
+  <section class="bui-page card" id="page-music" style="display:none">
+    <div class="sec-head"><h2>音乐库</h2><span class="sub-tag">本地记录 · 字幕歌词</span></div>
+    <p class="sec-desc">只收录你主动「+音乐」的曲目。支持全部歌曲 / 喜欢 / 最近播放分组、播放模式切换、底部迷你播放条与全屏歌词播放页；歌词自动去标点与舞台提示，支持滑动预览后确认跳转。音频流由中继带 Referer 只读转发。</p>
+    <div id="musicLibBody"></div>
+  </section>
+
+  <!-- 数据包库 -->
+  <section class="bui-page card" id="page-packs" style="display:none">
+    <div class="sec-head"><h2>数据包库</h2><span class="sub-tag">本机留档对比</span></div>
+    <p class="sec-desc">把解析过的 UP 主借鉴数据包保存在本机，随时排版预览、复制原文、导出 Markdown，或搜索历史数据包。</p>
+    <div id="packsLibBody"></div>
+  </section>
+
   <footer class="page-foot">
-    <div>数据来源：B 站公开接口 · 登录凭证只保存在本浏览器 · 中继仅做只读转发，不落盘、不打日志</div>
+    <div>bilibili-up-insight（UP 主解析） · 数据来源：B 站公开接口 · 登录凭证只保存在本浏览器 · 本地语音识别不上传音频</div>
     <div><a href="/tools/bili-subtitle/">配套工具：B站字幕提取</a> · <a href="/tools/">返回工具箱</a> · <a href="/">JingW-ui 主页</a></div>
   </footer>
 </div>
@@ -171,6 +211,16 @@
 <script src="vendor/qrcode.min.js"></script>
 <script src="vendor/md5.min.js"></script>
 <script src="featured.js"></script>
+<script src="rising.js"></script>
 <script src="benchmark.js"></script>
+<script src="bili-ext-core.js"></script>
+<script src="bili-subtitle-ext.js"></script>
+<script src="bili-danmaku.js"></script>
+<script src="bili-audio.js"></script>
+<script src="bili-music.js"></script>
+<script src="bili-asr-ext.js"></script>
+<script src="bili-discover.js"></script>
+<script src="bili-favorites.js"></script>
+<script src="bili-packs.js"></script>
 </body>
 </html>

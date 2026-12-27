@@ -571,25 +571,47 @@ const server = http.createServer(async (req, res) => {
       return json({ code: 0, data: { url: resp.url } });
     }
 
-    // ---- 字幕 CDN ----
+    // ---- 字幕 / 音频 CDN（音频供网页端音乐库播放与 m4a 下载，需带 B 站 Referer）----
     if (url.pathname === '/bili/cdn') {
       const target = url.searchParams.get('url') || '';
       let tu;
       try { tu = new URL(target); } catch (e) { return json({ code: -1, message: '链接格式错误' }); }
-      const ok = tu.protocol === 'https:' &&
-        (tu.hostname === 'aisubtitle.hdslb.com' || tu.hostname.endsWith('.hdslb.com'));
-      if (!ok) return json({ code: -1, message: '仅支持 hdslb.com 字幕资源' });
+      const isSubtitle = tu.hostname === 'aisubtitle.hdslb.com' || tu.hostname.endsWith('.hdslb.com');
+      const isAudio = tu.hostname.endsWith('.bilivideo.com');
+      const ok = tu.protocol === 'https:' && (isSubtitle || isAudio);
+      if (!ok) return json({ code: -1, message: '仅支持 hdslb.com 字幕或 bilivideo.com 音频资源' });
       await bootstrapFingerprint();
       const userCookie = req.headers['x-bili-cookie'] || '';
+      const upHeaders = {
+        'User-Agent': UPSTREAM_UA,
+        'Accept': '*/*',
+        'Referer': 'https://www.bilibili.com/',
+        'Cookie': baseCookieString() + (userCookie ? '; ' + userCookie : ''),
+      };
+      if (req.headers.range) upHeaders['Range'] = req.headers.range;
       const resp = await fetch(tu.href, {
-        headers: {
-          'User-Agent': UPSTREAM_UA,
-          'Accept': '*/*',
-          'Referer': 'https://www.bilibili.com/',
-          'Cookie': baseCookieString() + (userCookie ? '; ' + userCookie : ''),
-        },
+        headers: upHeaders,
+        signal: AbortSignal.timeout(120000),
       });
-      return pipe(resp);
+      const h = {
+        'Content-Type': isAudio ? 'audio/mp4' : (resp.headers.get('Content-Type') || 'application/octet-stream'),
+        'Cache-Control': 'no-store',
+        ...corsHeaders(req),
+      };
+      for (const k of ['content-range', 'accept-ranges', 'content-length']) {
+        const v = resp.headers.get(k);
+        if (v) h[k] = v;
+      }
+      h['Content-Disposition'] = isAudio ? 'inline' : (resp.headers.get('content-disposition') || 'inline');
+      res.writeHead(resp.status, h);
+      const reader = resp.body.getReader();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        res.write(Buffer.from(value));
+      }
+      res.end();
+      return;
     }
 
     // ---- B 站 API / 登录接口透传 ----
