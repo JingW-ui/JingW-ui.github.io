@@ -497,6 +497,187 @@
     return blocks.join('\n\n');
   };
 
+  /* ================= 本地字幕 AI 总结（离线抽取式摘要，供本地语音识别轨使用） ================= */
+  BUI.localAiSummary = function (cues) {
+    var norm = function (s) { return String(s || '').replace(/\u00A0/g, ' ').replace(/[ \t\u3000]+/g, ' ').replace(/\s*\n\s*/g, ' ').trim(); };
+    var fillerOnly = /^(?:嗯+|啊+|呃+|额+|哦+|哎+|诶+|唉+|对+|好+|行+)[\s，,。.!！?？…、~～]*$/;
+    var leadFiller = /^(?:(?:嗯+|啊+|呃+|额+|哦+|哎+|诶+|唉+|那个|就是|然后|那么|其实)[\s，,、]*)+/;
+    var list = [];
+    (cues || []).forEach(function (c) {
+      var t = norm(c && c.content);
+      if (!t || fillerOnly.test(t)) return;
+      list.push({ from: Number(c.from) || 0, to: Number(c.to) || 0, text: t });
+    });
+    if (!list.length) return null;
+
+    // 1) 合并相邻短字幕为句子：优先在句末标点、停顿或自然长度（22–46 字）处断句
+    var sents = [], buf = '', bufFrom = 0, bufTo = 0;
+    var endRe = /[。！？!?…][”’"」』）)]*$/, softRe = /[，,、；;：:]$/;
+    function pushSent() {
+      var raw = buf.replace(leadFiller, '').replace(/^[\s，,、；;：:。.!！?？]+/, '').replace(/\s+/g, ' ').trim();
+      var f = bufFrom, tt = bufTo;
+      buf = '';
+      if (!raw) return;
+      if (sents.length && sents[sents.length - 1].text === raw) { sents[sents.length - 1].to = Math.max(sents[sents.length - 1].to, tt); return; }
+      sents.push({ from: f, to: tt, text: raw, idx: sents.length });
+    }
+    // 先把带句末标点的整条字幕拆成小句（同一条字幕内多个句子）
+    var segs = [];
+    list.forEach(function (it) {
+      var parts = it.text.match(/[^。！？!?…]+[。！？!?…]*/g) || [it.text];
+      var dur = Math.max(0, it.to - it.from);
+      parts.forEach(function (p, k) {
+        var pt = p.trim();
+        if (!pt) return;
+        segs.push({ from: it.from + dur * k / parts.length, to: it.from + dur * (k + 1) / parts.length, text: pt });
+      });
+    });
+    segs.forEach(function (it, i) {
+      if (buf && /^(?:我们下期|下期视频|下期再见|记得一键三连|如果你觉得这期视频|记得点赞|欢迎订阅)/.test(it.text)) pushSent();
+      if (!buf) bufFrom = it.from;
+      var curLatin = !/[\u4e00-\u9fff]/.test(it.text) && /[A-Za-z]/.test(it.text);
+      if (buf && curLatin && !/\s$/.test(buf) && !/^[\s.,!?;:)]/.test(it.text) && /[A-Za-z0-9.,!?;:)"]$/.test(buf)) buf += ' ';
+      else if (buf && !/[\u4e00-\u9fff]/.test(it.text) && curLatin === false && /[A-Za-z0-9.,!?;:)]$/.test(buf)) buf += ' ';
+      else if (buf && !/[\s，,。！？!?…、；;：:]$/.test(buf) && !/^[\s，,。！？!?…、；;：:）)]/.test(it.text) && buf.length >= 8 && /[\u4e00-\u9fff]/.test(buf)) buf += '，';
+      buf += it.text;
+      bufTo = it.to;
+      var next = segs[i + 1];
+      var gapNext = next ? Math.max(0, next.from - it.to) : 0;
+      var curLen = buf.length;
+      var isLatin = !/[\u4e00-\u9fff]/.test(buf);
+      var brk = !next;
+      if (!brk) {
+        var endHit = endRe.test(buf) || (isLatin && /[.!?]["')\]]*$/.test(buf) && curLen >= (isLatin ? 24 : 8));
+        if (endHit && curLen >= (isLatin ? 16 : 4)) brk = true;
+        else if (gapNext >= 1.2 && curLen >= (isLatin ? 20 : 8)) brk = true;
+        else if (curLen >= (isLatin ? 46 : 22) && gapNext >= 0.05) brk = true;
+        else if (curLen >= (isLatin ? 90 : 46)) brk = true;
+        if (!brk && /^(?:我们下期|下期视频|下期再见|记得一键三连|如果你觉得这期视频|记得点赞|欢迎订阅)/.test(buf.trim()) && curLen >= 4) brk = true;
+      }
+      if (brk) pushSent();
+    });
+    if (!sents.length) return null;
+
+    // 2) 关键词与句子打分（关键词覆盖 + 总结性提示词 + 长度惩罚）
+    var allTexts = list.map(function (x) { return x.text; });
+    var freq = BUI.extractWordFreq(allTexts, 18);
+    var kwTop = freq.slice(0, 12);
+
+    function bigrams(s) {
+      var t = String(s || '').replace(/[\s，,。.!！?？、；;：:""''‘’“”()（）【】\[\]《》<>·…-]/g, '').toLowerCase();
+      var seen = {}, out = [];
+      for (var i = 0; i < t.length - 1; i++) { var g = t.substr(i, 2); if (!seen[g]) { seen[g] = 1; out.push(g); } }
+      return out;
+    }
+    function overlap(a, b) {
+      var A = bigrams(a), B = bigrams(b);
+      if (!A.length || !B.length) return 0;
+      var map = {};
+      A.forEach(function (g) { map[g] = 1; });
+      var hit = 0;
+      B.forEach(function (g) { if (map[g]) hit++; });
+      return hit / Math.min(A.length, B.length);
+    }
+    function trimTxt(text, maxLen) {
+      var t = String(text || '').replace(/^[\s，,。.;；:：、]+/, '').replace(/[，,、；;：:\s]+$/, '').trim();
+      if (t.length <= maxLen) return t;
+      var cut = t.slice(0, maxLen);
+      var m = Math.max(cut.lastIndexOf('，'), cut.lastIndexOf(','), cut.lastIndexOf('；'), cut.lastIndexOf(';'), cut.lastIndexOf('。'), cut.lastIndexOf('.'), cut.lastIndexOf('！'), cut.lastIndexOf('？'), cut.lastIndexOf(' '));
+      if (m >= maxLen * 0.55) cut = cut.slice(0, m);
+      cut = cut.replace(/[，,、；;：:\s]+$/, '');
+      return cut + '…';
+    }
+
+    sents.forEach(function (s) {
+      var lower = s.text.toLowerCase(), sc = 0;
+      kwTop.forEach(function (w) {
+        var wl = String(w.word || '').toLowerCase();
+        if (wl && lower.indexOf(wl) >= 0) sc += Math.min(5, w.count || 1);
+      });
+      var len = s.text.length;
+      sc = sc * 10 / Math.sqrt(Math.max(8, len));
+      if (/^(?:所以|因此|总之|总的来说|综上|核心|关键|最重要的是|本质|结论|可见|换句话说|总而言之)/.test(s.text)) sc += 4;
+      if (/(?:应该|需要|必须|建议|重点|核心|关键|本质|意味着|证明了|最重要的是|最重要的)/.test(s.text)) sc += 2;
+      if (/(?:大家好|欢迎收看|欢迎来到|点赞|关注|订阅|一键三连|下期再见|下期视频|谢谢大家|谢谢观看|记得)/.test(s.text)) sc -= 18;
+      if (len < 8) sc -= 6;
+      else if (len < 12) sc -= 2;
+      if (len > 100) sc -= 2;
+      s.score = sc;
+    });
+
+    // 3) 一句话总结：得分最高句；过短则与下一高分句拼接
+    var ranked = sents.slice().sort(function (a, b) { return b.score - a.score || a.from - b.from; });
+    var top = ranked[0];
+    var tldr = trimTxt(top.text, 64);
+    if (tldr.replace(/…$/, '').length < 16 && ranked[1] && overlap(top.text, ranked[1].text) < 0.35) {
+      var joined = trimTxt(top.text, 36).replace(/…$/, '') + '；' + trimTxt(ranked[1].text, 40);
+      if (joined.length > 80) joined = joined.slice(0, 79) + '…';
+      tldr = joined;
+    }
+
+    // 4) 核心要点：按得分贪心挑选 3–5 条去重句子，再按时间顺序排列
+    var picked = [], pickedTexts = [];
+    var maxPoints = sents.length >= 6 ? 5 : Math.min(3, sents.length);
+    ranked.forEach(function (s) {
+      if (picked.length >= maxPoints) return;
+      if (s === top && sents.length >= 5) return;
+      var txt = trimTxt(s.text, 54);
+      if (!txt || txt.length < 6) return;
+      for (var i = 0; i < pickedTexts.length; i++) if (overlap(txt, pickedTexts[i]) > 0.38) return;
+      if (top && overlap(txt, tldr) > 0.72) return;
+      picked.push(s); pickedTexts.push(txt);
+    });
+    if (!picked.length) { picked.push(top); pickedTexts.push(trimTxt(top.text, 54)); }
+    var ordered = picked.slice().sort(function (a, b) { return a.from - b.from; });
+    var points = ordered.map(function (s) { return trimTxt(s.text, 54); });
+
+    // 5) 章节时间线：按字数均分 3–6 段，标题取该段高频词
+    var totalChars = 0;
+    sents.forEach(function (s) { totalChars += s.text.length; });
+    var k = Math.round(totalChars / 260);
+    if (k < 3) k = 3;
+    if (k > 6) k = 6;
+    if (sents.length < 9) k = Math.min(k, 3);
+    if (sents.length < 6) k = Math.min(k, 2);
+    k = Math.max(1, Math.min(k, sents.length));
+    var target = totalChars / k;
+    var chapters = [], i0 = 0, acc = 0, usedTitles = {};
+    function clock(sec) {
+      sec = Math.max(0, Math.round(sec));
+      var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), ss = sec % 60;
+      var p = function (n) { return n < 10 ? '0' + n : '' + n; };
+      return h ? (h + ':' + p(m) + ':' + p(ss)) : (p(m) + ':' + p(ss));
+    }
+    for (var si = 0; si < sents.length; si++) {
+      acc += sents[si].text.length;
+      var after = k - chapters.length - 1;
+      var left = sents.length - si - 1;
+      var close = si === sents.length - 1;
+      if (!close && after > 0 && left >= after && acc >= target) close = true;
+      if (!close) continue;
+      var chunk = sents.slice(i0, si + 1);
+      i0 = si + 1; acc = 0;
+      var cf = BUI.extractWordFreq(chunk.map(function (s) { return s.text; }), 6);
+      var kwBadCh = /^(?:期|个|种|些|次|条|段|句|位|名|件|张|只|首|部|集|份|点|边|面)/;
+      var title = cf.map(function (w) { return w.word; }).filter(function (w) { return !kwBadCh.test(w); }).slice(0, 2).join(' · ');
+      if (!title || usedTitles[title]) {
+        var fb = chunk.find(function (s) { return !/(?:一键三连|下期视频|下期再见|点赞|关注|订阅|谢谢观看|谢谢大家|欢迎收看)/.test(s.text); }) || chunk[0];
+        title = trimTxt(fb.text, 16);
+      }
+      if (usedTitles[title]) title = title + '（' + (chapters.length + 1) + '）';
+      usedTitles[title] = 1;
+      chapters.push({ time: clock(chunk[0].from), title: title });
+    }
+
+    // 6) 关键词：全篇高频词 3–6 个（过滤残缺的“期视频”类碎片词）
+    var kwBad = /^(?:期|个|种|些|次|条|段|句|位|名|件|张|只|首|部|集|份|点|边|面)/;
+    var keywords = freq.map(function (w) { return w.word; })
+      .filter(function (w) { return !(kwBad.test(w) && w.length >= 2); })
+      .slice(0, 6);
+
+    return { tldr: tldr, points: points, chapters: chapters, keywords: keywords, engine: 'local' };
+  };
+
   /* ================= 通用视频操作行按钮与「更多」菜单 ================= */
   BUI.rowActions = function (bvid, title, pic, duration, compact) {
     var data = 'data-bvid="' + esc(bvid) + '" data-title="' + esc(title || '') + '" data-pic="' + esc(pic || '') + '" data-dur="' + esc(duration || 0) + '"';
