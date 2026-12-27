@@ -411,14 +411,13 @@
 
     var colsHtml = mt.buckets.map(function (c, j) {
       var ratio = c / maxV;
-      var centerFromBottom = 10 + ratio * SPAN;
-      var dotBottom = centerFromBottom - 4;
-      var labelBottom = centerFromBottom + 8;
+      // 用百分比定位节点与数值标签，使曲线可随 CSS 高度自适应缩放（宽屏并排时画布更高）
+      var centerPct = ((10 + ratio * SPAN) / VB_H * 100).toFixed(3);
       var isActive = activeBucket === j;
       var cls = 'bui-dm-col' + (j === mt.peakBucket ? ' peak' : '') + (isActive ? ' active' : '');
       return '<button type="button" class="' + cls + '" data-bucket="' + j + '" title="' + BUI.fmtClockMs(j * mt.bucketSec * 1000) + '–' + BUI.fmtClockMs(Math.min(mt.durationSec || (j + 1) * mt.bucketSec, (j + 1) * mt.bucketSec) * 1000) + '：' + c + ' 条弹幕（点击复制）" aria-label="查看 ' + BUI.fmtClockMs(j * mt.bucketSec * 1000) + ' 时段弹幕统计">'
-        + '<span class="bui-dm-col-n" style="bottom:' + labelBottom.toFixed(1) + 'px">' + c + '</span>'
-        + '<i class="bui-dm-col-dot" style="bottom:' + dotBottom.toFixed(1) + 'px"></i>'
+        + '<span class="bui-dm-col-n" style="bottom:calc(' + centerPct + '% + 8px)">' + c + '</span>'
+        + '<i class="bui-dm-col-dot" style="bottom:calc(' + centerPct + '% - 4px)"></i>'
         + '<span class="bui-dm-col-t">' + BUI.fmtClockMs(j * mt.bucketSec * 1000) + '</span>'
         + '</button>';
     }).join('');
@@ -474,13 +473,13 @@
       + dmKpi('峰值弹幕', fmtExact(mt.peakCount), '条', BUI.fmtClockMs(mt.peakStartSec * 1000) + '–' + BUI.fmtClockMs(mt.peakEndSec * 1000))
       + '</div></section>';
 
-    // 2. 弹幕词云（1:1 方形纯词云，不重复展示高频词榜）
+    // 2 + 3. 弹幕词云（1:1 方形纯词云）与弹幕时间分布（平滑面积曲线）宽屏左右并排、窄屏上下堆叠
+    html += '<div class="bui-dm-duo">';
     html += '<section class="bui-dm-panel bui-dm-cloud-panel">'
       + '<div class="bui-dm-phead"><h3 class="bui-dm-ptitle">弹幕词云</h3><span class="bui-dm-hint">点击词语可复制关键词并查看出现次数</span></div>'
       + '<div class="bui-dm-cloud-box">' + BUI.wordCloudHtml(st.freq, 'danmaku') + '</div>'
       + '</section>';
 
-    // 3. 弹幕时间分布：手机端同款平滑面积曲线（16 段节点可点击查看并复制该时段统计）
     var selTag = '';
     if (st.bucketFilter != null) {
       var bf = st.bucketFilter;
@@ -493,6 +492,7 @@
       + '</div>'
       + trendChartHtml(mt, st.bucketFilter)
       + '</section>';
+    html += '</div>';
 
     m.innerHTML = dmHeadHtml(st.bvid, '弹幕概览 · 词云 · 时间分布曲线 · 点击词语或节点可复制统计') + '<div class="btp-body">' + html + '</div>';
     scheduleDmCloudLayout(m, st);

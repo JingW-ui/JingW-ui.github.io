@@ -458,6 +458,28 @@ body.bui-shell-page #page-danmaku .bui-dm-metric .dm-v b { font-size: 1.32rem; f
 body.bui-shell-page #page-danmaku .bui-dm-metric .dm-v small { font-size: 0.72rem; font-weight: 600; color: var(--b-muted); flex-shrink: 0; }
 body.bui-shell-page #page-danmaku .bui-dm-metric .dm-s { margin-top: 4px; font-size: 0.7rem; color: var(--b-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+/* --- 词云 + 时间分布：宽屏左右并排，窄屏上下堆叠 --- */
+body.bui-shell-page #page-danmaku .bui-dm-duo {
+  display: grid; grid-template-columns: minmax(0, 472px) minmax(0, 1fr);
+  gap: 12px; align-items: stretch; margin-top: 12px;
+}
+body.bui-shell-page #page-danmaku .bui-dm-duo > .bui-dm-panel { margin-top: 0; }
+body.bui-shell-page #page-danmaku .bui-dm-duo > .bui-dm-cloud-panel { display: flex; flex-direction: column; }
+body.bui-shell-page #page-danmaku .bui-dm-duo > .bui-dm-cloud-panel .bui-dm-cloud-box { margin: 0 auto; }
+body.bui-shell-page #page-danmaku .bui-dm-duo > .bui-dm-trend-panel { display: flex; flex-direction: column; }
+body.bui-shell-page #page-danmaku .bui-dm-duo > .bui-dm-trend-panel .bui-dm-trend {
+  flex: 1; display: flex; flex-direction: column; justify-content: center; margin-top: 0;
+}
+
+@media (min-width: 1121px) {
+  /* 宽屏并排时右侧空间更充裕，曲线画布加高以填满面板高度 */
+  body.bui-shell-page #page-danmaku .bui-dm-duo > .bui-dm-trend-panel .bui-dm-trend-plot { height: 280px; }
+}
+@media (max-width: 1120px) {
+  body.bui-shell-page #page-danmaku .bui-dm-duo { display: block; margin-top: 0; }
+  body.bui-shell-page #page-danmaku .bui-dm-duo > .bui-dm-panel { margin-top: 12px; }
+}
+
 /* --- 弹幕词云：1:1 正方形画布 + 手机端同款螺旋排布 --- */
 body.bui-shell-page #page-danmaku .bui-dm-cloud-box { width: 100%; max-width: 440px; margin: 0 auto; }
 body.bui-shell-page #page-danmaku .bui-dm-cloud-box .bui-cloud {
