@@ -153,4 +153,4 @@
 - 卡面：`assets/cards/<roleKey>.webp`（另有 `back.webp` 卡背），720 宽竖版。
 - 文本：角色中文名 / 英文名 / 一句话简介见 `js/roles.js` 的 `ROLES`。
 - 声音：`assets/audio/narrator/<name>.mp3`（35 条克隆音色旁白）、`assets/audio/sfx/<name>.mp3`（8 个音效），清单见 `js/audio.js` 的 `NARR_NAMES` / `SFX_NAMES`。
-- 二维码：上帝端把 `https://jingw-ui.github.io/Games/werewolf/play.html?room=<roomId>` 编成二维码即可（本地库 `qrcode-generator`）。
+- 二维码：上帝端把 `https://jingw-ui.github.io/Games/werewolf/players/?room=<roomId>` 编成二维码即可（本地库 `qrcode-generator`）。

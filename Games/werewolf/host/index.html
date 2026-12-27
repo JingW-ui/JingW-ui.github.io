@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <base href="/Games/werewolf/">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#000000">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="狼人杀">
+  <title>狼人杀 · 上帝端</title>
+  <link rel="manifest" href="manifest.json?v=20261227a">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/base.css?v=20261224g">
+  <link rel="stylesheet" href="css/host.css?v=20261224g">
+</head>
+<body class="host-body">
+  <header class="topbar">
+    <div class="brand">
+      <h1>狼人杀</h1>
+      <span id="topRoomCode" class="top-room hidden"></span>
+    </div>
+    <div class="top-status">
+      <span id="netBadge" class="badge ok">已连接</span>
+      <button id="btnGalleryTop" class="icon-btn" data-open-gallery>图鉴</button>
+      <button id="btnSettingsTop" class="icon-btn hidden">设置</button>
+      <button id="btnMore" class="icon-btn hidden">更多</button>
+    </div>
+  </header>
+
+  <!-- ① 创建房间 -->
+  <section id="createScreen" class="screen hidden">
+    <div class="create-card panel">
+      <h2>创建房间</h2>
+      <label class="field">
+        <span>称呼</span>
+        <input id="hostNameInput" class="input" maxlength="12" placeholder="上帝" value="上帝">
+      </label>
+      <button id="btnCreate" class="btn big block">创建房间</button>
+      <p id="createError" class="form-error hidden"></p>
+    </div>
+  </section>
+
+  <!-- ② 大厅：全屏二维码 + 入座名单 -->
+  <section id="lobbyScreen" class="screen hidden">
+    <div class="lobby-wrap">
+      <div class="lobby-qr-head">
+        <span class="lobby-eyebrow">扫码入座</span>
+        <button id="btnQrToggle" type="button" class="link-btn qr-toggle">收起</button>
+      </div>
+      <div class="qr-box"><div id="qrTarget" class="qr-code"></div></div>
+      <div class="lobby-code">
+        <button id="roomCodeText" type="button" class="room-code" title="点击复制房间号">----</button>
+      </div>
+      <div class="lobby-copy-row">
+        <button id="btnCopyCode" type="button" class="link-btn">复制房间号</button>
+        <button id="btnCopyLink" type="button" class="link-btn">复制邀请链接</button>
+      </div>
+      <div class="lobby-count">
+        <span id="playerCountText">0 / 12</span>
+        <span id="roomStatusText"></span>
+        <button id="btnLockToggle" type="button" class="link-btn lobby-lock">锁定房间</button>
+      </div>
+      <div id="lobbyPlayers" class="lobby-players"></div>
+      <p id="lobbyBoardText" class="lobby-board"></p>
+    </div>
+    <div class="lobby-foot">
+      <p id="startHint" class="hint"></p>
+      <button id="btnStart" class="btn big block">开始游戏</button>
+    </div>
+  </section>
+
+  <!-- ③ 上帝提词台 -->
+  <section id="playScreen" class="screen hidden">
+    <div id="director" class="director">
+      <div class="director-inner">
+        <button id="stageMeta" type="button" class="director-meta" title="查看流程与历史节点"></button>
+        <button id="flowHint" type="button" class="flow-hint hidden"></button>
+        <div class="cue-card">
+          <p id="cueText" class="cue-text"></p>
+          <div id="roleMeta" class="cue-role hidden"></div>
+        </div>
+        <div id="actionPanel" class="action-panel hidden"></div>
+
+        <div id="cueActions" class="cue-actions">
+          <button id="btnNarr" type="button" class="btn big ghost">播报</button>
+          <button id="btnNext" type="button" class="btn big">下一步</button>
+        </div>
+        <button id="btnPrev" type="button" class="link-btn">上一步</button>
+
+        <div id="finishActions" class="finish-actions hidden">
+          <button id="btnNextGame" type="button" class="btn big">再来一局</button>
+          <button id="btnReopen2" type="button" class="btn big ghost">重开房间</button>
+          <button id="btnReplayWin" type="button" class="btn big ghost">播报结果</button>
+          <button id="btnReset2" type="button" class="btn big ghost dim">重置房间</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="ambientBar" class="ambient-bar">
+      <button type="button" class="amb-btn" data-amb="mute">静音</button>
+    </div>
+  </section>
+
+  <!-- 设置弹窗 -->
+  <div id="settingsModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>设置</h2>
+        <button id="btnSettingsClose" class="icon-btn" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="seg" id="modeSeg">
+          <button type="button" data-mode="auto" class="seg-btn">自动板子</button>
+          <button type="button" data-mode="manual" class="seg-btn">手动板子</button>
+        </div>
+        <div id="autoBoardBox" class="board-box"></div>
+        <div id="manualBoardBox" class="manual-grid"></div>
+        <p id="boardSummary" class="board-summary"></p>
+        <hr class="sep">
+        <div class="set-grid">
+          <label class="field"><span>称呼</span><input id="setHostName" class="input" maxlength="12"></label>
+          <label class="field"><span>人数上限</span><input id="setMaxPlayers" class="input" type="number" min="2" max="20"></label>
+          <label class="switch-row"><input type="checkbox" id="setLocked"><span>锁定房间</span></label>
+        </div>
+        <p id="settingsError" class="form-error hidden"></p>
+      </div>
+      <div class="modal-foot">
+        <button id="btnSettingsCancel" class="btn ghost">取消</button>
+        <button id="btnSettingsSave" class="btn">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 更多菜单 -->
+  <div id="moreModal" class="modal hidden">
+    <div class="modal-card sheet-card">
+      <div class="modal-head">
+        <h2>更多</h2>
+        <button id="moreClose" class="icon-btn" aria-label="关闭">✕</button>
+      </div>
+      <div class="sheet-list">
+        <button type="button" class="sheet-btn" data-more="flow">流程设置</button>
+        <button type="button" class="sheet-btn" data-more="history">历史节点</button>
+        <button type="button" class="sheet-btn" id="moreAutoNarr" data-more="autonarr">自动播报：开</button>
+        <button type="button" class="sheet-btn" data-more="howl">播放狼嚎</button>
+        <button type="button" class="sheet-btn" data-more="seats">全场身份</button>
+        <button type="button" class="sheet-btn" data-more="gallery">全部卡牌</button>
+        <button type="button" class="sheet-btn" data-more="restart">重新发牌</button>
+        <button type="button" class="sheet-btn" data-more="finish_wolf">狼人胜利</button>
+        <button type="button" class="sheet-btn" data-more="finish_good">好人胜利</button>
+        <button type="button" class="sheet-btn dim" data-more="reopen">重开房间（重新扫码）</button>
+        <button type="button" class="sheet-btn dim" data-more="reset">重置房间</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 全场身份 -->
+  <div id="seatsModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>全场身份</h2>
+        <button id="seatsClose" class="icon-btn" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="seatsGrid" class="id-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 流程设置 -->
+  <div id="flowModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>流程设置</h2>
+        <button id="btnFlowClose" class="icon-btn" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="flowTemplate" class="flow-tpl"></p>
+        <div id="flowOrderBox">
+          <div class="flow-label">夜晚顺序</div>
+          <div id="flowOrderSeg" class="seg">
+            <button type="button" data-order="guard_first" class="seg-btn">守卫先</button>
+            <button type="button" data-order="wolf_first" class="seg-btn">狼人先</button>
+          </div>
+        </div>
+        <label class="switch-row"><input type="checkbox" id="flowSelfSave"><span>女巫可自救</span></label>
+        <label class="switch-row"><input type="checkbox" id="flowSameDies"><span>同守同救死亡（默认存活）</span></label>
+        <p id="flowOrderText" class="board-summary"></p>
+      </div>
+      <div class="modal-foot">
+        <button id="btnFlowDone" class="btn">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 流程总览 / 历史节点 -->
+  <div id="progressModal" class="modal hidden">
+    <div class="modal-card sheet-card progress-card">
+      <div class="modal-head">
+        <h2>本局进度</h2>
+        <button id="progressClose" class="icon-btn" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-tabs">
+        <div id="progressTabs" class="seg">
+          <button type="button" data-pg="flow" class="seg-btn active">流程</button>
+          <button type="button" data-pg="history" class="seg-btn">历史节点</button>
+        </div>
+      </div>
+      <div id="progressBody" class="modal-body progress-body"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="js/config.js?v=20261224g"></script>
+  <script src="js/roles.js?v=20261224g"></script>
+  <script src="js/flow.js?v=20261224g"></script>
+  <script src="js/api.js?v=20261224g"></script>
+  <script src="js/audio.js?v=20261224j"></script>
+  <script src="js/qrcode-generator.js?v=20261224g"></script>
+  <script src="js/gallery.js?v=20261224g"></script>
+  <script src="js/host.js?v=20261227a"></script>
+  <script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.)/.test(location.hostname))) { addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }</script>
+</body>
+</html>

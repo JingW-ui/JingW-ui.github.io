@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <base href="/Games/werewolf/">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#000000">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="狼人杀">
+  <title>狼人杀 · 身份牌</title>
+  <link rel="manifest" href="manifest.json?v=20261227a">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/base.css?v=20261220c">
+  <link rel="stylesheet" href="css/play.css?v=20261224e">
+</head>
+<body class="play-body">
+  <header class="play-top">
+    <div class="play-room">房间 <strong id="pRoomCode">----</strong></div>
+    <div class="play-me">
+      <span id="pSeatBadge" class="seat-badge hidden">—</span>
+      <span id="pNameText" class="play-name"></span>
+    </div>
+    <div class="play-top-right">
+      <button type="button" class="icon-btn" data-open-gallery>图鉴</button>
+      <span id="pNetBadge" class="badge ok hidden">已连接</span>
+    </div>
+  </header>
+
+  <!-- ① 入座 -->
+  <section id="joinScreen" class="play-screen hidden">
+    <div class="join-card panel">
+      <h1>入座</h1>
+      <label class="field" id="joinRoomField">
+        <span>房间号</span>
+        <div id="roomLockedRow" class="room-locked hidden">
+          <strong id="roomLockedCode">----</strong>
+          <button id="btnChangeRoom" type="button" class="btn ghost small room-change-btn">更换</button>
+        </div>
+        <input id="joinRoomInput" class="input room-input" maxlength="4" inputmode="numeric" pattern="[0-9]*" placeholder="1234" autocomplete="off" spellcheck="false">
+      </label>
+      <div class="field">
+        <span>昵称</span>
+        <div class="nick-row">
+          <input id="joinNameInput" class="input" maxlength="12" placeholder="昵称" autocomplete="off">
+          <button id="btnRerollNick" type="button" class="btn ghost small nick-btn">换一个</button>
+        </div>
+      </div>
+      <button id="btnJoin" class="btn big block">入座</button>
+      <p id="joinError" class="form-error hidden"></p>
+    </div>
+  </section>
+
+  <!-- ② 等待发牌 -->
+  <section id="waitScreen" class="play-screen hidden">
+    <div class="wait-card panel">
+      <h2>等待发牌</h2>
+      <p class="wait-line">座位 <strong id="waitSeat">—</strong></p>
+      <p class="wait-sub" id="waitCount">0 人已入座</p>
+    </div>
+  </section>
+
+  <!-- ③ 身份卡 -->
+  <section id="cardScreen" class="play-screen hidden">
+    <div class="card-scene">
+      <div id="idCard" class="id-card" role="button" tabindex="0" aria-label="身份牌">
+        <div class="id-card-inner">
+          <div class="id-face id-front">
+            <div class="id-face-clip">
+              <img id="cardFrontImg" alt="" draggable="false">
+            </div>
+          </div>
+          <div class="id-face id-back">
+            <div class="id-face-clip">
+              <img src="assets/cards/back.webp" alt="" draggable="false">
+            </div>
+          </div>
+        </div>
+        <div id="deadStamp" class="dead-stamp hidden">已出局</div>
+        <div id="resultBanner" class="result-banner hidden"></div>
+      </div>
+    </div>
+  </section>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="js/config.js?v=20261220c"></script>
+  <script src="js/roles.js?v=20261220c"></script>
+  <script src="js/api.js?v=20261220c"></script>
+  <script src="js/audio.js?v=20261220c"></script>
+  <script src="js/gallery.js?v=20261220c"></script>
+  <script src="js/nicknames.js?v=20261220g"></script>
+  <script src="js/play.js?v=20261224h"></script>
+  <script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.)/.test(location.hostname))) { addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }</script>
+</body>
+</html>

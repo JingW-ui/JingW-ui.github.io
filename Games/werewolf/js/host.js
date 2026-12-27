@@ -1113,12 +1113,16 @@
   /* ---------------- 二维码 / 链接 ---------------- */
   function siteBase() {
     var loc = window.location;
-    if (loc.protocol === 'file:') return (window.WW_CONFIG && WW_CONFIG.SITE_BASE) || '';
-    if (/jingw-ui\.github\.io$/i.test(loc.hostname)) return loc.origin + loc.pathname.replace(/[^\/]*$/, '');
-    if (/^localhost$|^127\./.test(loc.hostname)) return (window.WW_CONFIG && WW_CONFIG.SITE_BASE) || (loc.origin + loc.pathname.replace(/[^\/]*$/, ''));
-    return loc.origin + loc.pathname.replace(/[^\/]*$/, '');
+    if (loc.protocol === 'file:' || /^localhost$|^127\./.test(loc.hostname)) {
+      return (window.WW_CONFIG && WW_CONFIG.SITE_BASE) || (loc.origin + '/Games/werewolf/');
+    }
+    // 上帝台位于 /Games/werewolf/host（或 /host/），兼容带不带尾斜杠；向上取到游戏根目录。
+    // 这样在 jingw-ui.github.io 与自定义域名下生成的玩家链接都会保持同一域名。
+    var path = loc.pathname.replace(/\/+$/, '');
+    if (/\/(host|players)(\.html)?$/i.test(path)) return loc.origin + path.replace(/\/(host|players)(\.html)?$/i, '/');
+    return loc.origin + '/Games/werewolf/';
   }
-  function playerUrl() { return siteBase() + 'play.html?room=' + H.roomId; }
+  function playerUrl() { return siteBase() + 'players/?room=' + H.roomId; }
   function renderQr() {
     var el = $('qrTarget'); var url = playerUrl();
     try {

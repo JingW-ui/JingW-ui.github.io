@@ -4,8 +4,8 @@
 上帝端负责展示二维码、让玩家扫码入座、自动按人数匹配板子、用「一屏一句」的提词卡带队走完「天黑请闭眼 / 各神职睁眼闭眼 / 天亮了 / 请发言 / 请投票」流程，并随时点播**克隆人声法官旁白**与**氛围音效**（狼嚎、夜晚、白天、静音）。
 
 - 线上地址：<https://jingw-ui.github.io/Games/werewolf/>
-- 上帝端：`host.html`
-- 玩家端：`play.html?room=1234`（扫上帝手机上的二维码自动带上房间号；房间号为 4 位纯数字）
+- 上帝端：`host/`
+- 玩家端：`players/?room=1234`（扫上帝手机上的二维码自动带上房间号；房间号为 4 位纯数字）
 
 > 范围：不做警长、不做发言倒计时、不做手机投票（发言/投票/发言时长由上帝现场口头主持，应用只负责提词与音效）。
 
@@ -13,8 +13,8 @@
 
 ## 一、怎么玩（现场流程）
 
-1. **上帝**手机打开 `host.html` → 填昵称（默认「上帝」）→ 点「创建房间」。
-   屏幕出现全屏二维码与 4 位纯数字房间号（链接形如 `https://jingw-ui.github.io/Games/werewolf/play.html?room=4821`）。
+1. **上帝**手机打开 `host/` → 填昵称（默认「上帝」）→ 点「创建房间」。
+   屏幕出现全屏二维码与 4 位纯数字房间号（链接形如 `https://jingw-ui.github.io/Games/werewolf/players/?room=4821`）。
 2. **玩家**手机扫码 → 填昵称 → 入座（自动分配 1–20 号座位）。上帝端实时显示已入座名单与当前板子。
 3. 人数变化时**自动匹配板子**（2–20 人各有一套预设）；不满意点右上角「设置」→ 可切换「手动板子」逐角色 ± 调整（角色总数必须等于当前人数，且至少 1 狼 1 民）。
 4. 点「开始游戏」：每人的手机弹出自己的身份牌——**正面亮 3 秒后自动盖回背面**；之后**轻触卡牌**可随时再次翻开查看（再点盖回）。
@@ -61,9 +61,10 @@
 
 ```
 Games/werewolf/
-├─ index.html               入口页（上帝端 / 玩家端）
-├─ host.html                上帝端（手机提词台）
-├─ play.html                玩家手机端（身份卡）
+├─ index.html               官网介绍页（上帝端 / 玩家端入口）
+├─ host/index.html          上帝端（手机提词台），地址 /host/
+├─ players/index.html       玩家手机端（身份卡），地址 /players/
+├─ host.html / play.html    旧地址兼容跳转（自动保留房间号参数）
 ├─ manifest.json / sw.js    PWA 安装清单与极简 Service Worker（不缓存资源）
 ├─ css/base.css|host.css|play.css
 ├─ js/
@@ -123,8 +124,8 @@ cd Games/werewolf/server; npm ci
 ```powershell
 # 任意静态服务器，例如
 py -3 -m http.server 8123 --directory Games/werewolf
-# 打开 http://localhost:8123/host.html （localhost 下二维码仍指向线上 play.html）
-# 或直接打开 http://localhost:8123/play.html?room=房间号 本机模拟玩家
+# 打开 http://localhost:8123/host/ （localhost 下二维码仍指向线上 players/）
+# 或直接打开 http://localhost:8123/players/?room=房间号 本机模拟玩家
 ```
 
 界面/逻辑改动后建议用两台设备（或两个浏览器窗口）走一遍：建房 → 入座 → 发牌（3 秒自动盖牌）→ 夜晚各角色点选目标 → 天亮自动结算与播报 → 骑士决斗 → 结算 → 重置。流程引擎可单独跑测试：
