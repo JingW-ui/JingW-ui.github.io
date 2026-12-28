@@ -543,7 +543,6 @@
         closeSheet();
         if (sbv) BUI.playMusicTrack(sbv, 0, player.queue.length ? player.queue : lib.order.slice());
       }
-      else if (p === 'sheet-bilibili') { closeSheet(); }
       else if (p === 'close-mini') pauseAndClear();
       else if (p === 'like-cur') { if (player.currentBvid) { lib.liked[player.currentBvid] = !lib.liked[player.currentBvid]; saveLib(); renderPlayerOverlay(); renderMusicPage(); } }
       else if (p === 'export-cur') { closeSheet(); var ct = lib.tracks[player.currentBvid]; if (ct) BUI.downloadAudioModal(ct); }
@@ -638,7 +637,7 @@
     player.sheet = ''; player.compactView = false;
     clearTimeout(player.scrollTimer);
     var ov = document.getElementById('buiPlayerOverlay');
-    if (ov) ov.classList.remove('open');
+    if (ov) { ov.classList.remove('open'); ov.classList.remove('is-playing'); }
     document.body.classList.toggle('bui-lock', document.querySelectorAll('.bui-mask').length > 0);
   };
 
@@ -687,7 +686,7 @@
 
   function lyricsInnerHtml() {
     if (player.lyricLoading) return '<div class="bui-pl-state"><span class="spinner"></span><span>正在加载歌词…</span></div>';
-    if (player.audioErr && !player.lyrics.length) return '<div class="warn-box" style="max-width:420px;margin:0 auto">' + esc(player.audioErr) + '</div>';
+    if (player.audioErr && !player.lyrics.length && !player.lyricNoSub && !player.lyricError && !player.lyricDoc && !player.lyricLoading) return '<div class="bui-pl-state"><span>' + esc(player.audioErr) + '</span></div>';
     if (player.lyrics.length) {
       return '<div class="bui-lyric-lines">' + player.lyrics.map(function (l, i) {
         if (player.previewMode && i === player.previewIdx) {
@@ -697,8 +696,15 @@
       }).join('') + '</div>';
     }
     if (player.lyricError || player.lyricNoSub || player.lyricDoc) {
-      var msg = player.lyricError ? esc(player.lyricError) : (player.lyricNoSub && player.lyricDoc ? '字幕已加载但没有可用歌词文本（可能全是舞台提示）' : '当前曲目暂未获取到 B 站字幕，无法直接生成同步歌词。');
-      return '<div class="bui-empty-box" style="max-width:380px"><p>' + msg + '</p><p class="hint" style="margin-top:6px">提示：B 站字幕拉取需登录 B 站（右上角头像扫码登录）；纯音乐或无字幕视频可点下方「本地语音识别生成歌词」，音频在浏览器本地识别。</p><div class="bui-act-row" style="justify-content:center;margin-top:14px;flex-wrap:wrap"><button type="button" class="btn sm" data-p="lyric-retry">重新拉取字幕</button><button type="button" class="btn ghost sm" data-p="lyric-asr">本地语音识别生成歌词</button></div></div>';
+      var tr = lib.tracks[player.currentBvid] || {};
+      var bv = tr.bvid || player.currentBvid;
+      var msg = player.lyricError ? '歌词加载失败' : '暂无同步歌词';
+      return '<div class="bui-ly-empty">'
+        + '<a class="bui-ly-empty-cover-link" href="https://www.bilibili.com/video/' + esc(bv) + '" target="_blank" rel="noopener" title="在 B 站打开原视频" aria-label="在 B 站打开原视频">'
+        + '<img class="bui-ly-empty-cover" src="' + esc(picUrl(tr.cover)) + '" referrerpolicy="no-referrer" alt=""></a>'
+        + '<div class="bui-ly-empty-title">' + msg + '</div>'
+        + '<div class="bui-ly-empty-actions"><button type="button" class="btn sm" data-p="lyric-retry">重新拉取</button><button type="button" class="btn ghost sm" data-p="lyric-asr">本地生成歌词</button></div>'
+        + '</div>';
     }
     return '<div class="bui-pl-state"><span class="spinner"></span><span>歌词加载中…</span></div>';
   }
@@ -734,7 +740,13 @@
 
   function transportHtml() {
     var playIcon = player.playing ? ICON_PAUSE : ICON_PLAY;
+    var npT = lib.tracks[player.currentBvid];
+    var np = npT ? '<div class="bui-pl-nowplaying">'
+      + '<a class="bui-pl-np-cover-link" href="https://www.bilibili.com/video/' + esc(npT.bvid) + '" target="_blank" rel="noopener" title="在 B 站打开原视频" aria-label="在 B 站打开原视频"><img src="' + esc(picUrl(npT.cover)) + '" referrerpolicy="no-referrer" alt=""></a>'
+      + '<div class="bui-pl-np-meta"><b title="' + esc(npT.title) + '">' + esc(npT.title) + '</b><span>' + esc(npT.owner || '未知 UP 主') + '</span></div>'
+      + '</div>' : '';
     return '<div class="bui-pl-transport">'
+      + np
       + '<div class="bui-pl-seek"><input type="range" class="js-m-progress" min="0" max="1000" value="0" aria-label="播放进度"><div class="bui-pl-times"><span class="js-m-cur">00:00</span><span class="js-m-dur">00:00</span></div></div>'
       + '<div class="bui-pl-main-ctrl">'
       + '<button type="button" class="bui-pl-iconbtn bui-pl-mode" data-p="mode" title="播放模式：' + modeLabel() + '" aria-label="播放模式：' + modeLabel() + '">' + modeIcon() + '</button>'
@@ -782,12 +794,19 @@
 
   function fullLyricsHtml(t) {
     var hasLyrics = player.lyrics.length > 0;
+    var cover = esc(picUrl(t.cover));
+    var biliHref = 'https://www.bilibili.com/video/' + esc(t.bvid);
     return '<div class="bui-pl-stage">'
+      + '<div class="bui-pl-desktop-art">'
+      + '<a class="bui-pl-vinyl-link" href="' + biliHref + '" target="_blank" rel="noopener" title="在 B 站打开原视频" aria-label="在 B 站打开原视频">'
+      + '<div class="bui-pl-vinyl"><img class="bui-pl-vinyl-cover" src="' + cover + '" referrerpolicy="no-referrer" alt=""></div>'
+      + '</a></div>'
       + '<div class="bui-pl-lyric-head">'
-      + '<img class="bui-pl-thumb" src="' + esc(picUrl(t.cover)) + '" referrerpolicy="no-referrer" alt="">'
+      + '<a class="bui-pl-thumb-link" href="' + biliHref + '" target="_blank" rel="noopener" title="在 B 站打开原视频" aria-label="在 B 站打开原视频"><img class="bui-pl-thumb" src="' + cover + '" referrerpolicy="no-referrer" alt=""></a>'
       + '<div class="bui-pl-meta"><div class="bui-pl-title" title="' + esc(t.title) + '">' + esc(t.title) + '</div><div class="bui-pl-owner">' + esc(t.owner || '未知 UP 主') + '</div></div>'
       + '<button type="button" class="bui-pl-collapse-lyrics" data-p="cover-view" title="收起歌词" aria-label="收起歌词"><span>收起</span>' + ICON_UP + '</button>'
       + '</div>'
+      + '<div class="bui-pl-dtabs"><span class="active">歌词</span></div>'
       + '<div class="bui-lyrics-scroll' + (hasLyrics ? '' : ' is-empty') + '" id="buiLyricsArea">' + lyricsInnerHtml() + '</div>'
       + (player.audioErr ? '<div class="warn-box bui-pl-warn">' + esc(player.audioErr) + '</div>' : '')
       + transportHtml()
@@ -798,7 +817,7 @@
     return '<div class="bui-pl-stage bui-pl-cover-stage">'
       + '<div class="bui-pl-cover-view">'
       + '<div class="bui-pl-cover-scroll">'
-      + '<div class="bui-pl-cover-artwrap" data-p="lyrics-view" title="点击展开歌词"><img class="bui-pl-bigcover" src="' + esc(picUrl(t.cover)) + '" referrerpolicy="no-referrer" alt=""></div>'
+      + '<a class="bui-pl-cover-artwrap" href="https://www.bilibili.com/video/' + esc(t.bvid) + '" target="_blank" rel="noopener" title="在 B 站打开原视频" aria-label="在 B 站打开原视频"><img class="bui-pl-bigcover" src="' + esc(picUrl(t.cover)) + '" referrerpolicy="no-referrer" alt=""></a>'
       + '<div class="bui-pl-cover-meta">'
       + '<div class="bui-pl-cover-titlerow"><div class="bui-pl-cover-title" title="' + esc(t.title) + '">' + esc(t.title) + '</div>'
       + '<button type="button" class="bui-pl-cover-fav' + (liked ? ' liked' : '') + '" data-p="like-cur" title="' + (liked ? '取消喜欢' : '喜欢') + '" aria-label="' + (liked ? '取消喜欢' : '喜欢') + '">' + heartIcon(liked) + '</button></div>'
@@ -827,7 +846,6 @@
         + '<div class="bui-pl-sheet-handle"></div>'
         + '<button ' + sheetItemAttrs('export-cur') + '>' + ICON_DOWNLOAD + '<span>' + (player.loadingAudio ? '保存中…' : '保存到本地') + '</span></button>'
         + '<button ' + sheetItemAttrs('lyric-script') + '>' + ICON_SUBTITLE + '<span>查看字幕文稿</span></button>'
-        + '<a class="bui-pl-sheet-item" href="https://www.bilibili.com/video/' + esc(t.bvid) + '" target="_blank" rel="noopener" data-p="sheet-bilibili">' + ICON_OPEN + '<span>在 B 站打开原视频</span></a>'
         + '<button type="button" class="bui-pl-sheet-item muted" data-p="close-mini">' + ICON_STOP + '<span>结束播放</span></button>'
         + '</div></div>';
     }
@@ -869,6 +887,7 @@
     var prevTop = prevBox ? prevBox.scrollTop : null;
     var body = player.compactView ? coverViewHtml(t, liked) : fullLyricsHtml(t);
     ov.innerHTML = topBarHtml() + body + '<div id="buiPlayerSheet">' + sheetHtml() + '</div>';
+    ov.classList.toggle('is-playing', !!player.playing);
     updateProgressBar();
     if (!player.compactView && prevTop != null && player.previewMode) {
       var box = ov.querySelector('.bui-lyrics-scroll');
