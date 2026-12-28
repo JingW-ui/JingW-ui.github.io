@@ -6,7 +6,7 @@
 <title>B站字幕提取 - 扫码登录，在线查看与导出视频字幕</title>
 <meta name="description" content="粘贴 B 站视频链接，扫码登录后在线提取视频字幕，支持 AI 字幕与 CC 字幕，可导出 SRT、ASS、TXT、JSON 格式。登录凭证仅存于本浏览器。">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="stylesheet" href="vendor/style.css">
+<link rel="stylesheet" href="vendor/style.css?v=20261228a">
 </head>
 <body class="centered">
 <button class="back-top" id="backTop" title="返回顶部" aria-label="返回顶部" onclick="scrollToTop()">
@@ -46,6 +46,7 @@
           <button class="seg-btn" id="segText" onclick="setView('text')">文稿</button>
         </div>
         <button class="ts-toggle on" id="tsToggle" onclick="toggleTs()">时间戳</button>
+        <button class="btn ghost sm" id="immersiveBtn" onclick="openReader()" title="全屏沉浸阅读" style="display:none"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>沉浸阅读</button>
         <button class="btn ghost sm" id="aiBtn" onclick="startAiSummary(false)">✨ AI 总结</button>
         <div class="export-group">
           <button class="btn ghost sm" onclick="exportSub('srt')">SRT</button>
@@ -482,7 +483,15 @@ function renderCurrent() {
   const body = state.body.body;
   document.getElementById('resultsHead').style.display = '';
   document.getElementById('lineCount').textContent = '（' + body.length + ' 条）';
+  syncReaderBtn();
   if (state.view === 'text') renderTextView(body); else renderListView(body);
+}
+
+function syncReaderBtn() {
+  const btn = document.getElementById('immersiveBtn');
+  if (!btn) return;
+  const canRead = state.view === 'text' && state.body && Array.isArray(state.body.body) && state.body.body.length > 0;
+  btn.style.display = canRead ? '' : 'none';
 }
 
 function renderListView(bodyArr) {
@@ -549,8 +558,108 @@ function setView(v) {
   document.getElementById('segText').classList.toggle('active', v === 'text');
   // 时间戳开关只作用于列表模式，文稿流式下不显示（避免死控件）
   document.getElementById('tsToggle').style.display = (v === 'list') ? '' : 'none';
+  syncReaderBtn();
   savePrefs();
   if (state.body) renderCurrent();
+}
+
+/* ================= 文稿 · 沉浸式全屏阅读 ================= */
+const LS_READER_FS = 'bili-sub-reader-fs-v1';
+let readerEl = null, readerKeyHandler = null, readerReturnFocus = null;
+
+function updateReaderProgress() {
+  if (!readerEl) return;
+  const scroller = readerEl.querySelector('.bui-reader-scroll');
+  const bar = readerEl.querySelector('.bui-reader-progress i');
+  const pctEl = readerEl.querySelector('.bui-reader-pct');
+  if (!scroller || !bar || !pctEl) return;
+  const max = scroller.scrollHeight - scroller.clientHeight;
+  const pct = max > 4 ? Math.max(0, Math.min(100, Math.round(scroller.scrollTop / max * 100))) : 100;
+  bar.style.width = pct + '%';
+  pctEl.textContent = pct + '%';
+}
+
+function closeReader(instant) {
+  if (readerKeyHandler) { document.removeEventListener('keydown', readerKeyHandler, true); readerKeyHandler = null; }
+  const el = readerEl; readerEl = null;
+  document.body.classList.remove('bui-reader-open');
+  if (el) {
+    if (instant) el.remove();
+    else {
+      el.classList.remove('open');
+      setTimeout(() => { if (el.parentNode) el.remove(); }, 240);
+    }
+  }
+  if (readerReturnFocus && readerReturnFocus.focus) {
+    try { readerReturnFocus.focus({ preventScroll: true }); } catch (e) { /* 忽略 */ }
+  }
+  readerReturnFocus = null;
+}
+
+function openReader() {
+  if (!state.body || !Array.isArray(state.body.body) || !state.body.body.length) { showToast('暂无可阅读的文稿'); return; }
+  const paras = buildFlowParagraphs(state.body.body);
+  if (!paras.length) { showToast('暂无可阅读的文稿'); return; }
+  closeReader(true);
+  readerReturnFocus = document.activeElement;
+  const title = (state.video && state.video.title) || '文稿阅读';
+  const charCount = state.body.body.reduce((n, it) => n + String(it.content || '').replace(/\s+/g, '').length, 0);
+  let fs = Number(localStorage.getItem(LS_READER_FS)) || 18;
+  fs = Math.max(16, Math.min(24, fs));
+
+  const overlay = document.createElement('div');
+  overlay.className = 'bui-reader';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  overlay.setAttribute('aria-label', '沉浸式阅读：' + title);
+  overlay.style.setProperty('--rd-fs', fs + 'px');
+  overlay.innerHTML = '<div class="bui-reader-progress" aria-hidden="true"><i></i></div>'
+    + '<div class="bui-reader-bar">'
+    +   '<div class="bui-reader-title">' + esc(title) + '</div>'
+    +   '<div class="bui-reader-tools">'
+    +     '<span class="bui-reader-pct" aria-label="阅读进度">0%</span>'
+    +     '<button type="button" class="bui-reader-btn" data-reader-act="font-dec" title="减小字号" aria-label="减小字号">A-</button>'
+    +     '<button type="button" class="bui-reader-btn" data-reader-act="font-inc" title="增大字号" aria-label="增大字号">A+</button>'
+    +     '<button type="button" class="bui-reader-btn close" data-reader-act="close" title="退出阅读（Esc）">退出 <kbd>Esc</kbd></button>'
+    +   '</div>'
+    + '</div>'
+    + '<div class="bui-reader-scroll" tabindex="0">'
+    +   '<article class="bui-reader-paper">'
+    +     '<h1 class="bui-reader-h1">' + esc(title) + '</h1>'
+    +     '<div class="bui-reader-meta">' + paras.length + ' 个自然段 · 约 ' + charCount.toLocaleString('en-US') + ' 字</div>'
+    +     '<div class="bui-reader-body">' + paras.map(t => '<p>' + esc(t) + '</p>').join('') + '</div>'
+    +     '<div class="bui-reader-end">— 全文完 —</div>'
+    +   '</article>'
+    + '</div>';
+
+  overlay.addEventListener('click', e => {
+    const btn = e.target.closest('[data-reader-act]');
+    if (!btn) return;
+    const a = btn.getAttribute('data-reader-act');
+    if (a === 'close') { closeReader(); return; }
+    if (a === 'font-dec' || a === 'font-inc') {
+      const curFs = parseInt(overlay.style.getPropertyValue('--rd-fs'), 10) || 18;
+      const nextFs = Math.max(16, Math.min(24, curFs + (a === 'font-inc' ? 2 : -2)));
+      if (nextFs === curFs) return;
+      overlay.style.setProperty('--rd-fs', nextFs + 'px');
+      try { localStorage.setItem(LS_READER_FS, String(nextFs)); } catch (e) { /* 忽略 */ }
+      updateReaderProgress();
+    }
+  });
+
+  document.body.appendChild(overlay);
+  readerEl = overlay;
+  document.body.classList.add('bui-reader-open');
+  const scroller = overlay.querySelector('.bui-reader-scroll');
+  if (scroller) scroller.addEventListener('scroll', updateReaderProgress, { passive: true });
+  readerKeyHandler = e => {
+    if (e.key === 'Escape') { e.preventDefault(); closeReader(); }
+  };
+  document.addEventListener('keydown', readerKeyHandler, true);
+  void overlay.offsetWidth;
+  overlay.classList.add('open');
+  try { if (scroller) scroller.focus({ preventScroll: true }); } catch (e) { /* 忽略 */ }
+  updateReaderProgress();
 }
 
 function toggleTs() {
@@ -574,6 +683,7 @@ function loadPrefs() {
   document.getElementById('segText').classList.toggle('active', state.view === 'text');
   document.getElementById('tsToggle').classList.toggle('on', state.showTs);
   document.getElementById('tsToggle').style.display = (state.view === 'list') ? '' : 'none';
+  syncReaderBtn();
 }
 
 /* ================= 渲染 ================= */
