@@ -223,70 +223,76 @@ CSS = r"""
 #weekly-hot-note *{box-sizing:border-box}
 #weekly-hot-note a{color:#0f766e;text-decoration:none;text-underline-offset:2px}
 #weekly-hot-note a:hover{text-decoration:underline}
-#weekly-hot-note .wh-kicker{display:inline-block;margin-bottom:12px;padding:5px 10px;border:1px solid #d1d5db;border-radius:999px;font-size:11px;font-weight:700;color:#4b5563;letter-spacing:.08em}
-#weekly-hot-note h1{margin:0;padding:0;border:0;font-size:clamp(26px,4vw,34px);line-height:1.2;letter-spacing:-.02em}
-#weekly-hot-note .wh-range{margin:8px 0 0;font-size:16px;font-weight:600;color:#0f766e;letter-spacing:.01em}
-#weekly-hot-note .wh-lead{margin:12px 0 0;font-size:14px;line-height:1.8;color:#4b5563}
-#weekly-hot-note .wh-hero{padding-bottom:18px;border-bottom:1px solid #e5e7eb}
+#weekly-hot-note .wh-hero{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 24px;padding-bottom:18px;border-bottom:1px solid #e5e7eb}
+#weekly-hot-note .wh-heading{min-width:0}
+#weekly-hot-note .wh-kicker{display:block;margin-bottom:6px;font-size:10.5px;font-weight:800;color:#0f766e;letter-spacing:.12em;line-height:1.4}
+#weekly-hot-note h1{margin:0;padding:0;border:0;font-size:clamp(26px,4vw,34px);line-height:1.15;letter-spacing:-.025em}
+#weekly-hot-note .wh-range{margin:0 0 3px;font-size:13px;font-weight:600;color:#6b7280;letter-spacing:.01em;white-space:nowrap;font-variant-numeric:tabular-nums}
 #weekly-hot-note .wh-radio{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;margin:0}
-#weekly-hot-note .wh-switch{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:18px 0 16px;padding:6px;border:1px solid #e5e7eb;border-radius:14px;background:#f9fafb}
-#weekly-hot-note .wh-switch label{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:48px;padding:6px 2px;border-radius:9px;cursor:pointer;font-size:13px;font-weight:700;color:#4b5563;line-height:1.2;transition:background .15s ease,color .15s ease}
-#weekly-hot-note .wh-switch label span{font-size:10px;font-weight:500;color:#9ca3af;letter-spacing:.02em}
-#weekly-hot-note .wh-switch label:hover{background:#eef2f7}
+#weekly-hot-note .wh-switch{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:16px 0 20px;padding:5px;border:1px solid #e5e7eb;border-radius:13px;background:#f9fafb}
+#weekly-hot-note .wh-switch label{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:46px;padding:6px 2px;border-radius:9px;cursor:pointer;font-size:13px;font-weight:700;color:#4b5563;line-height:1.2;transition:background .15s ease,color .15s ease,box-shadow .15s ease}
+#weekly-hot-note .wh-switch label span{font-size:10px;font-weight:500;color:#9ca3af;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+#weekly-hot-note .wh-switch label:hover{background:#f0fdfa;color:#0f766e}
+#weekly-hot-note .wh-switch label:hover span{color:#0f766e}
 #weekly-hot-note #wh-mon:checked~.wh-switch label[for="wh-mon"],
 #weekly-hot-note #wh-tue:checked~.wh-switch label[for="wh-tue"],
 #weekly-hot-note #wh-wed:checked~.wh-switch label[for="wh-wed"],
 #weekly-hot-note #wh-thu:checked~.wh-switch label[for="wh-thu"],
-#weekly-hot-note #wh-fri:checked~.wh-switch label[for="wh-fri"]{background:#111827;color:#fff;box-shadow:0 3px 8px rgba(17,24,39,.16)}
+#weekly-hot-note #wh-fri:checked~.wh-switch label[for="wh-fri"]{background:#0f766e;color:#fff;box-shadow:0 3px 10px rgba(15,118,110,.18)}
 #weekly-hot-note #wh-mon:checked~.wh-switch label[for="wh-mon"] span,
 #weekly-hot-note #wh-tue:checked~.wh-switch label[for="wh-tue"] span,
 #weekly-hot-note #wh-wed:checked~.wh-switch label[for="wh-wed"] span,
 #weekly-hot-note #wh-thu:checked~.wh-switch label[for="wh-thu"] span,
-#weekly-hot-note #wh-fri:checked~.wh-switch label[for="wh-fri"] span{color:#d1d5db}
+#weekly-hot-note #wh-fri:checked~.wh-switch label[for="wh-fri"] span{color:#ccfbf1}
 #weekly-hot-note .wh-day{display:none}
 #weekly-hot-note #wh-mon:checked~.wh-days .wh-day-mon,
 #weekly-hot-note #wh-tue:checked~.wh-days .wh-day-tue,
 #weekly-hot-note #wh-wed:checked~.wh-days .wh-day-wed,
 #weekly-hot-note #wh-thu:checked~.wh-days .wh-day-thu,
 #weekly-hot-note #wh-fri:checked~.wh-days .wh-day-fri{display:block}
-#weekly-hot-note .wh-day-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 14px;margin:4px 0 14px}
-#weekly-hot-note .wh-day-title{margin:0;font-size:21px;font-weight:800;line-height:1.3;color:#111827}
-#weekly-hot-note .wh-day-sub{margin-top:2px;font-size:12px;color:#6b7280}
-#weekly-hot-note .wh-stamp{display:inline-flex;align-items:center;padding:4px 9px;border-radius:999px;background:#ecfdf5;color:#0f766e;font-size:11px;font-weight:700;white-space:nowrap}
-#weekly-hot-note .wh-block{margin:16px 0}
-#weekly-hot-note .wh-block-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 8px}
-#weekly-hot-note .wh-block-head h2{margin:0;padding:0;border:0;font-size:16px;font-weight:800;line-height:1.4;color:#111827}
-#weekly-hot-note .wh-block-head span{font-size:11px;color:#9ca3af}
-#weekly-hot-note .wh-brief{list-style:none;margin:0;padding:0;border:1px solid #e5e7eb;border-radius:14px;overflow:hidden;background:#fff}
-#weekly-hot-note .wh-brief li{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-bottom:1px solid #f1f5f9;font-size:13.5px;line-height:1.65;color:#374151}
+#weekly-hot-note .wh-day-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin:0 0 16px}
+#weekly-hot-note .wh-day-title{margin:0;font-size:20px;font-weight:800;line-height:1.3;letter-spacing:-.01em;color:#111827}
+#weekly-hot-note .wh-stamp{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid #ccfbf1;border-radius:999px;background:#f0fdfa;color:#0f766e;font-size:11px;font-weight:700;white-space:nowrap}
+#weekly-hot-note .wh-stamp::before{content:"";width:5px;height:5px;border-radius:50%;background:#0f766e}
+#weekly-hot-note .wh-block{margin:18px 0}
+#weekly-hot-note .wh-block-head{display:flex;align-items:center;margin:0 0 9px}
+#weekly-hot-note .wh-block-head h2{display:flex;align-items:center;gap:8px;margin:0;padding:0;border:0;font-size:15px;font-weight:800;line-height:1.4;letter-spacing:.01em;color:#111827}
+#weekly-hot-note .wh-block-head h2::before{content:"";width:3px;height:15px;border-radius:2px;background:#0f766e}
+#weekly-hot-note .wh-brief{list-style:none;margin:0;padding:0;border:1px solid #e5e7eb;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 1px 2px rgba(17,24,39,.03)}
+#weekly-hot-note .wh-brief li{display:flex;gap:11px;align-items:flex-start;padding:12px 14px;border-bottom:1px solid #f1f5f9;font-size:14px;line-height:1.68;color:#1f2937}
 #weekly-hot-note .wh-brief li:last-child{border-bottom:0}
-#weekly-hot-note .wh-brief li b{flex:0 0 22px;width:22px;height:22px;margin-top:1px;border-radius:50%;background:#111827;color:#fff;font-size:10px;line-height:22px;text-align:center;font-weight:700}
-#weekly-hot-note .wh-platforms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-#weekly-hot-note .wh-pf{border:1px solid #e5e7eb;border-radius:14px;background:#fff;padding:12px 13px 8px}
-#weekly-hot-note .wh-pf:last-child:nth-child(odd){grid-column:1 / -1}
-#weekly-hot-note .wh-pf-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px}
-#weekly-hot-note .wh-pf-head b{font-size:14px;color:#111827}
-#weekly-hot-note .wh-pf-head em{font-style:normal;font-size:11px;color:#9ca3af}
+#weekly-hot-note .wh-brief li b{flex:0 0 24px;width:24px;height:24px;margin-top:1px;border:1px solid #ccfbf1;border-radius:50%;background:#f0fdfa;color:#0f766e;font-size:10px;line-height:22px;text-align:center;font-weight:800;font-variant-numeric:tabular-nums}
+#weekly-hot-note .wh-brief li span{flex:1;min-width:0}
+#weekly-hot-note .wh-platforms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:20px 32px}
+#weekly-hot-note .wh-pf{min-width:0;padding:0;border:0;background:transparent}
+#weekly-hot-note .wh-pf-head{display:flex;align-items:center;gap:8px;margin:0 0 4px;padding-bottom:8px;border-bottom:1px solid #d1d5db}
+#weekly-hot-note .wh-pf-head::before{content:"";flex:0 0 6px;width:6px;height:6px;border-radius:50%;background:#0f766e}
+#weekly-hot-note .wh-pf-head b{font-size:14px;font-weight:800;color:#111827;letter-spacing:.01em}
+#weekly-hot-note .wh-pf-head em{margin-left:auto;font-style:normal;font-size:10.5px;font-weight:500;color:#9ca3af}
 #weekly-hot-note .wh-pf ol{list-style:none;margin:0;padding:0;counter-reset:pf}
-#weekly-hot-note .wh-pf li{position:relative;display:flex;gap:7px;align-items:flex-start;justify-content:space-between;padding:7px 0 7px 20px;border-top:1px solid #f3f4f6;font-size:13px;line-height:1.6;color:#374151;counter-increment:pf}
+#weekly-hot-note .wh-pf li{position:relative;display:flex;gap:8px;align-items:flex-start;justify-content:space-between;padding:8px 0 8px 22px;border-top:1px solid #f1f5f9;font-size:13.5px;line-height:1.65;color:#374151;counter-increment:pf}
 #weekly-hot-note .wh-pf li:first-child{border-top:0}
-#weekly-hot-note .wh-pf li::before{content:counter(pf);position:absolute;left:0;top:8px;width:15px;height:15px;border-radius:4px;background:#f3f4f6;color:#6b7280;font-size:9px;line-height:15px;text-align:center;font-weight:700}
+#weekly-hot-note .wh-pf li::before{content:counter(pf,decimal-leading-zero);position:absolute;left:0;top:9px;color:#0f766e;font-size:10px;line-height:1.5;font-weight:700;letter-spacing:.02em;font-variant-numeric:tabular-nums}
 #weekly-hot-note .wh-pf li a{flex:1;min-width:0;color:#374151}
 #weekly-hot-note .wh-pf li a:hover{color:#0f766e}
-#weekly-hot-note .wh-heat{flex:0 0 auto;margin-left:4px;font-size:10px;color:#9ca3af;white-space:nowrap;padding-top:2px}
+#weekly-hot-note .wh-pf li>span:not(.wh-heat){flex:1;min-width:0}
+#weekly-hot-note .wh-heat{flex:0 0 auto;margin-left:4px;font-size:10.5px;color:#9ca3af;white-space:nowrap;padding-top:2px;font-variant-numeric:tabular-nums}
 #weekly-hot-note .wh-na{color:#9ca3af !important;font-size:12px}
-#weekly-hot-note .wh-empty{margin:18px 0 6px;padding:28px 16px;border:1px dashed #d1d5db;border-radius:14px;text-align:center;background:#fafafa;color:#9ca3af}
-#weekly-hot-note .wh-empty b{display:block;margin-bottom:4px;font-size:15px;color:#6b7280}
+#weekly-hot-note .wh-empty{margin:20px 0 6px;padding:34px 16px;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;text-align:center;background:#fafafa;color:#9ca3af}
+#weekly-hot-note .wh-empty b{display:block;margin-bottom:4px;font-size:15px;color:#4b5563}
 #weekly-hot-note .wh-empty span{font-size:12px}
 #weekly-hot-note .wh-warn{margin:12px 0;padding:8px 11px;border-radius:9px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:11px;line-height:1.6}
-#weekly-hot-note .wh-foot{margin:18px 0 0;padding-top:12px;border-top:1px solid #e5e7eb;font-size:11px;line-height:1.7;color:#9ca3af}
+#weekly-hot-note .wh-foot{margin:24px 0 0;padding-top:14px;border-top:1px solid #e5e7eb;font-size:11px;line-height:1.7;color:#9ca3af}
 @media(max-width:640px){
   #weekly-hot-note{font-size:14px}
-  #weekly-hot-note .wh-switch{gap:3px;padding:4px;border-radius:12px}
-  #weekly-hot-note .wh-switch label{min-height:46px;font-size:12px;border-radius:8px}
-  #weekly-hot-note .wh-platforms{grid-template-columns:1fr}
-  #weekly-hot-note .wh-brief li{padding:9px 10px;font-size:13px}
-  #weekly-hot-note .wh-pf{padding:11px 12px 7px}
+  #weekly-hot-note .wh-hero{flex-direction:column;align-items:flex-start;gap:6px;padding-bottom:14px}
+  #weekly-hot-note .wh-switch{gap:3px;margin:14px 0 16px;padding:4px;border-radius:11px}
+  #weekly-hot-note .wh-switch label{min-height:45px;font-size:12px;border-radius:8px}
+  #weekly-hot-note .wh-day-title{font-size:19px}
+  #weekly-hot-note .wh-platforms{grid-template-columns:1fr;gap:18px}
+  #weekly-hot-note .wh-brief li{padding:11px 12px;gap:10px;font-size:13.5px}
+  #weekly-hot-note .wh-brief li b{flex-basis:22px;width:22px;height:22px;line-height:20px}
+  #weekly-hot-note .wh-pf li{font-size:13px}
 }
 """.strip()
 
@@ -320,19 +326,18 @@ def render_note_html(payload: dict, week_start: date, week_end: date, selected_i
             stamp = "已更新"
         parts = [
             '<div class="wh-day-head">',
-            f'<div><div class="wh-day-title">{WEEKDAYS[d.weekday()]} · {d.month}月{d.day}日</div>'
-            f'<div class="wh-day-sub">{d.year} 年 · 每日热点摘录</div></div>',
+            f'<div class="wh-day-title">{WEEKDAYS[d.weekday()]} · {d.month}月{d.day}日</div>',
             f'<span class="wh-stamp">{e(stamp)} 更新</span>',
             "</div>",
         ]
         brief = data.get("brief") or []
         if brief:
-            parts.append('<div class="wh-block"><div class="wh-block-head"><h2>今日 60 秒</h2><span>核心 5 条</span></div><ol class="wh-brief">')
+            parts.append('<div class="wh-block"><div class="wh-block-head"><h2>今日 60 秒</h2></div><ol class="wh-brief">')
             for idx, item in enumerate(brief, 1):
                 parts.append(f'<li><b>{idx:02d}</b><span>{e(item.get("title", ""))}</span></li>')
             parts.append("</ol></div>")
         platforms = data.get("platforms") or {}
-        parts.append('<div class="wh-block"><div class="wh-block-head"><h2>平台热点</h2><span>每个平台 3 条</span></div><div class="wh-platforms">')
+        parts.append('<div class="wh-block"><div class="wh-block-head"><h2>平台热点</h2></div><div class="wh-platforms">')
         for name in PLATFORM_ORDER:
             label, sublabel = PLATFORM_LABELS[name]
             items = platforms.get(name) or []
@@ -374,10 +379,11 @@ def render_note_html(payload: dict, week_start: date, week_end: date, selected_i
         f'<div id="{NOTE_ID}">\n'
         f"<style>\n{CSS}\n</style>\n"
         '<header class="wh-hero">\n'
-        f'  <span class="wh-kicker">WEEKLY HOT · {iso.year} W{iso.week:02d}</span>\n'
-        "  <h1>本周热点速览</h1>\n"
+        '  <div class="wh-heading">\n'
+        f'    <span class="wh-kicker">WEEKLY HOT · {iso.year} W{iso.week:02d}</span>\n'
+        "    <h1>本周热点速览</h1>\n"
+        "  </div>\n"
         f'  <p class="wh-range">{range_text}</p>\n'
-        '  <p class="wh-lead">每天只保留最值得看的 20 条：5 条「今日 60 秒」，加上 5 个平台各 3 条核心热点。顶部可切换周一至周五。</p>\n'
         "</header>\n"
         + "\n".join(radio_html) + "\n"
         '<nav class="wh-switch" aria-label="切换周一至周五">\n  '
