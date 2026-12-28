@@ -229,21 +229,26 @@ CSS = r"""
 #weekly-hot-note h1{margin:0;padding:0;border:0;font-size:clamp(26px,4vw,34px);line-height:1.15;letter-spacing:-.025em}
 #weekly-hot-note .wh-range{margin:0 0 3px;font-size:13px;font-weight:600;color:#6b7280;letter-spacing:.01em;white-space:nowrap;font-variant-numeric:tabular-nums}
 #weekly-hot-note .wh-radio{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;margin:0}
-#weekly-hot-note .wh-switch{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:16px 0 20px;padding:5px;border:1px solid #e5e7eb;border-radius:13px;background:#f9fafb}
-#weekly-hot-note .wh-switch label{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:46px;padding:6px 2px;border-radius:9px;cursor:pointer;font-size:13px;font-weight:700;color:#4b5563;line-height:1.2;transition:background .15s ease,color .15s ease,box-shadow .15s ease}
-#weekly-hot-note .wh-switch label span{font-size:10px;font-weight:500;color:#9ca3af;letter-spacing:.02em;font-variant-numeric:tabular-nums}
-#weekly-hot-note .wh-switch label:hover{background:#f0fdfa;color:#0f766e}
-#weekly-hot-note .wh-switch label:hover span{color:#0f766e}
+#weekly-hot-note .wh-switch{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin:10px 0 18px;border-bottom:1px solid #e5e7eb;background:transparent}
+#weekly-hot-note .wh-switch label{position:relative;display:flex;align-items:baseline;justify-content:center;gap:5px;min-height:34px;padding:7px 4px 6px;border-radius:0;cursor:pointer;font-size:12px;font-weight:600;color:#6b7280;line-height:1.2;white-space:nowrap;transition:color .15s ease}
+#weekly-hot-note .wh-switch label span{font-size:10px;font-weight:400;color:#9ca3af;letter-spacing:0;font-variant-numeric:tabular-nums}
+#weekly-hot-note .wh-switch label:hover{color:#111827}
+#weekly-hot-note .wh-switch label:hover span{color:#6b7280}
 #weekly-hot-note #wh-mon:checked~.wh-switch label[for="wh-mon"],
 #weekly-hot-note #wh-tue:checked~.wh-switch label[for="wh-tue"],
 #weekly-hot-note #wh-wed:checked~.wh-switch label[for="wh-wed"],
 #weekly-hot-note #wh-thu:checked~.wh-switch label[for="wh-thu"],
-#weekly-hot-note #wh-fri:checked~.wh-switch label[for="wh-fri"]{background:#0f766e;color:#fff;box-shadow:0 3px 10px rgba(15,118,110,.18)}
+#weekly-hot-note #wh-fri:checked~.wh-switch label[for="wh-fri"]{background:transparent;color:#111827;font-weight:800;box-shadow:none}
 #weekly-hot-note #wh-mon:checked~.wh-switch label[for="wh-mon"] span,
 #weekly-hot-note #wh-tue:checked~.wh-switch label[for="wh-tue"] span,
 #weekly-hot-note #wh-wed:checked~.wh-switch label[for="wh-wed"] span,
 #weekly-hot-note #wh-thu:checked~.wh-switch label[for="wh-thu"] span,
-#weekly-hot-note #wh-fri:checked~.wh-switch label[for="wh-fri"] span{color:#ccfbf1}
+#weekly-hot-note #wh-fri:checked~.wh-switch label[for="wh-fri"] span{color:#111827}
+#weekly-hot-note #wh-mon:checked~.wh-switch label[for="wh-mon"]::after,
+#weekly-hot-note #wh-tue:checked~.wh-switch label[for="wh-tue"]::after,
+#weekly-hot-note #wh-wed:checked~.wh-switch label[for="wh-wed"]::after,
+#weekly-hot-note #wh-thu:checked~.wh-switch label[for="wh-thu"]::after,
+#weekly-hot-note #wh-fri:checked~.wh-switch label[for="wh-fri"]::after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:2px;background:#111827}
 #weekly-hot-note .wh-day{display:none}
 #weekly-hot-note #wh-mon:checked~.wh-days .wh-day-mon,
 #weekly-hot-note #wh-tue:checked~.wh-days .wh-day-tue,
@@ -286,8 +291,14 @@ CSS = r"""
 @media(max-width:640px){
   #weekly-hot-note{font-size:14px}
   #weekly-hot-note .wh-hero{flex-direction:column;align-items:flex-start;gap:6px;padding-bottom:14px}
-  #weekly-hot-note .wh-switch{gap:3px;margin:14px 0 16px;padding:4px;border-radius:11px}
-  #weekly-hot-note .wh-switch label{min-height:45px;font-size:12px;border-radius:8px}
+  #weekly-hot-note .wh-switch{margin:10px 0 16px}
+  #weekly-hot-note .wh-switch label{min-height:32px;padding:6px 2px 5px;font-size:11.5px;gap:3px}
+  #weekly-hot-note .wh-switch label span{font-size:9.5px}
+  #weekly-hot-note #wh-mon:checked~.wh-switch label[for="wh-mon"]::after,
+  #weekly-hot-note #wh-tue:checked~.wh-switch label[for="wh-tue"]::after,
+  #weekly-hot-note #wh-wed:checked~.wh-switch label[for="wh-wed"]::after,
+  #weekly-hot-note #wh-thu:checked~.wh-switch label[for="wh-thu"]::after,
+  #weekly-hot-note #wh-fri:checked~.wh-switch label[for="wh-fri"]::after{left:6px;right:6px}
   #weekly-hot-note .wh-day-title{font-size:19px}
   #weekly-hot-note .wh-platforms{grid-template-columns:1fr;gap:18px}
   #weekly-hot-note .wh-brief li{padding:11px 12px;gap:10px;font-size:13.5px}
