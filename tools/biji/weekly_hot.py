@@ -23,6 +23,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -175,6 +176,106 @@ def fetch_platform(source: str) -> tuple[list[dict], list[str]]:
     return out, notes
 
 
+def http_text(url: str, headers: dict | None = None, timeout: int = 15) -> str:
+    req_headers = {"User-Agent": "Mozilla/5.0 (compatible; JingW-Site/1.0)"}
+    if headers:
+        req_headers.update(headers)
+    req = urllib.request.Request(url, headers=req_headers)
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read().decode("utf-8", "replace")
+
+
+def strip_markdown(text: str) -> str:
+    text = re.sub(r"```.*?```", " ", text, flags=re.S)
+    text = re.sub(r"<script.*?</script>|<style.*?</style>", " ", text, flags=re.S | re.I)
+    text = re.sub(r"<[^>]+>", " ", text)
+    text = re.sub(r"!\[[^\]]*\]\([^)]*\)", " ", text)
+    text = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", text)
+    text = re.sub(r"^[ \t]*[#>=\-\*_~|]+[ \t]*", " ", text, flags=re.M)
+    text = html.unescape(text)
+    text = re.sub(r"[`*_~|]+", " ", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def fetch_github_readme(full_name: str) -> str:
+    for filename in ("README.md", "readme.md", "README.markdown", "README.rst", "README.txt"):
+        try:
+            return http_text(f"https://raw.githubusercontent.com/{full_name}/HEAD/{filename}", timeout=12)
+        except Exception:  # noqa: BLE001
+            continue
+    return ""
+
+
+def fetch_github_author(owner: str, fallback_type: str = "User") -> dict:
+    author = {"login": owner, "name": owner, "bio": "", "type": fallback_type}
+    try:
+        page = http_text(f"https://github.com/{owner}", headers={"Accept": "text/html"}, timeout=12)
+    except Exception:  # noqa: BLE001
+        return author
+    m = re.search(r"<title>(.*?)</title>", page, re.S | re.I)
+    if m:
+        title = re.sub(r"\s*·\s*GitHub\s*$", "", html.unescape(m.group(1)).strip())
+        pair = re.match(r"(.+?)\s+\((.+?)\)$", title)
+        if pair:
+            author["login"] = pair.group(1).strip()
+            author["name"] = pair.group(2).strip()
+        elif title and "GitHub" not in title:
+            author["name"] = title
+    d = re.search(r'<meta name="description" content="([^"]*)"', page, re.S | re.I)
+    if d:
+        desc = html.unescape(d.group(1)).strip()
+        desc = re.sub(r"\s+-\s+" + re.escape(owner) + r"$", "", desc).strip()
+        if desc and "repositories available" not in desc and not desc.startswith("Contribute to"):
+            author["bio"] = desc
+    return author
+
+
+GITHUB_TECH_HINTS = [
+    "Mygo", "Node.js", "React", "Vue", "Next.js", "Tauri", "Electron", "Flutter",
+    "SwiftUI", "Jetpack Compose", "SQLite", "PostgreSQL", "MySQL", "Redis", "Docker",
+    "Kubernetes", "Playwright", "Puppeteer", "Selenium", "MetalRT", "wgpu", "FFmpeg",
+    "OpenPBR", "OCIO", "WebAssembly", "WASI", "PyTorch", "TensorFlow", "MCP",
+]
+
+
+def detect_github_tech(language: str, text: str) -> list[str]:
+    stack = []
+    if language:
+        stack.append(language)
+    lower = text.lower()
+    for token in GITHUB_TECH_HINTS:
+        pattern = r"(?<![A-Za-z0-9])" + re.escape(token.lower()) + r"(?![A-Za-z0-9])"
+        if not re.search(pattern, lower):
+            continue
+        if any(x.lower() == token.lower() for x in stack):
+            continue
+        stack.append(token)
+        if len(stack) >= 4:
+            break
+    return stack
+
+
+def build_auto_repo_summary(desc: str, readme: str, author: dict, language: str, owner_type: str) -> tuple[str, list[str]]:
+    clean_desc = re.sub(r"\s+", " ", desc or "").strip()
+    readme_text = strip_markdown(readme or "")
+    if not clean_desc and readme_text:
+        for sentence in re.split(r"(?<=[.!?。！？])\s+", readme_text):
+            if len(sentence) >= 24:
+                clean_desc = sentence.strip()
+                break
+    stack = detect_github_tech(language, f"{clean_desc} {readme_text[:12000]}")
+    tech = "、".join(stack) if stack else "主流技术栈"
+    login = author.get("login") or "unknown"
+    name = author.get("name") or login
+    kind = "团队/组织" if owner_type == "Organization" else "个人开发者"
+    who = f"{name}（@{login}，{kind}）" if name and name.lower() != login.lower() else f"@{login}（{kind}）"
+    if not clean_desc:
+        clean_desc = "项目功能详见仓库 README"
+    clean_desc = clean_desc.rstrip("。.!！?？ ")
+    summary = f"{who}的 {tech} 项目：{clean_desc}。"
+    return summary, stack
+
+
 def fetch_github_trending(run_date: date) -> list[dict]:
     """Weekly GitHub Trending via the public Search API: newest repos, sorted by stars."""
     since = (run_date - timedelta(days=GITHUB_DAYS)).isoformat()
@@ -192,7 +293,7 @@ def fetch_github_trending(run_date: date) -> list[dict]:
         },
     )
     raw_items = payload.get("items") if isinstance(payload, dict) else None
-    out = []
+    selected = []
     for raw in raw_items or []:
         if not isinstance(raw, dict):
             continue
@@ -204,19 +305,37 @@ def fetch_github_trending(run_date: date) -> list[dict]:
         haystack = f"{name} {desc}".lower()
         if any(word in haystack for word in ("no-filter", "nsfw", "porn", "xxx", "sex ")):
             continue
-        item = {
+        selected.append(raw)
+        if len(selected) >= GITHUB_LIMIT:
+            break
+    if not selected:
+        raise RuntimeError("GitHub 热门项目为空")
+
+    def enrich(raw: dict) -> dict:
+        name = str(raw.get("full_name") or "").strip()
+        url = str(raw.get("html_url") or "").strip()
+        desc = re.sub(r"\s+", " ", str(raw.get("description") or "")).strip()
+        language = str(raw.get("language") or "").strip()
+        owner_raw = raw.get("owner") if isinstance(raw.get("owner"), dict) else {}
+        owner = str(owner_raw.get("login") or name.split("/")[0]).strip()
+        owner_type = str(owner_raw.get("type") or "User").strip()
+        readme = fetch_github_readme(name)
+        author = fetch_github_author(owner, owner_type)
+        summary, stack = build_auto_repo_summary(desc, readme, author, language, owner_type)
+        return {
             "name": name,
             "desc": desc,
             "url": url,
             "stars": int(raw.get("stargazers_count") or 0),
-            "language": str(raw.get("language") or "").strip(),
+            "language": language,
+            "tech": stack,
+            "author": author,
+            "summary": summary,
+            "summary_source": "auto",
         }
-        out.append(item)
-        if len(out) >= GITHUB_LIMIT:
-            break
-    if not out:
-        raise RuntimeError("GitHub 热门项目为空")
-    return out
+
+    with ThreadPoolExecutor(max_workers=GITHUB_LIMIT) as pool:
+        return list(pool.map(enrich, selected))
 
 
 def fetch_day(run_date: date) -> dict:
@@ -282,6 +401,20 @@ def merge_day(payload: dict, day: dict) -> dict:
                 if prev.get("github"):
                     day["github"] = prev["github"]
                     break
+    else:
+        prev_manual = {
+            it.get("name"): it for it in (old.get("github") or [])
+            if isinstance(it, dict) and it.get("summary_source") == "manual" and it.get("summary")
+        }
+        for it in day.get("github") or []:
+            prev = prev_manual.get(it.get("name"))
+            if prev:
+                it["summary"] = prev["summary"]
+                it["summary_source"] = "manual"
+                if prev.get("tech"):
+                    it["tech"] = prev["tech"]
+                if prev.get("author"):
+                    it["author"] = prev["author"]
     payload.setdefault("days", {})[day_iso] = day
     payload["days"] = dict(sorted(payload["days"].items()))
     return payload
@@ -342,10 +475,11 @@ CSS = r"""
 #weekly-hot-note .wh-repos li{position:relative;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:11px 0 11px 24px;border-bottom:1px solid #f1f5f9;counter-increment:repo}
 #weekly-hot-note .wh-repos li::before{content:counter(repo,decimal-leading-zero);position:absolute;left:0;top:13px;color:#0f766e;font-size:10px;font-weight:700;line-height:1.5;letter-spacing:.02em;font-variant-numeric:tabular-nums}
 #weekly-hot-note .wh-repo-main{flex:1;min-width:0}
-#weekly-hot-note .wh-repo-name{display:inline-block;font-size:14px;font-weight:700;line-height:1.45;color:#111827;word-break:break-word}
+#weekly-hot-note .wh-repo-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;min-width:0}
+#weekly-hot-note .wh-repo-name{display:inline-block;min-width:0;font-size:14px;font-weight:700;line-height:1.45;color:#111827;word-break:break-word}
 #weekly-hot-note .wh-repo-name:hover{color:#0f766e}
-#weekly-hot-note .wh-repo-desc{margin-top:2px;font-size:12.5px;line-height:1.55;color:#6b7280;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-#weekly-hot-note .wh-repo-meta{display:flex;flex:0 0 auto;align-items:center;gap:10px;padding-top:2px;font-size:11px;color:#6b7280;white-space:nowrap}
+#weekly-hot-note .wh-repo-desc{margin-top:3px;font-size:12.5px;line-height:1.65;color:#4b5563}
+#weekly-hot-note .wh-repo-meta{display:flex;flex:0 0 auto;align-items:center;gap:10px;padding-top:1px;font-size:11px;color:#6b7280;white-space:nowrap}
 #weekly-hot-note .wh-repo-stars{color:#374151;font-weight:600;font-variant-numeric:tabular-nums}
 #weekly-hot-note .wh-platforms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:20px 32px}
 #weekly-hot-note .wh-pf{min-width:0;padding:0;border:0;background:transparent}
@@ -383,9 +517,10 @@ CSS = r"""
   #weekly-hot-note .wh-brief li{padding:11px 12px;gap:10px;font-size:13.5px}
   #weekly-hot-note .wh-brief li b{flex-basis:22px;width:22px;height:22px;line-height:20px}
   #weekly-hot-note .wh-repos li{gap:10px;padding:10px 0 10px 22px}
+  #weekly-hot-note .wh-repo-top{gap:8px}
   #weekly-hot-note .wh-repo-name{font-size:13.5px}
-  #weekly-hot-note .wh-repo-desc{font-size:12px}
-  #weekly-hot-note .wh-repo-meta{flex-direction:column;align-items:flex-end;gap:2px;font-size:10.5px}
+  #weekly-hot-note .wh-repo-desc{font-size:12px;line-height:1.6}
+  #weekly-hot-note .wh-repo-meta{gap:7px;padding-top:1px;font-size:10.5px}
   #weekly-hot-note .wh-pf li{font-size:13px}
 }
 """.strip()
@@ -439,7 +574,7 @@ def render_note_html(payload: dict, week_start: date, week_end: date, selected_i
             for item in github[:GITHUB_LIMIT]:
                 repo_name = e(item.get("name", ""))
                 repo_url = e(item.get("url", ""))
-                desc = e(item.get("desc", ""))
+                desc = e(item.get("summary") or item.get("desc", ""))
                 lang = e(item.get("language", ""))
                 stars = e(fmt_stars(item.get("stars", 0)))
                 meta = [f'<span class="wh-repo-lang">{lang}</span>' if lang else ""]
@@ -447,8 +582,9 @@ def render_note_html(payload: dict, week_start: date, week_end: date, selected_i
                     meta.append(f'<span class="wh-repo-stars">★ {stars}</span>')
                 desc_html = f'<div class="wh-repo-desc">{desc}</div>' if desc else ""
                 parts.append(
-                    f'<li><div class="wh-repo-main"><a class="wh-repo-name" href="{repo_url}" target="_blank" rel="noopener">{repo_name}</a>'
-                    f'{desc_html}</div><div class="wh-repo-meta">{"".join(meta)}</div></li>'
+                    f'<li><div class="wh-repo-main"><div class="wh-repo-top">'
+                    f'<a class="wh-repo-name" href="{repo_url}" target="_blank" rel="noopener">{repo_name}</a>'
+                    f'<div class="wh-repo-meta">{"".join(meta)}</div></div>{desc_html}</div></li>'
                 )
             parts.append("</ol></div>")
         platforms = data.get("platforms") or {}
