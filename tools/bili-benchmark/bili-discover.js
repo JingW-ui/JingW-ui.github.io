@@ -156,6 +156,13 @@
     if (!seed || seed.fans <= 0 || up.fans <= 0) return 0;
     return Math.max(0, up.fans - seed.fans) / snapshotDays();
   }
+  function isFanHot(up) {
+    var seed = seeds().find(function (s) { return String(s.mid) === up.mid; });
+    if (!seed || seed.fans <= 0 || up.fans <= 0) return false;
+    var delta = Math.max(0, up.fans - seed.fans);
+    if (delta <= 0) return false;
+    return delta / snapshotDays() * 7 >= 10000;
+  }
   function fanDeltaText(up) {
     var seed = seeds().find(function (s) { return String(s.mid) === up.mid; });
     if (!seed || seed.fans <= 0 || up.fans <= 0) return '粉丝增量暂缺';
@@ -212,15 +219,17 @@
           var rankCls = idx < 3 ? ' r' + (idx + 1) : '';
           var metaBits = [esc(u.sector), '粉丝 ' + fmtNum(u.fans)];
           if (u.badge) metaBits.push(esc(u.badge));
-          return '<div class="bui-rise-card"><div class="bui-rise-head">'
+          var hot = isFanHot(u);
+          var hotCls = hot ? ' is-hot' : '';
+          return '<div class="bui-rise-card" role="button" tabindex="0" data-parse-mid="' + esc(u.mid) + '" title="点击解析该 UP 主"><div class="bui-rise-head">'
             + '<span class="bui-rise-rank' + rankCls + '">' + (idx + 1) + '</span>'
-            + '<img class="bui-rise-face" loading="lazy" referrerpolicy="no-referrer" src="' + esc(u.face) + '" alt="">'
+            + '<a class="bui-rise-face-link" href="https://space.bilibili.com/' + esc(u.mid) + '" target="_blank" rel="noopener" title="打开 B 站主页" aria-label="打开 ' + esc(u.name) + ' 的 B 站主页"><img class="bui-rise-face" loading="lazy" referrerpolicy="no-referrer" src="' + esc(u.face) + '" alt=""></a>'
             + '<div class="bui-rise-info"><div class="bui-rise-name"><span class="bui-rise-nm">' + esc(u.name) + '</span>' + (u.tag ? '<span class="sub-tag">' + esc(u.tag) + '</span>' : '') + '</div>'
             + '<div class="bui-rise-meta">' + metaBits.join(' · ') + '</div></div></div>'
             + '<div class="bui-rise-reason" title="' + esc(u.reason) + '">' + esc(u.reason) + '</div>'
-            + '<div class="bui-rise-metric">' + esc(metricLine) + '</div>'
+            + '<div class="bui-rise-metric' + hotCls + '">' + esc(metricLine) + (hot ? '<span class="bui-rise-hot-tag">涨粉突出</span>' : '') + '</div>'
             + (vHtml ? '<div class="bui-rise-videos">' + vHtml + '</div>' : '')
-            + '<div class="bui-rise-foot"><a class="bui-rise-link" href="https://space.bilibili.com/' + esc(u.mid) + '" target="_blank" rel="noopener">B 站主页 ↗</a><button type="button" class="btn sm bui-rise-go" data-parse-mid="' + esc(u.mid) + '">解析 UP 主</button></div></div>';
+            + '</div>';
         }).join('') + '</div>';
       }
     } else {
@@ -265,7 +274,19 @@
       return;
     }
     var pm = e.target.closest('[data-parse-mid]');
-    if (pm) { BUI.parseUpMid(pm.getAttribute('data-parse-mid')); }
+    if (pm) {
+      var innerLink = e.target.closest('a');
+      if (innerLink && !/^javascript:/i.test(innerLink.getAttribute('href') || '')) return;
+      BUI.parseUpMid(pm.getAttribute('data-parse-mid'));
+    }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var card = e.target.closest('.bui-rise-card[data-parse-mid]');
+    if (!card || e.target !== card) return;
+    e.preventDefault();
+    BUI.parseUpMid(card.getAttribute('data-parse-mid'));
   });
 
   document.addEventListener('change', function (e) {
