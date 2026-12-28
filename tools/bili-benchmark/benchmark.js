@@ -322,6 +322,7 @@ function renderBadge() {
     b.setAttribute('aria-label', '未登录，点击扫码登录');
     b.innerHTML = ICON_USER;
   }
+  try { if ($('featGrid') && $('featGrid').children.length) refreshFeaturedStats(); } catch (e) { /* ignore */ }
 }
 
 function toggleUserPop() {
@@ -2053,6 +2054,91 @@ if (typeof window !== 'undefined' && !window.__buiHistoryBound) {
   });
 }
 
+/* ---------- 头部 UP 主卡片 stats（播放数参考安卓端：登录后实时拉取 x/space/upstat，未登录展示投稿数） ---------- */
+const LS_FEAT_UPSTAT = 'bili-bench-feat-upstat-v1';
+const FEAT_UPSTAT_TTL = 30 * 60 * 1000;
+let featUpstatMem = null;
+const featUpstatPending = {};
+const featUpstatDone = {};
+
+function featUpstatStore() {
+  if (!featUpstatMem) {
+    try { featUpstatMem = JSON.parse(localStorage.getItem(LS_FEAT_UPSTAT) || '{}') || {}; } catch (e) { featUpstatMem = {}; }
+  }
+  return featUpstatMem;
+}
+function saveFeatUpstat() {
+  try { localStorage.setItem(LS_FEAT_UPSTAT, JSON.stringify(featUpstatMem || {})); } catch (e) { /* ignore */ }
+}
+function featUpstatGet(mid) {
+  const c = featUpstatStore()[String(mid)];
+  if (!c || !(Number(c.view) > 0)) return null;
+  if (Date.now() - (c.ts || 0) > FEAT_UPSTAT_TTL) return null;
+  return c;
+}
+function featPlayCell(u) {
+  const logged = !!(state.login && state.login.sessdata);
+  const mid = String(u.mid);
+  if (!logged) {
+    // 与安卓端一致：未登录时中间栏展示投稿数
+    return '<span class="feat-stat" data-feat-stat="play"><b>' + (u.archiveCount ? fmtNum(u.archiveCount) : '—') + '</b><i>投稿</i></span>';
+  }
+  const c = featUpstatGet(mid);
+  let txt = '···';
+  if (c) txt = fmtNum(c.view);
+  else if (featUpstatDone[mid] === 'err') txt = '—';
+  return '<span class="feat-stat is-play" data-feat-stat="play" data-play-mid="' + esc(mid) + '"><b>' + txt + '</b><i>总播放</i></span>';
+}
+function paintFeatPlayCells() {
+  const grid = $('featGrid'); if (!grid) return;
+  grid.querySelectorAll('[data-play-mid]').forEach(function (cell) {
+    const mid = cell.getAttribute('data-play-mid');
+    const b = cell.querySelector('b'); if (!b) return;
+    const c = featUpstatGet(mid);
+    if (c) { b.textContent = fmtNum(c.view); cell.classList.remove('is-loading'); }
+    else if (featUpstatDone[mid] === 'err') { b.textContent = '—'; cell.classList.remove('is-loading'); }
+    else if (featUpstatPending[mid]) { b.textContent = '···'; cell.classList.add('is-loading'); }
+  });
+}
+function ensureFeatUpstat() {
+  if (!(state.login && state.login.sessdata)) return;
+  const grid = $('featGrid'); if (!grid) return;
+  const todo = [];
+  grid.querySelectorAll('[data-play-mid]').forEach(function (cell) {
+    const mid = cell.getAttribute('data-play-mid');
+    if (featUpstatPending[mid]) return;
+    if (!featUpstatGet(mid) && featUpstatDone[mid] !== 'err') todo.push(mid);
+  });
+  if (!todo.length) return;
+  let idx = 0;
+  function worker() {
+    if (idx >= todo.length) return Promise.resolve();
+    const mid = todo[idx++];
+    featUpstatPending[mid] = true;
+    return biliFetch('api', 'x/space/upstat', { mid: mid }, {})
+      .then(function (j) {
+        const d = j && j.data ? j.data : {};
+        const view = d.archive ? Number(d.archive.view) : 0;
+        if (view > 0) {
+          featUpstatStore()[mid] = { view: view, likes: Number(d.likes) || 0, ts: Date.now() };
+          saveFeatUpstat();
+          featUpstatDone[mid] = 'ok';
+        } else {
+          featUpstatDone[mid] = 'err';
+        }
+        paintFeatPlayCells();
+      })
+      .catch(function () { featUpstatDone[mid] = 'err'; paintFeatPlayCells(); })
+      .then(function () { delete featUpstatPending[mid]; return worker(); });
+  }
+  // 并发 3 逐批拉取，减小接口压力
+  for (let i = 0; i < 3; i++) worker();
+}
+function refreshFeaturedStats() {
+  if (!window.BILI_BENCH_FEATURED) return;
+  if ($('featuredCard') && $('featGrid') && $('featTabs')) renderFeatured();
+}
+
 function renderFeatured() {
   const card = $('featuredCard');
   const grid = $('featGrid');
@@ -2096,7 +2182,12 @@ function renderFeatured() {
       + '<span class="feat-av"><img src="' + esc(face) + '" referrerpolicy="no-referrer" loading="lazy" alt="' + esc(u.name) + '" onerror="this.style.display=\'none\';var f=this.nextElementSibling;if(f)f.style.display=\'flex\'"><span class="fa-fallback" style="display:none">' + initial + '</span></span>'
       + '<span class="feat-info">'
       + '<span class="feat-name-row"><span class="feat-name">' + esc(u.name) + '</span></span>'
-      + '<span class="feat-meta"><span class="feat-tag">' + esc(u.tag) + '</span><span>粉丝 ' + fmtNum(u.fans) + '</span></span>'
+      + '<span class="feat-meta"><span class="feat-tag">' + esc(u.tag) + '</span></span>'
+      + '<span class="feat-stats">'
+      + '<span class="feat-stat"><b>' + fmtNum(u.fans) + '</b><i>粉丝</i></span>'
+      + featPlayCell(u)
+      + '<span class="feat-stat"><b>' + (u.likes ? fmtNum(u.likes) : '—') + '</b><i>获赞</i></span>'
+      + '</span>'
       + '<span class="feat-reason">' + esc(u.reason) + '</span>'
       + '</span></button>';
   }).join('');
@@ -2105,7 +2196,8 @@ function renderFeatured() {
       pickFeatured(c.getAttribute('data-mid'), c.getAttribute('data-name'), c.getAttribute('data-face'));
     });
   });
-  $('featFoot').textContent = '数据快照：' + (data.snapshot || '—') + ' · 头像与粉丝数为离线快照，点进去后显示实时数据';
+  ensureFeatUpstat();
+  $('featFoot').textContent = '数据快照：' + (data.snapshot || '—') + ' · 头像/粉丝/获赞/投稿数为离线快照；总播放登录后实时拉取（未登录显示投稿数）';
   renderRecent();
 }
 
