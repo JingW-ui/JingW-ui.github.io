@@ -894,24 +894,32 @@
     return html;
   }
 
+  function styleStat(label, val, unit, sub) {
+    return '<div class="sub-stat-row"><span class="sub-stat-l">' + esc(label) + '</span>'
+      + '<span class="sub-stat-v"><b>' + esc(val) + '</b>' + (unit ? '<small>' + esc(unit) + '</small>' : '') + '</span>'
+      + '<span class="sub-stat-s">' + esc(sub) + '</span></div>';
+  }
+
   function renderStyleView(st) {
     var a = analyzeCues(st.cues);
-    var html = '<div class="sub-panel sub-style-panel">'
-      + '<div class="sub-panel-head"><div class="sub-panel-title">口播风格画像<span class="sub-panel-hint">' + esc(buildStyleFp(a)) + '</span></div>'
-      + '<div class="sub-actions"><button type="button" class="btn ghost sm" data-sub-act="style-copy">复制风格摘要</button></div></div>'
-      + '<div class="kpi-grid sub-kpi-grid">'
-      + kpi('字幕条数', fmtExact(a.nCues), '条', '共 ' + fmtExact(a.totalChars) + ' 个有效字')
-      + kpi('平均字数', a.avgChars.toFixed(1), '字', '中位数 ' + a.medianChars + ' 字')
-      + kpi('字数 P90', String(a.p90Chars), '字', '90% 的字幕不超过该长度')
-      + kpi('语速', a.cps.toFixed(2), '字/秒', '约 ' + Math.round(a.cps * 60) + ' 字/分钟')
-      + kpi('字幕密度', a.cuesPerMin.toFixed(1), '条/分钟', '平均每条约 ' + a.avgCueDur.toFixed(2) + ' 秒')
-      + kpi('条间停顿', a.avgGap.toFixed(2), '秒', '相邻字幕平均间隔')
-      + '</div></div>';
+    var fp = buildStyleFp(a);
     var freq = BUI.extractWordFreq(st.cues.map(function (c) { return c.content; }), 28);
-    html += '<div class="sub-panel sub-cloud-panel">'
+    var html = '<div class="sub-style-grid">'
+      + '<div class="sub-panel sub-style-panel">'
+      + '<div class="sub-panel-head"><div class="sub-panel-title">口播风格画像' + (fp ? '<span class="sub-panel-hint">' + esc(fp) + '</span>' : '') + '</div>'
+      + '<div class="sub-actions"><button type="button" class="btn ghost sm" data-sub-act="style-copy">复制风格摘要</button></div></div>'
+      + '<div class="sub-stat-list">'
+      + styleStat('字幕条数', fmtExact(a.nCues), '条', '共 ' + fmtExact(a.totalChars) + ' 个有效字')
+      + styleStat('平均字数', a.avgChars.toFixed(1), '字', '中位数 ' + a.medianChars + ' 字')
+      + styleStat('字数 P90', String(a.p90Chars), '字', '90% 的字幕不超过该长度')
+      + styleStat('语速', a.cps.toFixed(2), '字/秒', '约 ' + Math.round(a.cps * 60) + ' 字/分钟')
+      + styleStat('字幕密度', a.cuesPerMin.toFixed(1), '条/分钟', '平均每条约 ' + a.avgCueDur.toFixed(2) + ' 秒')
+      + styleStat('条间停顿', a.avgGap.toFixed(2), '秒', '相邻字幕平均间隔')
+      + '</div></div>'
+      + '<div class="sub-panel sub-cloud-panel">'
       + '<div class="sub-panel-head"><div class="sub-panel-title">字幕词云<span class="sub-panel-hint">自动过滤常见虚词与口头禅 · 点击词语可复制并查看出现次数</span></div></div>'
       + '<div class="sub-cloud-box">' + BUI.wordCloudHtml(freq, 'square') + '</div>'
-      + '</div>';
+      + '</div></div>';
     return html;
   }
 })();

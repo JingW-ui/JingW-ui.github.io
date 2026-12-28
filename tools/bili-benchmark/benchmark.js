@@ -1598,7 +1598,7 @@ function stripForCache(row) {
 }
 
 function buildStyleFp(agg) {
-  if (!agg || !agg.totalCues) return '';
+  if (!agg || !(agg.totalCues || agg.nCues)) return '';
   const lenTxt = agg.avgChars <= 10 ? '短句为主' : (agg.avgChars <= 16 ? '句中长度' : '长句为主');
   const paceTxt = agg.cps >= 5 ? '语速偏快' : (agg.cps >= 3.5 ? '语速适中' : '语速偏慢');
   const densTxt = agg.cuesPerMin >= 24 ? '高密度快节奏' : (agg.cuesPerMin >= 16 ? '节奏紧凑' : '节奏舒缓');

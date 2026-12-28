@@ -692,10 +692,24 @@ body.bui-shell-page #page-subtitle .sub-ai-card .bui-ai-ch-t { font-family: ui-m
 body.bui-shell-page #page-subtitle .bui-kw-chips { gap: 8px; }
 body.bui-shell-page #page-subtitle .bui-kw { background: #f6f8fa; border: 1px solid #eef1f5; color: var(--b-ink); border-radius: 100px; padding: 4px 12px; font-size: 0.78rem; font-weight: 600; }
 
-/* 风格分析：KPI + 1:1 方形词云 */
-body.bui-shell-page #page-subtitle .sub-kpi-grid.kpi-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; }
-body.bui-shell-page #page-subtitle .sub-kpi-grid > * { background: #fff !important; border: 1px solid #eef1f5 !important; border-radius: 12px !important; box-shadow: none !important; padding: 11px 13px !important; margin: 0 !important; min-width: 0; }
-body.bui-shell-page #page-subtitle .sub-cloud-box { width: 100%; max-width: 440px; margin: 0 auto; }
+/* 风格分析：左画像指标 + 右 1:1 方形词云，宽屏并列充分利用横向空间 */
+body.bui-shell-page #page-subtitle .sub-style-grid {
+  display: grid; grid-template-columns: minmax(0, 1fr) 456px; gap: 12px; margin-top: 12px; align-items: stretch;
+}
+body.bui-shell-page #page-subtitle .sub-style-grid > .sub-panel { margin-top: 0; min-width: 0; }
+body.bui-shell-page #page-subtitle .sub-style-panel { display: flex; flex-direction: column; }
+body.bui-shell-page #page-subtitle .sub-stat-list {
+  flex: 1; display: flex; flex-direction: column; background: #fff; border: 1px solid #eef1f5; border-radius: 12px; padding: 0 16px; min-width: 0;
+}
+body.bui-shell-page #page-subtitle .sub-stat-row { flex: 1; display: flex; align-items: center; gap: 16px; padding: 9px 0; border-bottom: 1px solid #f1f3f6; min-width: 0; }
+body.bui-shell-page #page-subtitle .sub-stat-row:last-child { border-bottom: 0; }
+body.bui-shell-page #page-subtitle .sub-stat-l { flex: 0 0 78px; font-size: 0.82rem; color: var(--b-muted); white-space: nowrap; }
+body.bui-shell-page #page-subtitle .sub-stat-v { flex: 0 0 132px; color: var(--b-ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+body.bui-shell-page #page-subtitle .sub-stat-v b { font-size: 1.16rem; font-weight: 800; letter-spacing: -0.01em; }
+body.bui-shell-page #page-subtitle .sub-stat-v small { margin-left: 3px; font-size: 0.72rem; font-weight: 600; color: var(--b-muted); }
+body.bui-shell-page #page-subtitle .sub-stat-s { flex: 1 1 auto; min-width: 0; margin-left: auto; text-align: right; font-size: 0.74rem; color: var(--b-muted); }
+body.bui-shell-page #page-subtitle .sub-cloud-panel { display: flex; flex-direction: column; }
+body.bui-shell-page #page-subtitle .sub-cloud-box { width: 100%; max-width: 420px; margin: auto; }
 body.bui-shell-page #page-subtitle .sub-cloud-box .bui-cloud {
   position: relative; display: block; width: 100%; aspect-ratio: 1 / 1; height: auto; min-height: 0; box-sizing: border-box; overflow: hidden; padding: 0;
   background: #fff; border: 1px solid #eef1f5; border-radius: 14px; line-height: 1; gap: 0;
@@ -705,6 +719,20 @@ body.bui-shell-page #page-subtitle .sub-cloud-box .bui-cloud-w {
   white-space: nowrap; line-height: 1; visibility: hidden; cursor: pointer; transition: transform .15s ease, opacity .15s ease;
 }
 body.bui-shell-page #page-subtitle .sub-cloud-box .bui-cloud-w:hover { transform: scale(1.1); text-decoration: none; }
+@media (max-width: 1280px) {
+  body.bui-shell-page #page-subtitle .sub-style-grid { grid-template-columns: minmax(0, 1fr); }
+  body.bui-shell-page #page-subtitle .sub-cloud-panel { width: 100%; max-width: 456px; justify-self: center; }
+}
+@media (max-width: 960px) {
+  body.bui-shell-page #page-subtitle .sub-style-panel .sub-panel-hint { display: none; }
+  body.bui-shell-page #page-subtitle .sub-style-panel .sub-panel-head .sub-actions { margin-left: auto; width: auto; flex: 0 0 auto; }
+}
+@media (max-width: 640px) {
+  body.bui-shell-page #page-subtitle .sub-stat-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "l v" "s s"; gap: 2px 10px; padding: 8px 0; }
+  body.bui-shell-page #page-subtitle .sub-stat-l { grid-area: l; }
+  body.bui-shell-page #page-subtitle .sub-stat-v { grid-area: v; text-align: right; }
+  body.bui-shell-page #page-subtitle .sub-stat-s { grid-area: s; margin-left: 0; text-align: left; }
+}
 
 /* 本地转写（ASR） */
 body.bui-shell-page #page-subtitle .sub-asr-panel .sub-panel-head { margin-bottom: 0; }
@@ -753,8 +781,6 @@ body.bui-shell-page #page-subtitle .sub-asr-err .warn-box { flex: 1 1 320px; mar
   body.bui-shell-page #page-subtitle .sub-search .vsearch { flex: 1 1 auto; width: auto; min-width: 0; }
   body.bui-shell-page #page-subtitle .sub-reading.bui-script-box,
   body.bui-shell-page #page-subtitle .sub-reading.bui-text-plain { padding: 14px 14px; font-size: 0.88rem; }
-  body.bui-shell-page #page-subtitle .sub-kpi-grid.kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  body.bui-shell-page #page-subtitle .sub-cloud-box { max-width: 100%; }
   body.bui-shell-page #page-subtitle .sub-cloud-box .bui-cloud { border-radius: 12px; }
   body.bui-shell-page #page-subtitle .sub-asr-steps { grid-template-columns: 1fr; }
   body.bui-shell-page #page-subtitle .sub-asr-status .sub-asr-actions { margin-left: 0; width: 100%; }
