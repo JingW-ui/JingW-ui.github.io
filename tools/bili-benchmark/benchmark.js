@@ -2181,9 +2181,8 @@ function renderFeatured() {
     return '<button type="button" class="feat-item" data-mid="' + esc(u.mid) + '" data-name="' + esc(u.name) + '" data-face="' + esc(face) + '">'
       + '<span class="feat-av"><img src="' + esc(face) + '" referrerpolicy="no-referrer" loading="lazy" alt="' + esc(u.name) + '" onerror="this.style.display=\'none\';var f=this.nextElementSibling;if(f)f.style.display=\'flex\'"><span class="fa-fallback" style="display:none">' + initial + '</span></span>'
       + '<span class="feat-info">'
-      + '<span class="feat-name-row"><span class="feat-name">' + esc(u.name) + '</span></span>'
-      + '<span class="feat-meta"><span class="feat-tag">' + esc(u.tag) + '</span>'
-      + '<span class="feat-stats">'
+      + '<span class="feat-name-row"><span class="feat-name">' + esc(u.name) + '</span><span class="feat-tag">' + esc(u.tag) + '</span></span>'
+      + '<span class="feat-meta"><span class="feat-stats">'
       + '<span class="feat-stat"><i>粉丝</i><b>' + fmtNum(u.fans) + '</b></span>'
       + featPlayCell(u)
       + '<span class="feat-stat"><i>获赞</i><b>' + (u.likes ? fmtNum(u.likes) : '—') + '</b></span>'
