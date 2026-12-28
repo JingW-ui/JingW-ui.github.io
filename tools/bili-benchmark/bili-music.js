@@ -16,6 +16,7 @@
     previewMode: false, previewIdx: -1, previewEverLeft: false, activeLyricIdx: -1,
     programmaticScroll: false, scrollTimer: null, openOverlay: false,
     loadingAudio: false, audioErr: '', objectUrl: '',
+    compactView: false, sheet: '', speed: 1.0,
   };
   BUI.player = player;
   BUI.musicLib = lib;
@@ -24,6 +25,7 @@
     if (player.audio) return player.audio;
     var a = document.createElement('audio');
     a.id = 'buiAudioEl'; a.preload = 'auto'; a.style.display = 'none';
+    try { a.playbackRate = player.speed || 1.0; } catch (e) {}
     document.body.appendChild(a);
     a.addEventListener('timeupdate', onTimeUpdate);
     a.addEventListener('play', function () { player.playing = true; syncPlayerUi(); startTick(); });
@@ -77,7 +79,10 @@
     if (!a) return;
     var cur = a.currentTime || 0, dur = a.duration || (lib.tracks[player.currentBvid] ? lib.tracks[player.currentBvid].durationMs / 1000 : 0) || 0;
     var pct = dur ? Math.min(100, cur / dur * 100) : 0;
-    document.querySelectorAll('.js-m-progress').forEach(function (el) { el.value = dur ? String(Math.round(cur / dur * 1000)) : '0'; });
+    document.querySelectorAll('.js-m-progress').forEach(function (el) {
+      el.value = dur ? String(Math.round(cur / dur * 1000)) : '0';
+      el.style.setProperty('--pct', pct.toFixed(2) + '%');
+    });
     document.querySelectorAll('.js-m-cur').forEach(function (el) { el.textContent = BUI.fmtClockMs(cur * 1000); });
     document.querySelectorAll('.js-m-dur').forEach(function (el) { el.textContent = BUI.fmtClockMs(dur * 1000); });
     var fill = document.querySelector('.js-m-mini-fill');
@@ -87,7 +92,10 @@
   function highlightLyric(idx) {
     if (player.previewMode) return; // 预览态不随播放清掉灰条预览
     var box = document.querySelector('.bui-lyrics-scroll');
-    if (!box) return;
+    if (!box) {
+      if (player.compactView) syncCompactLyrics();
+      return;
+    }
     box.querySelectorAll('.bui-ly').forEach(function (el, i) { el.classList.toggle('active', i === idx); });
     if (idx >= 0) {
       var line = box.querySelectorAll('.bui-ly')[idx];
@@ -193,7 +201,37 @@
   function cycleMode() {
     player.mode = player.mode === 'order' ? 'loop-one' : (player.mode === 'loop-one' ? 'random' : 'order');
     syncPlayerUi();
+    renderPlayerOverlay();
     toast('播放模式：' + modeLabel());
+  }
+
+  var SPEEDS = [0.75, 1.0, 1.25, 1.5, 2.0];
+  function speedLabel() {
+    if (Math.abs(player.speed - 1.25) < 0.001) return '1.25×';
+    return (player.speed || 1.0).toFixed(1) + '×';
+  }
+  function cycleSpeed() {
+    var i = SPEEDS.indexOf(player.speed);
+    var next = SPEEDS[(i + 1) % SPEEDS.length];
+    player.speed = next;
+    if (player.audio) { try { player.audio.playbackRate = next; } catch (e) {} }
+    renderPlayerOverlay();
+    toast('播放倍速：' + speedLabel());
+  }
+  function seekBy(deltaSec) {
+    var a = player.audio;
+    if (!a) return;
+    var dur = isFinite(a.duration) && a.duration > 0 ? a.duration : null;
+    var next = (a.currentTime || 0) + deltaSec;
+    if (next < 0) next = 0;
+    if (dur != null && next > dur) next = dur;
+    try { a.currentTime = next; } catch (e) {}
+    updateProgressBar();
+  }
+  function closeSheet() {
+    if (!player.sheet) return;
+    player.sheet = '';
+    renderPlayerSheet();
   }
 
   function nextTrack(auto) {
@@ -257,11 +295,13 @@
 
     if (same) {
       if (seekSec != null) player.audio.currentTime = seekSec;
+      try { player.audio.playbackRate = player.speed || 1.0; } catch (e) {}
       player.audio.play().catch(function () {});
       return;
     }
 
     player.loadingAudio = true; player.audioErr = ''; player.lyricLoading = true; player.lyricError = ''; player.lyricNoSub = false; player.lyrics = [];
+    player.compactView = false; player.sheet = '';
     renderPlayerOverlay();
     syncMiniProgressOnly();
 
@@ -272,6 +312,7 @@
       player.loadingAudio = false;
       player.audio.src = tr.proxyUrls[0];
       player.audio.load();
+      try { player.audio.playbackRate = player.speed || 1.0; } catch (e) {}
       if (seekSec != null && seekSec > 0) {
         player._pendingSeek = seekSec;
         var onMeta = function () { try { player.audio.currentTime = seekSec; } catch (e) {} player._pendingSeek = null; };
@@ -487,11 +528,25 @@
       else if (p === 'prev') prevTrack();
       else if (p === 'next') nextTrack(false);
       else if (p === 'mode') cycleMode();
+      else if (p === 'speed') cycleSpeed();
+      else if (p === 'back15') seekBy(-15);
+      else if (p === 'forward15') seekBy(15);
       else if (p === 'expand') BUI.openPlayerOverlay();
       else if (p === 'collapse') BUI.closePlayerOverlay();
+      else if (p === 'cover-view') { player.compactView = true; player.previewMode = false; player.previewIdx = -1; player.previewEverLeft = false; player.sheet = ''; renderPlayerOverlay(); }
+      else if (p === 'lyrics-view') { player.compactView = false; player.previewMode = false; player.previewIdx = -1; player.previewEverLeft = false; player.sheet = ''; renderPlayerOverlay(); }
+      else if (p === 'more-sheet') { player.sheet = player.sheet === 'more' ? '' : 'more'; renderPlayerSheet(); }
+      else if (p === 'queue-sheet') { player.sheet = player.sheet === 'queue' ? '' : 'queue'; renderPlayerSheet(); }
+      else if (p === 'sheet-close') { closeSheet(); }
+      else if (p === 'sheet-track') {
+        var sbv = pb.getAttribute('data-bv');
+        closeSheet();
+        if (sbv) BUI.playMusicTrack(sbv, 0, player.queue.length ? player.queue : lib.order.slice());
+      }
+      else if (p === 'sheet-bilibili') { closeSheet(); }
       else if (p === 'close-mini') pauseAndClear();
       else if (p === 'like-cur') { if (player.currentBvid) { lib.liked[player.currentBvid] = !lib.liked[player.currentBvid]; saveLib(); renderPlayerOverlay(); renderMusicPage(); } }
-      else if (p === 'export-cur') { var ct = lib.tracks[player.currentBvid]; if (ct) BUI.downloadAudioModal(ct); }
+      else if (p === 'export-cur') { closeSheet(); var ct = lib.tracks[player.currentBvid]; if (ct) BUI.downloadAudioModal(ct); }
       else if (p === 'lyric-retry') loadLyrics(player.currentBvid);
       else if (p === 'lyric-script') { if (player.currentBvid) { BUI.closePlayerOverlay(); BUI.openSubtitle(player.currentBvid, { tab: 'script' }); } }
       else if (p === 'lyric-asr') { var t = lib.tracks[player.currentBvid]; if (t) { BUI.closePlayerOverlay(); BUI.openSubtitle(t.bvid, { tab: 'asr' }); } }
@@ -567,6 +622,8 @@
   /* ================= 全屏播放页 + 同步歌词 ================= */
   BUI.openPlayerOverlay = function () {
     player.openOverlay = true;
+    player.sheet = '';
+    player.compactView = false;
     var ov = document.getElementById('buiPlayerOverlay');
     if (!ov) { ov = document.createElement('div'); ov.id = 'buiPlayerOverlay'; ov.className = 'bui-player-overlay'; document.body.appendChild(ov); bindOverlayEvents(ov); }
     ov.classList.add('open');
@@ -578,6 +635,7 @@
   BUI.closePlayerOverlay = function () {
     player.openOverlay = false;
     player.previewMode = false; player.previewIdx = -1; player.previewEverLeft = false;
+    player.sheet = ''; player.compactView = false;
     clearTimeout(player.scrollTimer);
     var ov = document.getElementById('buiPlayerOverlay');
     if (ov) ov.classList.remove('open');
@@ -613,10 +671,18 @@
   }
 
   function renderLyricsOnly() {
+    if (player.compactView) { syncCompactLyrics(); return; }
     var box = document.getElementById('buiLyricsArea');
     if (!box) return;
     box.classList.toggle('is-empty', !player.lyrics.length);
     box.innerHTML = lyricsInnerHtml();
+  }
+
+  function syncCompactLyrics() {
+    var cl = document.querySelector('.bui-pl-compact-lyrics');
+    if (!cl) return;
+    cl.classList.toggle('is-empty', !player.lyrics.length);
+    cl.innerHTML = compactLyricsInner();
   }
 
   function lyricsInnerHtml() {
@@ -637,6 +703,161 @@
     return '<div class="bui-pl-state"><span class="spinner"></span><span>歌词加载中…</span></div>';
   }
 
+  var ICON_DOWN = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 9l6.5 6.5L18.5 9"/></svg>';
+  var ICON_UP = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>';
+  var ICON_MORE = '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>';
+  var ICON_PREV = '<svg viewBox="0 0 24 24" width="34" height="34" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="2" height="14" rx="1"/><path d="M19 6.8c0-.8-.9-1.2-1.5-.8L9 12l8.5 6c.6.4 1.5 0 1.5-.8V6.8z"/></svg>';
+  var ICON_NEXT = '<svg viewBox="0 0 24 24" width="34" height="34" fill="currentColor" aria-hidden="true"><path d="M5 6.8c0-.8.9-1.2 1.5-.8L15 12l-8.5 6c-.6.4-1.5 0-1.5-.8V6.8z"/><rect x="17" y="5" width="2" height="14" rx="1"/></svg>';
+  var ICON_PLAY = '<svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.9l10.2-6.5a1 1 0 0 0 0-1.7L9.5 4.6A1 1 0 0 0 8 5.5z"/></svg>';
+  var ICON_PAUSE = '<svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor" aria-hidden="true"><rect x="7" y="5.5" width="3.6" height="13" rx="1.2"/><rect x="13.4" y="5.5" width="3.6" height="13" rx="1.2"/></svg>';
+  var ICON_REPEAT = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg>';
+  var ICON_REPEAT_ONE = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/><text x="12" y="15.4" text-anchor="middle" font-size="7.5" font-weight="800" fill="currentColor" stroke="none">1</text></svg>';
+  var ICON_SHUFFLE = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>';
+  var ICON_QUEUE = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15V6"/><path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/><path d="M12 12H3"/><path d="M16 6H3"/><path d="M12 18H3"/></svg>';
+  var ICON_ROTATE_L = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.7-6.4L3 8"/><path d="M3 3v5h5"/></svg>';
+  var ICON_ROTATE_R = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.7-6.4L21 8"/><path d="M21 3v5h-5"/></svg>';
+  var ICON_DOWNLOAD = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg>';
+  var ICON_SUBTITLE = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7 14h4"/><path d="M13 14h4"/><path d="M7 10.5h2"/><path d="M11 10.5h6"/></svg>';
+  var ICON_OPEN = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg>';
+  var ICON_STOP = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor" stroke="none"/></svg>';
+  var ICON_CLOSE = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>';
+  var ICON_EQ = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="4" y="11" width="3" height="9" rx="1"/><rect x="10.5" y="5" width="3" height="15" rx="1"/><rect x="17" y="9" width="3" height="11" rx="1"/></svg>';
+
+  function modeIcon() {
+    if (player.mode === 'loop-one') return ICON_REPEAT_ONE;
+    if (player.mode === 'random') return ICON_SHUFFLE;
+    return ICON_REPEAT;
+  }
+  function heartIcon(liked) {
+    return '<svg viewBox="0 0 24 24" width="22" height="22" fill="' + (liked ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12.6L12 20l-7.5-7.4a5 5 0 0 1 7.1-7.1l.4.4.4-.4a5 5 0 0 1 7.1 7.1z"/></svg>';
+  }
+
+  function transportHtml() {
+    var playIcon = player.playing ? ICON_PAUSE : ICON_PLAY;
+    return '<div class="bui-pl-transport">'
+      + '<div class="bui-pl-seek"><input type="range" class="js-m-progress" min="0" max="1000" value="0" aria-label="播放进度"><div class="bui-pl-times"><span class="js-m-cur">00:00</span><span class="js-m-dur">00:00</span></div></div>'
+      + '<div class="bui-pl-main-ctrl">'
+      + '<button type="button" class="bui-pl-iconbtn bui-pl-mode" data-p="mode" title="播放模式：' + modeLabel() + '" aria-label="播放模式：' + modeLabel() + '">' + modeIcon() + '</button>'
+      + '<button type="button" class="bui-pl-iconbtn bui-pl-skip" data-p="prev" title="上一首" aria-label="上一首">' + ICON_PREV + '</button>'
+      + '<button type="button" class="bui-pl-play" data-p="toggle" aria-label="' + (player.playing ? '暂停' : '播放') + '">' + playIcon + '</button>'
+      + '<button type="button" class="bui-pl-iconbtn bui-pl-skip" data-p="next" title="下一首" aria-label="下一首">' + ICON_NEXT + '</button>'
+      + '<button type="button" class="bui-pl-iconbtn bui-pl-queue" data-p="queue-sheet" title="播放队列" aria-label="播放队列">' + ICON_QUEUE + '</button>'
+      + '</div>'
+      + '<div class="bui-pl-subctrl">'
+      + '<button type="button" class="bui-pl-small" data-p="back15" title="后退 15 秒" aria-label="后退 15 秒">' + ICON_ROTATE_L + '<span>15 秒</span></button>'
+      + '<button type="button" class="bui-pl-speed" data-p="speed" title="切换倍速" aria-label="当前倍速 ' + speedLabel() + '">' + speedLabel() + '</button>'
+      + '<button type="button" class="bui-pl-small" data-p="forward15" title="前进 15 秒" aria-label="前进 15 秒">' + ICON_ROTATE_R + '<span>15 秒</span></button>'
+      + '</div>'
+      + '</div>';
+  }
+
+  function compactLyricsInner() {
+    if (player.lyricLoading) return '<div class="bui-pl-state"><span class="spinner"></span><span>正在加载歌词…</span></div>';
+    if (!player.lyrics.length) {
+      var txt = player.lyricError ? '歌词加载失败，点击查看' : (player.lyricNoSub ? '暂无歌词，点击查看' : '点击展开歌词');
+      return '<div class="bui-pl-compact-empty">' + txt + '</div>';
+    }
+    var n = player.lyrics.length;
+    var center = player.activeLyricIdx < 0 ? 0 : Math.min(n - 1, Math.max(0, player.activeLyricIdx));
+    var rows = '';
+    for (var off = -2; off <= 2; off++) {
+      var i = center + off;
+      if (i < 0 || i >= n) {
+        rows += '<div class="bui-cl-row ' + (off === 0 ? 'main' : 'side') + ' empty"></div>';
+        continue;
+      }
+      var cls = off === 0 ? 'main' : (Math.abs(off) === 1 ? 'side near' : 'side far');
+      rows += '<div class="bui-cl-row ' + cls + '"><span>' + esc(player.lyrics[i].text) + '</span></div>';
+    }
+    return rows;
+  }
+
+  function topBarHtml() {
+    return '<div class="bui-pl-top">'
+      + '<button type="button" class="bui-pl-top-btn bui-pl-top-back" data-p="collapse" title="收起播放页" aria-label="收起播放页">' + ICON_DOWN + '</button>'
+      + '<div class="bui-pl-top-title">正在播放</div>'
+      + '<button type="button" class="bui-pl-top-btn bui-pl-top-more" data-p="more-sheet" title="更多" aria-label="更多">' + ICON_MORE + '</button>'
+      + '</div>';
+  }
+
+  function fullLyricsHtml(t) {
+    var hasLyrics = player.lyrics.length > 0;
+    return '<div class="bui-pl-stage">'
+      + '<div class="bui-pl-lyric-head">'
+      + '<img class="bui-pl-thumb" src="' + esc(picUrl(t.cover)) + '" referrerpolicy="no-referrer" alt="">'
+      + '<div class="bui-pl-meta"><div class="bui-pl-title" title="' + esc(t.title) + '">' + esc(t.title) + '</div><div class="bui-pl-owner">' + esc(t.owner || '未知 UP 主') + '</div></div>'
+      + '<button type="button" class="bui-pl-collapse-lyrics" data-p="cover-view" title="收起歌词" aria-label="收起歌词"><span>收起</span>' + ICON_UP + '</button>'
+      + '</div>'
+      + '<div class="bui-lyrics-scroll' + (hasLyrics ? '' : ' is-empty') + '" id="buiLyricsArea">' + lyricsInnerHtml() + '</div>'
+      + (player.audioErr ? '<div class="warn-box bui-pl-warn">' + esc(player.audioErr) + '</div>' : '')
+      + transportHtml()
+      + '</div>';
+  }
+
+  function coverViewHtml(t, liked) {
+    return '<div class="bui-pl-stage bui-pl-cover-stage">'
+      + '<div class="bui-pl-cover-view">'
+      + '<div class="bui-pl-cover-scroll">'
+      + '<div class="bui-pl-cover-artwrap" data-p="lyrics-view" title="点击展开歌词"><img class="bui-pl-bigcover" src="' + esc(picUrl(t.cover)) + '" referrerpolicy="no-referrer" alt=""></div>'
+      + '<div class="bui-pl-cover-meta">'
+      + '<div class="bui-pl-cover-titlerow"><div class="bui-pl-cover-title" title="' + esc(t.title) + '">' + esc(t.title) + '</div>'
+      + '<button type="button" class="bui-pl-cover-fav' + (liked ? ' liked' : '') + '" data-p="like-cur" title="' + (liked ? '取消喜欢' : '喜欢') + '" aria-label="' + (liked ? '取消喜欢' : '喜欢') + '">' + heartIcon(liked) + '</button></div>'
+      + '<div class="bui-pl-cover-owner">' + esc(t.owner || '未知 UP 主') + '</div>'
+      + '</div>'
+      + '<div class="bui-pl-compact-lyrics' + (player.lyrics.length ? '' : ' is-empty') + '" data-p="lyrics-view" title="点击展开歌词">' + compactLyricsInner() + '</div>'
+      + '<div class="bui-pl-cover-spacer"></div>'
+      + '</div>'
+      + (player.audioErr ? '<div class="warn-box bui-pl-warn">' + esc(player.audioErr) + '</div>' : '')
+      + transportHtml()
+      + '</div>';
+  }
+
+  function sheetItemAttrs(p, label) {
+    return 'type="button" class="bui-pl-sheet-item" data-p="' + p + '"';
+  }
+
+  function sheetHtml() {
+    if (!player.sheet) return '';
+    var t = lib.tracks[player.currentBvid];
+    if (!t) return '';
+    var maskOpen = '<div class="bui-pl-sheet-mask"><div class="bui-pl-sheet-backdrop" data-p="sheet-close"></div>';
+    if (player.sheet === 'more') {
+      return maskOpen
+        + '<div class="bui-pl-sheet" role="dialog" aria-modal="true" aria-label="更多操作">'
+        + '<div class="bui-pl-sheet-handle"></div>'
+        + '<button ' + sheetItemAttrs('export-cur') + '>' + ICON_DOWNLOAD + '<span>' + (player.loadingAudio ? '保存中…' : '保存到本地') + '</span></button>'
+        + '<button ' + sheetItemAttrs('lyric-script') + '>' + ICON_SUBTITLE + '<span>查看字幕文稿</span></button>'
+        + '<a class="bui-pl-sheet-item" href="https://www.bilibili.com/video/' + esc(t.bvid) + '" target="_blank" rel="noopener" data-p="sheet-bilibili">' + ICON_OPEN + '<span>在 B 站打开原视频</span></a>'
+        + '<button type="button" class="bui-pl-sheet-item muted" data-p="close-mini">' + ICON_STOP + '<span>结束播放</span></button>'
+        + '</div></div>';
+    }
+    if (player.sheet === 'queue') {
+      var q = (player.queue && player.queue.length ? player.queue : lib.order).slice().filter(function (b) { return !!lib.tracks[b]; });
+      var items = q.length ? q.map(function (bv) {
+        var tr = lib.tracks[bv];
+        var active = bv === player.currentBvid;
+        return '<button type="button" class="bui-pl-queue-item' + (active ? ' active' : '') + '" data-p="sheet-track" data-bv="' + esc(bv) + '">'
+          + '<img src="' + esc(picUrl(tr.cover)) + '" referrerpolicy="no-referrer" alt="">'
+          + '<span class="bui-pl-queue-meta"><b>' + esc(tr.title) + '</b><small>' + esc(tr.owner || '未知 UP 主') + '</small></span>'
+          + (active ? '<span class="bui-pl-queue-eq">' + ICON_EQ + '</span>' : '')
+          + '</button>';
+      }).join('') : '<div class="bui-pl-queue-empty">播放队列为空</div>';
+      return maskOpen
+        + '<div class="bui-pl-sheet bui-pl-queue-sheet" role="dialog" aria-modal="true" aria-label="播放队列">'
+        + '<div class="bui-pl-sheet-handle"></div>'
+        + '<div class="bui-pl-queue-head"><div class="bui-pl-queue-title"><b>播放队列</b><span>' + q.length + ' 首</span></div>'
+        + '<button type="button" class="bui-pl-queue-close" data-p="sheet-close" title="关闭" aria-label="关闭">' + ICON_CLOSE + '</button></div>'
+        + '<div class="bui-pl-queue-list">' + items + '</div>'
+        + '</div></div>';
+    }
+    return '';
+  }
+
+  function renderPlayerSheet() {
+    var host = document.getElementById('buiPlayerSheet');
+    if (host) host.innerHTML = sheetHtml();
+  }
+
   function renderPlayerOverlay() {
     if (!player.openOverlay) return;
     var ov = document.getElementById('buiPlayerOverlay');
@@ -644,39 +865,15 @@
     var t = lib.tracks[player.currentBvid];
     if (!t) { ov.innerHTML = ''; return; }
     var liked = !!lib.liked[t.bvid];
-    var hasLyrics = player.lyrics.length > 0;
     var prevBox = ov.querySelector('.bui-lyrics-scroll');
     var prevTop = prevBox ? prevBox.scrollTop : null;
-    var playIcon = player.playing
-      ? '<svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden="true"><rect x="7" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>'
-      : '<svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
-    ov.innerHTML = '<div class="bui-pl-top">'
-      + '<button type="button" class="bui-pl-top-btn" data-p="collapse" title="收起播放页" aria-label="收起播放页"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span>收起</span></button>'
-      + '<div class="bui-pl-top-title">正在播放</div>'
-      + '<a class="bui-pl-top-link" href="https://www.bilibili.com/video/' + esc(t.bvid) + '" target="_blank" rel="noopener">B 站原视频 ↗</a>'
-      + '</div>'
-      + '<div class="bui-pl-stage">'
-      + '<div class="bui-pl-lyric-head">'
-      + '<img class="bui-pl-thumb" src="' + esc(picUrl(t.cover)) + '" referrerpolicy="no-referrer" alt="">'
-      + '<div class="bui-pl-meta"><div class="bui-pl-title" title="' + esc(t.title) + '">' + esc(t.title) + '</div><div class="bui-pl-owner">' + esc(t.owner || '未知 UP 主') + '</div></div>'
-      + '</div>'
-      + '<div class="bui-lyrics-scroll' + (hasLyrics ? '' : ' is-empty') + '" id="buiLyricsArea">' + lyricsInnerHtml() + '</div>'
-      + '<div class="bui-pl-actions"><button type="button" class="bui-pl-textbtn" data-p="export-cur">导出本地 m4a</button><button type="button" class="bui-pl-textbtn" data-p="lyric-script">查看字幕文稿</button></div>'
-      + (player.audioErr ? '<div class="warn-box bui-pl-warn">' + esc(player.audioErr) + '</div>' : '')
-      + '<div class="bui-pl-transport">'
-      + '<div class="bui-pl-seek"><input type="range" class="js-m-progress" min="0" max="1000" value="0"><div class="bui-pl-times"><span class="js-m-cur">00:00</span><span class="js-m-dur">00:00</span></div></div>'
-      + '<div class="bui-pl-main-ctrl">'
-      + '<button type="button" class="bui-pl-cbtn" data-p="mode" title="切换循环模式">' + (player.mode === 'loop-one' ? '单曲' : player.mode === 'random' ? '随机' : '循环') + '</button>'
-      + '<button type="button" class="bui-pl-cbtn lg" data-p="prev" title="上一首" aria-label="上一首"><svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true"><path d="M7 5h2v14H7zM19 5v14l-10-7z"/></svg></button>'
-      + '<button type="button" class="bui-pl-play" data-p="toggle" aria-label="' + (player.playing ? '暂停' : '播放') + '">' + playIcon + '</button>'
-      + '<button type="button" class="bui-pl-cbtn lg" data-p="next" title="下一首" aria-label="下一首"><svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true"><path d="M17 5h-2v14h2zM5 5v14l10-7z"/></svg></button>'
-      + '<button type="button" class="bui-pl-heart' + (liked ? ' liked' : '') + '" data-p="like-cur" title="' + (liked ? '取消喜欢' : '喜欢') + '" aria-label="' + (liked ? '取消喜欢' : '喜欢') + '">' + (liked ? '♥' : '♡') + '</button>'
-      + '</div></div></div>';
+    var body = player.compactView ? coverViewHtml(t, liked) : fullLyricsHtml(t);
+    ov.innerHTML = topBarHtml() + body + '<div id="buiPlayerSheet">' + sheetHtml() + '</div>';
     updateProgressBar();
-    if (prevTop != null && player.previewMode) {
+    if (!player.compactView && prevTop != null && player.previewMode) {
       var box = ov.querySelector('.bui-lyrics-scroll');
       if (box) { player.programmaticScroll = true; box.scrollTop = prevTop; player.programmaticScroll = false; }
-    } else if (player.activeLyricIdx >= 0 && !player.previewMode) {
+    } else if (!player.compactView && player.activeLyricIdx >= 0 && !player.previewMode) {
       setTimeout(function () { highlightLyric(player.activeLyricIdx); }, 30);
     }
   }
