@@ -1,7 +1,7 @@
 /* ============================================================
  * UP主解析 · 头部与垂类 UP 主推荐快照
- * 由离线脚本生成（头像/昵称/粉丝数/获赞数/投稿数为 2026-12 快照），总播放为登录后实时拉取
- * 共 40 位：24 位大众头部 + 12 位 10–100 万粉垂类标杆 + 4 位影视飓风矩阵子账号
+ * 对齐安卓端 assets/data/featured.json 的 80 位（8 个分区 × 10 位）+ 4 位影视飓风矩阵子账号，共 84 位
+ * 头像/昵称/粉丝数/获赞数/投稿数为 2026-12 离线快照（经中继 x/web-interface/card 刷新），总播放为登录后实时拉取
  * ============================================================ */
 window.BILI_BENCH_FEATURED = {
   "snapshot": "2026-12",
@@ -11,95 +11,56 @@ window.BILI_BENCH_FEATURED = {
       "name": "影视飓风",
       "tag": "科技数码",
       "face": "https://i2.hdslb.com/bfs/face/c1733474892caa45952b2c09a89323157df7129a.jpg",
-      "fans": 19390966,
+      "fans": 19391127,
       "reason": "影视飓风主账号，用极限实验和电影级制作讲科技，长视频与系列化栏目做得极稳，适合学“大制作怎么选题、怎么拆合集”",
       "group": "影视飓风矩阵",
-      "likes": 135778929,
-      "archiveCount": 965
-    },
-    {
-      "mid": "407054668",
-      "name": "亿点点不一样",
-      "tag": "知识科普",
-      "group": "影视飓风矩阵",
-      "face": "https://i1.hdslb.com/bfs/face/9a2c23800387d9c871f3b5dd3620dc1c3c50d2f9.jpg",
-      "fans": 7040376,
-      "reason": "影视飓风旗下科普探索子账号，用极限实拍和电影感画面做趣味科普，适合学“大号怎么拆子号、子号怎么做出差异化选题”",
-      "likes": 36732188,
-      "archiveCount": 105
-    },
-    {
-      "mid": "1780480185",
-      "name": "飓多多StormCrew",
-      "tag": "娱乐/综艺",
-      "group": "影视飓风矩阵",
-      "face": "https://i2.hdslb.com/bfs/face/5fad57003b0c7f22bbb377f1f19d86868210b71c.jpg",
-      "fans": 4127056,
-      "reason": "影视飓风旗下团建综艺子账号，把团建、旅行和奢华体验拍成真人秀，适合学“综艺感节奏、团队 IP 怎么延展”",
-      "likes": 21806876,
-      "archiveCount": 95
-    },
-    {
-      "mid": "3493257596111693",
-      "name": "一步一部Rolling",
-      "tag": "影视短片",
-      "group": "影视飓风矩阵",
-      "face": "https://i1.hdslb.com/bfs/face/3e2d95ec2215864b14ae8afff3e175a58e25d23c.jpg",
-      "fans": 196770,
-      "reason": "影视飓风旗下短片创作账号，专注故事短片与影像表达，适合学“短剧式叙事、镜头语言和情绪节奏”",
-      "likes": 384010,
-      "archiveCount": 19
-    },
-    {
-      "mid": "700634784",
-      "name": "飓风商店MediaStore",
-      "tag": "电商/品牌",
-      "group": "影视飓风矩阵",
-      "face": "https://i0.hdslb.com/bfs/face/d7c4e2618aba8cc8d26d975274ca82de46c0e6c7.jpg",
-      "fans": 271674,
-      "reason": "影视飓风官方电商与上新宣发账号，产品展示和种草转化直接，适合学“品牌号怎么把商品拍得有质感”",
-      "likes": 1153857,
-      "archiveCount": 144
+      "likes": 135781554,
+      "archiveCount": 965,
+      "badge": "百大UP主"
     },
     {
       "mid": "163637592",
       "name": "老师好我叫何同学",
       "tag": "科技数码",
       "face": "https://i1.hdslb.com/bfs/face/492d0bb71749332040f9d812954fa0b52e66c490.jpg",
-      "fans": 13094479,
+      "fans": 13094477,
       "reason": "每期只讲一个体验和观点，靠文案节奏和画面创意出圈，适合学“单品测评怎么讲出记忆点”",
       "likes": 67301305,
-      "archiveCount": 103
+      "archiveCount": 103,
+      "badge": "百大UP主"
     },
     {
       "mid": "25876945",
       "name": "极客湾Geekerwan",
       "tag": "科技数码",
       "face": "https://i1.hdslb.com/bfs/face/d0f7a7ee34a4a45c8390eb3a07e4d7f2d70bae91.jpg",
-      "fans": 5730565,
+      "fans": 5730589,
       "reason": "硬核芯片与数码评测，数据密度高、结论清晰，适合学“专业测评的论证结构和字幕信息密度”",
-      "likes": 37394358,
-      "archiveCount": 654
+      "likes": 37394464,
+      "archiveCount": 654,
+      "badge": "百大UP主"
     },
     {
       "mid": "14871346",
       "name": "硬件茶谈",
       "tag": "科技数码",
       "face": "https://i1.hdslb.com/bfs/face/382e4c81565b8720b7890885f14d1c6e1cad2f51.jpg",
-      "fans": 4010177,
+      "fans": 4010188,
       "reason": "用动画把硬件原理讲明白，知识可视化是最大特色，适合学“复杂原理怎么做成易懂的动画科普”",
-      "likes": 15223939,
-      "archiveCount": 363
+      "likes": 15223959,
+      "archiveCount": 363,
+      "badge": "百大UP主"
     },
     {
       "mid": "25910292",
       "name": "钟文泽",
       "tag": "科技数码",
       "face": "https://i1.hdslb.com/bfs/face/6f7ef32a25419744130c42f63ff6b11c624f19e3.jpg",
-      "fans": 2421344,
+      "fans": 2421340,
       "reason": "上手体验节奏轻快、观点直给，新品评测像朋友聊天，适合学“新机体验怎么讲得不无聊”",
-      "likes": 12036243,
-      "archiveCount": 921
+      "likes": 12036246,
+      "archiveCount": 921,
+      "badge": "官方认证"
     },
     {
       "mid": "1583414",
@@ -108,138 +69,295 @@ window.BILI_BENCH_FEATURED = {
       "face": "https://i1.hdslb.com/bfs/face/4b0be3ec247169e4e1befb7c84e55f29856f8fd0.jpg",
       "fans": 159944,
       "reason": "长期跟踪数码新品与行业动态，信息密、更新勤，适合学“科技资讯怎么稳定日更”",
-      "likes": 1592991,
-      "archiveCount": 1175
+      "likes": 1592989,
+      "archiveCount": 1175,
+      "badge": "官方认证"
+    },
+    {
+      "mid": "8969156",
+      "name": "小白测评",
+      "tag": "科技数码",
+      "face": "https://i2.hdslb.com/bfs/face/09dd0d38633d567179784ac9a0d95ac1187ea71d.jpg",
+      "fans": 4741330,
+      "reason": "主打手机续航、性能与系统实测，数据直观，适合看数码评测怎么做得通俗有记忆点",
+      "likes": 42511835,
+      "archiveCount": 1916,
+      "badge": "官方认证"
+    },
+    {
+      "mid": "3766866",
+      "name": "科技美学",
+      "tag": "科技数码",
+      "face": "https://i0.hdslb.com/bfs/face/c5276ec59b55aeafa6aac7c9cf8e498df8ec1d8c.jpg",
+      "fans": 4468431,
+      "reason": "老牌数码评测团队，新机体验与发布会跟进稳定，适合参考长期更新的选题节奏",
+      "likes": 23253518,
+      "archiveCount": 1720,
+      "badge": "百大UP主"
+    },
+    {
+      "mid": "11336264",
+      "name": "TESTV官方频道",
+      "tag": "科技数码",
+      "face": "https://i2.hdslb.com/bfs/face/34ccaf9461c67482e3164675c0036e94df18b7a7.jpg",
+      "fans": 2598505,
+      "reason": "用轻松情景和主观体验讲数码产品，风格辨识度高，适合学测评栏目怎么做人设",
+      "likes": 16711001,
+      "archiveCount": 1455,
+      "badge": "官方认证"
+    },
+    {
+      "mid": "483311105",
+      "name": "先看评测",
+      "tag": "科技数码",
+      "face": "https://i2.hdslb.com/bfs/face/043200dcc7c02a68a9ce5587ba5d1ebd785b27bf.jpg",
+      "fans": 2556945,
+      "reason": "偏向深度拆解与长期体验，画面干净、结论克制，适合学数码内容怎么兼顾质感和可信度",
+      "likes": 14301956,
+      "archiveCount": 368,
+      "badge": "百大UP主"
     },
     {
       "mid": "1567748478",
       "name": "跟李沐学AI",
       "tag": "AI/编程",
       "face": "https://i1.hdslb.com/bfs/face/15afabcda93279a5ab2f736513ad112e836a9701.jpg",
-      "fans": 1198089,
+      "fans": 1198092,
       "reason": "论文精读与 AI 系统课成体系更新，适合学“系列课程怎么排期、怎么把硬核内容讲得跟得上”",
       "likes": 1049199,
-      "archiveCount": 189
+      "archiveCount": 189,
+      "badge": "官方认证"
     },
     {
       "mid": "245645656",
       "name": "码农高天",
       "tag": "AI/编程",
       "face": "https://i2.hdslb.com/bfs/face/da5e47c81a8914084d6db2d364c075b451c058e2.jpg",
-      "fans": 252569,
+      "fans": 252571,
       "reason": "一线工程师视角聊技术原理和职业成长，表达平实、节奏舒服，适合学“技术口播怎么不枯燥”",
-      "likes": 1379215,
-      "archiveCount": 329
+      "likes": 1379227,
+      "archiveCount": 329,
+      "badge": "官方认证"
     },
     {
       "mid": "523995133",
       "name": "林粒粒呀",
       "tag": "AI/编程",
       "face": "https://i2.hdslb.com/bfs/face/ddb399bf95b2072bd000d7b01a5ef59b1bab441f.jpg",
-      "fans": 727530,
+      "fans": 727541,
       "reason": "把 AI 与编程知识做成轻松动画和案例，门槛低、节奏明快，适合学“技术科普怎么讲给小白听”",
-      "likes": 1409179,
-      "archiveCount": 197
+      "likes": 1409210,
+      "archiveCount": 197,
+      "badge": "官方认证"
     },
     {
       "mid": "1900783",
       "name": "同济子豪兄",
       "tag": "AI/编程",
       "face": "https://i2.hdslb.com/bfs/face/c59e147cd3b1f6a7bb88690933499354a024b280.jpg",
-      "fans": 359539,
+      "fans": 359538,
       "reason": "从论文复现到 AI 实战项目成体系输出，偏工程落地，适合学“技术教程怎么带观众动手”",
-      "likes": 970779,
-      "archiveCount": 399
+      "likes": 970785,
+      "archiveCount": 399,
+      "badge": "官方认证"
     },
     {
       "mid": "504715181",
       "name": "王木头学科学",
       "tag": "AI/编程",
       "face": "https://i1.hdslb.com/bfs/face/fa591d1d7eaf7224a3b2f09ec5c4818466bab589.jpg",
-      "fans": 236193,
+      "fans": 236192,
       "reason": "用可视化动画拆解 AI 与计算机原理，逻辑清楚、比喻精准，适合学“硬核原理怎么做出画面感”",
       "likes": 329781,
-      "archiveCount": 39
+      "archiveCount": 39,
+      "badge": "官方认证"
     },
     {
       "mid": "384068749",
       "name": "CodeSheep",
       "tag": "AI/编程",
       "face": "https://i1.hdslb.com/bfs/face/569499c4cbabfa3c5a5a672e7c02a07d59b64bd1.jpg",
-      "fans": 702270,
+      "fans": 702267,
       "reason": "程序员视角聊技术选型与职场成长，结构清晰、干货密，适合学“技术口播怎么做成系列”",
       "likes": 1259087,
-      "archiveCount": 128
+      "archiveCount": 128,
+      "badge": "官方认证"
+    },
+    {
+      "mid": "37974444",
+      "name": "黑马程序员",
+      "tag": "AI/编程",
+      "face": "https://i0.hdslb.com/bfs/face/a71b4dd6647ddf0c813bcf74e062edab9224cb0e.jpg",
+      "fans": 5102546,
+      "reason": "体系化编程课程覆盖前后端与 AI，适合按课程结构系统补基础",
+      "likes": 5963323,
+      "archiveCount": 566,
+      "badge": "官方认证"
+    },
+    {
+      "mid": "88461692",
+      "name": "3Blue1Brown",
+      "tag": "AI/编程",
+      "face": "https://i2.hdslb.com/bfs/face/8c8062b063092e72b49d4af4f55f4b61af48c151.jpg",
+      "fans": 2807185,
+      "reason": "用动画和直觉讲数学与深度学习，可视化极强，适合学硬核知识怎么讲出美感",
+      "likes": 2513248,
+      "archiveCount": 153,
+      "badge": "官方认证"
+    },
+    {
+      "mid": "12890453",
+      "name": "程序员鱼皮",
+      "tag": "AI/编程",
+      "face": "https://i2.hdslb.com/bfs/face/2839f985db44bc2e756e6df2d26f1849904d552c.jpg",
+      "fans": 1079180,
+      "reason": "从学习路线到项目实战讲编程和求职，表达通俗，适合参考知识区内容怎么落地",
+      "likes": 3614730,
+      "archiveCount": 316,
+      "badge": "官方认证"
+    },
+    {
+      "mid": "95256449",
+      "name": "遇见狂神说",
+      "tag": "AI/编程",
+      "face": "https://i2.hdslb.com/bfs/face/83bb511365da513c55aa3d1958524f3b7db40684.jpg",
+      "fans": 763535,
+      "reason": "以连载式技术教程讲后端开发，节奏稳定、主题集中，适合学系列课怎么组织",
+      "likes": 1403460,
+      "archiveCount": 54,
+      "badge": "官方认证"
     },
     {
       "mid": "254463269",
       "name": "毕导",
       "tag": "知识科普",
       "face": "https://i0.hdslb.com/bfs/face/ec34c6f6de3b28bada6a62fcdce14f5f438c9cdb.jpg",
-      "fans": 8502896,
+      "fans": 8502917,
       "reason": "把生活里的科学问题做成脑洞实验，选题贴近日常、反转多，适合学“科普选题怎么找到大众共鸣”",
-      "likes": 39225180,
-      "archiveCount": 178
+      "likes": 39225308,
+      "archiveCount": 178,
+      "badge": "百大UP主"
     },
     {
       "mid": "9458053",
       "name": "李永乐老师官方",
       "tag": "知识科普",
       "face": "https://i2.hdslb.com/bfs/face/b299b0e20dc4fbbd45e13ba86f330d890c0a0118.jpg",
-      "fans": 3496361,
+      "fans": 3496363,
       "reason": "黑板+大白话讲透数理化与热点原理，更新稳定，适合学“知识口播的节奏和开场钩子”",
-      "likes": 9153525,
-      "archiveCount": 697
+      "likes": 9153545,
+      "archiveCount": 697,
+      "badge": "官方认证"
     },
     {
       "mid": "14804670",
       "name": "无穷小亮的科普日常",
       "tag": "知识科普",
       "face": "https://i0.hdslb.com/bfs/face/6de12181ed59518fc7beff2046fb3218d50206cc.jpg",
-      "fans": 10830095,
+      "fans": 10830094,
       "reason": "用幽默口吻做生物鉴定与网络热传生物科普，人设鲜明，适合学“个人风格怎么贯穿每条字幕”",
-      "likes": 81047014,
-      "archiveCount": 471
+      "likes": 81047016,
+      "archiveCount": 471,
+      "badge": "百大UP主"
     },
     {
       "mid": "223146252",
       "name": "妈咪说MommyTalk",
       "tag": "知识科普",
       "face": "https://i2.hdslb.com/bfs/face/c067d43c8f787e8ac110bf99df9145ac93bde923.jpg",
-      "fans": 642085,
+      "fans": 642082,
       "reason": "用动画和实验讲物理化学生物冷知识，节奏轻快、选题生活化，适合学“科普短视频怎么抓好奇心”",
       "likes": 1814362,
-      "archiveCount": 321
+      "archiveCount": 321,
+      "badge": "官方认证"
     },
     {
       "mid": "11914415",
       "name": "严伯钧",
       "tag": "知识科普",
       "face": "https://i1.hdslb.com/bfs/face/ffc461c2bd362bfd230b8876f9f660c2254581cb.jpg",
-      "fans": 448026,
+      "fans": 448025,
       "reason": "从物理到艺术跨学科开脑洞，表达有个人风格、信息密度高，适合学“知识口播怎么做出辨识度”",
-      "likes": 5156375,
-      "archiveCount": 1060
+      "likes": 5156377,
+      "archiveCount": 1060,
+      "badge": "官方认证"
+    },
+    {
+      "mid": "517327498",
+      "name": "罗翔说刑法",
+      "tag": "知识科普",
+      "face": "https://i1.hdslb.com/bfs/face/4e5d0a51273fe3f8fabc700b6a71bb8a38c9e21e.jpg",
+      "fans": 32200258,
+      "reason": "用案例和思辨讲刑法，表达有温度也有逻辑，适合学专业知识怎么讲得让人愿意听",
+      "likes": 101750180,
+      "archiveCount": 517,
+      "badge": "百大UP主"
+    },
+    {
+      "mid": "326427334",
+      "name": "星球研究所",
+      "tag": "知识科普",
+      "face": "https://i1.hdslb.com/bfs/face/9840d62117e6d9508da58db8796fc7f443ca8fb5.jpg",
+      "fans": 5926789,
+      "reason": "用地理视角和极致影像讲山河与文明，选题宏大、画面质感强，适合学知识纪录片表达",
+      "likes": 18892036,
+      "archiveCount": 221,
+      "badge": "官方认证"
+    },
+    {
+      "mid": "532741557",
+      "name": "戴建业老师",
+      "tag": "知识科普",
+      "face": "https://i0.hdslb.com/bfs/face/9550799255d8a3d1558757550ac36e31acd10b47.jpg",
+      "fans": 5111865,
+      "reason": "讲古诗词和人生体验，语言风趣通透，适合学人文内容怎么讲得亲近又耐听",
+      "likes": 12587019,
+      "archiveCount": 405,
+      "badge": "百大UP主"
+    },
+    {
+      "mid": "72270557",
+      "name": "芳斯塔芙",
+      "tag": "知识科普",
+      "face": "https://i2.hdslb.com/bfs/face/b6c4669d05df92eb45a410ba1ceb1bba34873f1e.jpg",
+      "fans": 5054456,
+      "reason": "从生物演化与科学史切入讲故事，信息密度高又好玩，适合学冷知识怎么串成叙事",
+      "likes": 34343963,
+      "archiveCount": 275,
+      "badge": "百大UP主"
+    },
+    {
+      "mid": "612932327",
+      "name": "老石谈芯",
+      "tag": "知识科普",
+      "face": "https://i2.hdslb.com/bfs/face/b7d1228d4df6bcea8f1b9eb01545bb0b02a2aa65.jpg",
+      "fans": 571241,
+      "reason": "从芯片产业到技术原理做科普，视角专业、追踪及时，适合学硬科技内容怎么拆解",
+      "likes": 1539971,
+      "archiveCount": 208,
+      "badge": "官方认证"
     },
     {
       "mid": "18202105",
       "name": "绵羊料理",
       "tag": "生活美食",
       "face": "https://i2.hdslb.com/bfs/face/54b5c9c2ad7f1baff195090bfd6afa365ef20c37.jpg",
-      "fans": 12202074,
+      "fans": 12202218,
       "reason": "把做菜拍成闯关式叙事，文案俏皮、节奏快，适合学“生活类内容怎么靠文案制造期待感”",
-      "likes": 89851622,
-      "archiveCount": 438
+      "likes": 89851645,
+      "archiveCount": 438,
+      "badge": "百大UP主"
     },
     {
       "mid": "99157282",
       "name": "盗月社食遇记",
       "tag": "生活美食",
       "face": "https://i2.hdslb.com/bfs/face/c7fb5da587c2ec6b56ad47579933fda34c000457.jpg",
-      "fans": 8496073,
+      "fans": 8496072,
       "reason": "探店+人情故事，烟火气强、系列多，适合学“系列化探店怎么持续产出”",
-      "likes": 104899892,
-      "archiveCount": 713
+      "likes": 104899582,
+      "archiveCount": 713,
+      "badge": "百大UP主"
     },
     {
       "mid": "290526283",
@@ -248,8 +366,9 @@ window.BILI_BENCH_FEATURED = {
       "face": "https://i0.hdslb.com/bfs/face/1463fa4ea6bffd867dc257dca87248bb1d671cde.jpg",
       "fans": 6777253,
       "reason": "后厨视角教家常菜，步骤利落、不废话，适合学“教程类视频怎么把步骤讲清楚”",
-      "likes": 48233640,
-      "archiveCount": 944
+      "likes": 48233661,
+      "archiveCount": 944,
+      "badge": "百大UP主"
     },
     {
       "mid": "216156027",
@@ -258,28 +377,86 @@ window.BILI_BENCH_FEATURED = {
       "face": "https://i1.hdslb.com/bfs/face/3e6d30de4fe86e1c7ecb512ca794816287b71732.jpg",
       "fans": 3912248,
       "reason": "温和细致的家庭烘焙与面食教程，失败原因讲得透，适合学“慢节奏教程怎么留住人”",
-      "likes": 11731491,
-      "archiveCount": 309
+      "likes": 11731490,
+      "archiveCount": 309,
+      "badge": "官方认证"
     },
     {
       "mid": "39627524",
       "name": "食贫道",
       "tag": "生活美食",
       "face": "https://i1.hdslb.com/bfs/face/eef12b850c10b0d7a7929236abb08604955823c0.jpg",
-      "fans": 9866868,
+      "fans": 9867218,
       "reason": "用纪录片式叙事拍美食与人间故事，质感强、情绪足，适合学“美食内容怎么拍出故事感”",
-      "likes": 52916967,
-      "archiveCount": 658
+      "likes": 52918400,
+      "archiveCount": 658,
+      "badge": "百大UP主"
+    },
+    {
+      "mid": "8960728",
+      "name": "日食记",
+      "tag": "生活美食",
+      "face": "https://i1.hdslb.com/bfs/face/1300ff9c3e45014f54ab5bd3602790a378ce6ac4.jpg",
+      "fans": 9864722,
+      "reason": "用电影感画面记录做饭与生活，氛围治愈，适合学美食内容怎么营造情绪价值",
+      "likes": 34487114,
+      "archiveCount": 574,
+      "badge": "百大UP主"
+    },
+    {
+      "mid": "250858633",
+      "name": "华农兄弟",
+      "tag": "生活美食",
+      "face": "https://i1.hdslb.com/bfs/face/bac504655c69ab937b0be4557e27535f794b0c66.jpg",
+      "fans": 6056857,
+      "reason": "记录乡村养竹鼠和日常劳作，真实松弛有反差，适合学生活流水账怎么拍出记忆点",
+      "likes": 66323629,
+      "archiveCount": 644,
+      "badge": "官方认证"
+    },
+    {
+      "mid": "419872064",
+      "name": "老饭骨",
+      "tag": "生活美食",
+      "face": "https://i2.hdslb.com/bfs/face/acafe3e024816f8970ce15acb1f235fc52bac14b.jpg",
+      "fans": 5399114,
+      "reason": "国宴大厨教家常菜，讲究技法与细节，适合学烹饪教程怎么把关键步骤讲清楚",
+      "likes": 33971668,
+      "archiveCount": 1300,
+      "badge": "百大UP主"
+    },
+    {
+      "mid": "2920960",
+      "name": "大祥哥来了",
+      "tag": "生活美食",
+      "face": "https://i1.hdslb.com/bfs/face/3108a29f06ae4e31a66a0add22af22773b8828b8.jpg",
+      "fans": 4513614,
+      "reason": "豪爽试吃高客单美食，选题有话题度，适合学探店内容怎么制造期待和反差",
+      "likes": 46113503,
+      "archiveCount": 597,
+      "badge": "百大UP主"
+    },
+    {
+      "mid": "3032988",
+      "name": "密子君",
+      "tag": "生活美食",
+      "face": "https://i0.hdslb.com/bfs/face/7a8d14249171e09448f4ddba1e0129584257825f.jpg",
+      "fans": 3629107,
+      "reason": "以吃播和探店为主，节奏轻快、食量反差强，适合看美食内容怎么强化陪伴感",
+      "likes": 27674235,
+      "archiveCount": 612,
+      "badge": "官方认证"
     },
     {
       "mid": "927587",
       "name": "木鱼水心",
       "tag": "影视解说",
       "face": "https://i1.hdslb.com/bfs/face/e922d9dc09a2d21f1400ad0f02f75ecf1b3575c8.jpg",
-      "fans": 14646006,
+      "fans": 14646056,
       "reason": "影视与名著深度解说，合集体量巨大，适合学“长解说怎么分集、怎么留住观众”",
-      "likes": 89055433,
-      "archiveCount": 1355
+      "likes": 89055696,
+      "archiveCount": 1355,
+      "badge": "百大UP主"
     },
     {
       "mid": "17819768",
@@ -288,18 +465,20 @@ window.BILI_BENCH_FEATURED = {
       "face": "https://i0.hdslb.com/bfs/face/6b2ade215ea603b495648875c925172a863d16d4.jpg",
       "fans": 6143108,
       "reason": "按主题盘点与拆解经典电影，文案有梗、结构稳，适合学“影视盘点怎么做出栏目感”",
-      "likes": 37431344,
-      "archiveCount": 785
+      "likes": 37431450,
+      "archiveCount": 785,
+      "badge": "百大UP主"
     },
     {
       "mid": "10119428",
       "name": "小片片说大片",
       "tag": "影视解说",
       "face": "https://i2.hdslb.com/bfs/face/949fd3f0b9fe23703c970d494edc41ae52ee32de.jpg",
-      "fans": 8125688,
+      "fans": 8125697,
       "reason": "快节奏解说热门影视，反转和吐槽点密，适合学“快解说怎么抓前 30 秒”",
-      "likes": 114488857,
-      "archiveCount": 1838
+      "likes": 114489070,
+      "archiveCount": 1838,
+      "badge": "百大UP主"
     },
     {
       "mid": "35372675",
@@ -308,98 +487,327 @@ window.BILI_BENCH_FEATURED = {
       "face": "https://i2.hdslb.com/bfs/face/ad8fc089395fa1daa1495431bd630796db6a33b1.jpg",
       "fans": 846515,
       "reason": "专注悬疑犯罪与冷门故事，叙述抓人、悬念足，适合学“故事解说怎么铺钩子”",
-      "likes": 4913967,
-      "archiveCount": 2604
+      "likes": 4913973,
+      "archiveCount": 2604,
+      "badge": "官方认证"
+    },
+    {
+      "mid": "21837784",
+      "name": "阿斗归来了",
+      "tag": "影视解说",
+      "face": "https://i1.hdslb.com/bfs/face/b6dad37ef0a68341b6e2f84de5e1f9ee02f8365e.jpg",
+      "fans": 7097052,
+      "reason": "专注科幻与悬疑影视解读，逻辑清楚、信息完整，适合学复杂剧情怎么快速捋顺",
+      "likes": 54255288,
+      "archiveCount": 792,
+      "badge": "百大UP主"
+    },
+    {
+      "mid": "27218150",
+      "name": "刘哔电影",
+      "tag": "影视解说",
+      "face": "https://i2.hdslb.com/bfs/face/654ed89c763ca1f003cc2d0145e1ec444cc7f0e8.jpg",
+      "fans": 3964899,
+      "reason": "解说风格犀利带梗，擅长把剧情讲得有节奏，适合学影视解说怎么做出个人语气",
+      "likes": 34388737,
+      "archiveCount": 1049,
+      "badge": "百大UP主"
+    },
+    {
+      "mid": "34189415",
+      "name": "low君热剧",
+      "tag": "影视解说",
+      "face": "https://i2.hdslb.com/bfs/face/fabe17ef4b344336b872e3ded46a4a4b11140e7f.jpg",
+      "fans": 3033499,
+      "reason": "擅长国产剧和热播剧解说，吐槽点密集，适合学追剧内容怎么抓情绪和节奏",
+      "likes": 38647735,
+      "archiveCount": 641,
+      "badge": "官方认证"
+    },
+    {
+      "mid": "323588182",
+      "name": "毒舌电影编辑部",
+      "tag": "影视解说",
+      "face": "https://i1.hdslb.com/bfs/face/3bae6a8f39f59b3212685b60dfef14b4fa4725d1.jpg",
+      "fans": 1390789,
+      "reason": "从电影延伸到现实议题，观点鲜明、剪辑利落，适合学影评内容怎么兼顾表达与深度",
+      "likes": 8496693,
+      "archiveCount": 323,
+      "badge": "官方认证"
+    },
+    {
+      "mid": "68412710",
+      "name": "哇萨比抓马",
+      "tag": "影视解说",
+      "face": "https://i2.hdslb.com/bfs/face/4e958a9da429e25f0b2f908e308162ded173a474.jpg",
+      "fans": 1150225,
+      "reason": "以抓马剧情和人物关系解说为主，标题与剪辑有网感，适合学短视频解说怎么留人",
+      "likes": 7408176,
+      "archiveCount": 1579,
+      "badge": "官方认证"
+    },
+    {
+      "mid": "12713781",
+      "name": "独立鱼电影",
+      "tag": "影视解说",
+      "face": "https://i0.hdslb.com/bfs/face/3d27f058b50918c933a2210c51c4fd0ee3e1a79d.jpg",
+      "fans": 507739,
+      "reason": "温和细腻的电影推荐与解读，选片有品味，适合学影评怎么写出可信的推荐理由",
+      "likes": 3236100,
+      "archiveCount": 373,
+      "badge": "官方认证"
     },
     {
       "mid": "546195",
       "name": "老番茄",
       "tag": "游戏",
       "face": "https://i0.hdslb.com/bfs/face/bc5ca101313d4db223c395d64779e76eb3482d60.jpg",
-      "fans": 20959708,
+      "fans": 20959769,
       "reason": "把游戏流程剪成高能剧情，吐槽和叙事节奏成熟，适合学“游戏实况怎么做出节目效果”",
-      "likes": 198475757,
-      "archiveCount": 690
+      "likes": 198475881,
+      "archiveCount": 690,
+      "badge": "百大UP主"
     },
     {
       "mid": "10558098",
       "name": "黑镖客梦回",
       "tag": "游戏",
       "face": "https://i2.hdslb.com/bfs/face/3e84a195ffa855961911689a49f754f1e3612a61.jpg",
-      "fans": 4593675,
+      "fans": 4593668,
       "reason": "用整活解说冷门游戏和奇葩设定，节奏快、记忆点强，适合学“游戏杂谈怎么做出人设”",
-      "likes": 35301222,
-      "archiveCount": 399
+      "likes": 35301179,
+      "archiveCount": 399,
+      "badge": "百大UP主"
     },
     {
       "mid": "413703",
       "name": "独立游戏蜥蜴君",
       "tag": "游戏",
       "face": "https://i1.hdslb.com/bfs/face/d3d7f0f9e2e0eb5abdd5b31cf6592f8927e9e9ca.jpg",
-      "fans": 547834,
+      "fans": 547838,
       "reason": "深耕独立游戏推荐与鉴赏，品味鲜明、介绍凝练，适合学“小众品类怎么做垂直推荐”",
-      "likes": 4010168,
-      "archiveCount": 1511
+      "likes": 4010143,
+      "archiveCount": 1511,
+      "badge": "官方认证"
+    },
+    {
+      "mid": "562197",
+      "name": "中国BOY超级大猩猩",
+      "tag": "游戏",
+      "face": "https://i0.hdslb.com/bfs/face/ffb50dd4e712386eb888030ebc6f4aea3a65cd8e.jpg",
+      "fans": 10793674,
+      "reason": "涉猎主机、独立游戏与线下挑战，综艺感强，适合学游戏内容怎么做出节目效果",
+      "likes": 118815290,
+      "archiveCount": 2146,
+      "badge": "百大UP主"
+    },
+    {
+      "mid": "1577804",
+      "name": "某幻君",
+      "tag": "游戏",
+      "face": "https://i2.hdslb.com/bfs/face/a7eda2f97431d13f89a43b310262d1b19be83c01.jpg",
+      "fans": 9075232,
+      "reason": "游戏实况与剧情演绎结合，节奏和梗密集，适合学娱乐向内容怎么建立辨识度",
+      "likes": 78287460,
+      "archiveCount": 516,
+      "badge": "百大UP主"
+    },
+    {
+      "mid": "168598",
+      "name": "逍遥散人",
+      "tag": "游戏",
+      "face": "https://i1.hdslb.com/bfs/face/8a5de2d7486251e80307d8600cbf8649eb4035fe.jpg",
+      "fans": 6977481,
+      "reason": "以高难度游戏和轻松解说见长，互动感强，适合学长线实况怎么维持陪伴感",
+      "likes": 67078254,
+      "archiveCount": 2826,
+      "badge": "百大UP主"
+    },
+    {
+      "mid": "2206456",
+      "name": "花少北丶",
+      "tag": "游戏",
+      "face": "https://i1.hdslb.com/bfs/face/06c233a0136f738f8f54a08770dc7d484ae45081.jpg",
+      "fans": 5593838,
+      "reason": "游戏直播与搞笑剪辑兼备，人格化表达突出，适合看主播内容怎么沉淀成视频栏目",
+      "likes": 51370262,
+      "archiveCount": 273,
+      "badge": "百大UP主"
+    },
+    {
+      "mid": "686127",
+      "name": "籽岷",
+      "tag": "游戏",
+      "face": "https://i0.hdslb.com/bfs/face/7efb679569b2faeff38fa08f6f992fa1ada5e948.webp",
+      "fans": 5485829,
+      "reason": "深耕沙盒与创造类游戏，系列内容庞大，适合研究垂直游戏领域怎么做长期栏目",
+      "likes": 154190666,
+      "archiveCount": 6670,
+      "badge": "百大UP主"
+    },
+    {
+      "mid": "3380239",
+      "name": "神奇的老皮",
+      "tag": "游戏",
+      "face": "https://i1.hdslb.com/bfs/face/e7c191e9be6764107415069b36f7d9564f149c86.gif",
+      "fans": 4670087,
+      "reason": "以创意整活和游戏挑战出圈，脑洞大、执行力强，适合学策划型视频怎么放大笑点",
+      "likes": 33940662,
+      "archiveCount": 270,
+      "badge": "官方认证"
+    },
+    {
+      "mid": "43536",
+      "name": "黑桐谷歌",
+      "tag": "游戏",
+      "face": "https://i0.hdslb.com/bfs/face/d0516b7382fd0199232cd60fab540fb3a2688e19.jpg",
+      "fans": 2551015,
+      "reason": "硬核动作游戏攻略与流程讲解，专业细致，适合学攻略内容怎么做到长期可用",
+      "likes": 18578269,
+      "archiveCount": 1906,
+      "badge": "百大UP主"
     },
     {
       "mid": "520819684",
       "name": "小Lin说",
       "tag": "财经商业",
       "face": "https://i2.hdslb.com/bfs/face/cf895b86c955e4ce62b28b3c2bb5bbc77f9fd410.jpg",
-      "fans": 7700040,
+      "fans": 7700306,
       "reason": "用通俗语言和手绘动画讲财经新闻与商业逻辑，故事性强，适合学“财经科普怎么降门槛”",
-      "likes": 19671200,
-      "archiveCount": 204
+      "likes": 19673141,
+      "archiveCount": 204,
+      "badge": "百大UP主"
     },
     {
       "mid": "37663924",
       "name": "硬核的半佛仙人",
       "tag": "财经商业",
       "face": "https://i0.hdslb.com/bfs/face/aaf33dced1941af0946f37c62f4b48fcaba9c9a2.jpg",
-      "fans": 7703754,
+      "fans": 7703750,
       "reason": "用段子和犀利吐槽拆商业现象，观点鲜明、传播性强，适合学“观点类口播怎么制造记忆点”",
       "likes": 84393311,
-      "archiveCount": 586
+      "archiveCount": 586,
+      "badge": "百大UP主"
     },
     {
       "mid": "253553776",
       "name": "饭统戴老板",
       "tag": "财经商业",
       "face": "https://i1.hdslb.com/bfs/face/1d406ba1a97e70cb31a9df688f8549a3e13b3e00.jpg",
-      "fans": 677154,
+      "fans": 677163,
       "reason": "从行业和历史视角讲公司商业沉浮，资料扎实、叙事从容，适合学“深度商业内容怎么写成故事”",
-      "likes": 2514504,
-      "archiveCount": 182
+      "likes": 2514528,
+      "archiveCount": 182,
+      "badge": "官方认证"
+    },
+    {
+      "mid": "472747194",
+      "name": "巫师财经",
+      "tag": "财经商业",
+      "face": "https://i0.hdslb.com/bfs/face/c518dc95663850d075a90897de617cc634151f7a.jpg",
+      "fans": 4476795,
+      "reason": "用故事化叙事讲资本与商业事件，节奏抓人，适合学财经内容怎么降低理解门槛",
+      "likes": 8876365,
+      "archiveCount": 142,
+      "badge": "官方认证"
+    },
+    {
+      "mid": "90183256",
+      "name": "36氪",
+      "tag": "财经商业",
+      "face": "https://i1.hdslb.com/bfs/face/390fcbe0f62c2b3ccfacb43f87e10b6ecf299af4.jpg",
+      "fans": 2522455,
+      "reason": "聚焦科技公司与商业动态，信息快、覆盖广，适合追踪商业热点怎么形成选题",
+      "likes": 10592547,
+      "archiveCount": 539,
+      "badge": "官方认证"
+    },
+    {
+      "mid": "679619486",
+      "name": "国仁全球大学堂",
+      "tag": "财经商业",
+      "face": "https://i2.hdslb.com/bfs/face/458462b5b596102a5208b1d9d2a6fa9c3ddee640.jpg",
+      "fans": 2309294,
+      "reason": "温铁军团队讲三农、发展与经济议题，视角独到，适合学严肃议题怎么做成长内容",
+      "likes": 9409694,
+      "archiveCount": 802,
+      "badge": "官方认证"
+    },
+    {
+      "mid": "662660667",
+      "name": "付鹏的财经世界",
+      "tag": "财经商业",
+      "face": "https://i0.hdslb.com/bfs/face/e7d6b5a1f3fde52a97be9554630b6ac75fb0037b.jpg",
+      "fans": 808501,
+      "reason": "从宏观与市场视角聊经济趋势，逻辑框架完整，适合学专业财经内容怎么展开推演",
+      "likes": 1228468,
+      "archiveCount": 287
+    },
+    {
+      "mid": "673420980",
+      "name": "韩秀云讲经济",
+      "tag": "财经商业",
+      "face": "https://i0.hdslb.com/bfs/face/d8db1b5eda282f42538b14a5ce61cb0b48ab5d20.jpg",
+      "fans": 388173,
+      "reason": "经济学教授解读宏观形势与日常经济现象，亲切易懂，适合学知识型口播怎么讲明白",
+      "likes": 954612,
+      "archiveCount": 1490,
+      "badge": "官方认证"
+    },
+    {
+      "mid": "296399504",
+      "name": "虎嗅视频",
+      "tag": "财经商业",
+      "face": "https://i2.hdslb.com/bfs/face/803a239d59bc54d58456604555f3ea1f00c6918f.jpg",
+      "fans": 347953,
+      "reason": "用短视频和访谈拆商业事件，视角多元，适合学商业资讯怎么做出观点",
+      "likes": 1604002,
+      "archiveCount": 602,
+      "badge": "官方认证"
+    },
+    {
+      "mid": "476742715",
+      "name": "吴晓波频道",
+      "tag": "财经商业",
+      "face": "https://i1.hdslb.com/bfs/face/7fc8f6eed96506c4a7e165e944b554a196dfefc0.jpg",
+      "fans": 190428,
+      "reason": "从财经作家视角讲企业史和商业观察，叙事扎实，适合学财经内容怎么兼顾故事和判断",
+      "likes": 126568,
+      "archiveCount": 276,
+      "badge": "官方认证"
     },
     {
       "mid": "63231",
       "name": "泛式",
       "tag": "动画/音乐",
       "face": "https://i1.hdslb.com/bfs/face/2608aaa45309c77ac88fbfaa40e160b8c7892985.jpg",
-      "fans": 6758389,
+      "fans": 6758395,
       "reason": "新番杂谈与动画评论兼顾信息量和娱乐性，表达松弛，适合学“二次元杂谈怎么持续输出”",
-      "likes": 76641729,
-      "archiveCount": 874
+      "likes": 76641691,
+      "archiveCount": 874,
+      "badge": "百大UP主"
     },
     {
       "mid": "14110780",
       "name": "凉风Kaze",
       "tag": "动画/音乐",
       "face": "https://i0.hdslb.com/bfs/face/e0cc906bb531195e9ee9f3b575effdd2b056eaea.jpg",
-      "fans": 6901184,
+      "fans": 6901174,
       "reason": "擅长动画盘点、脑洞杂谈和整活，节奏轻快，适合学“盘点类内容怎么做出差异化”",
-      "likes": 146845779,
-      "archiveCount": 1917
+      "likes": 146845778,
+      "archiveCount": 1917,
+      "badge": "百大UP主"
     },
     {
       "mid": "486183",
       "name": "排骨教主",
       "tag": "动画/音乐",
       "face": "https://i2.hdslb.com/bfs/face/d0b2364e42e336a6d32ca3c2ec4d76cc5b3d2f42.jpg",
-      "fans": 2948783,
+      "fans": 2948780,
       "reason": "古风与流行翻唱风格稳定，作品情绪细腻，适合学“音乐翻唱怎么做成个人品牌”",
-      "likes": 4964294,
-      "archiveCount": 264
+      "likes": 4964295,
+      "archiveCount": 264,
+      "badge": "百大UP主"
     },
     {
       "mid": "97471052",
@@ -408,8 +816,119 @@ window.BILI_BENCH_FEATURED = {
       "face": "https://i2.hdslb.com/bfs/face/a48e7a83712d853f5519c45365d7b93a3119ea1d.jpg",
       "fans": 774006,
       "reason": "从创作与产业角度解读动画，专业但不学院派，适合学“垂直领域怎么做深度科普”",
-      "likes": 6566777,
-      "archiveCount": 2265
+      "likes": 6566797,
+      "archiveCount": 2265,
+      "badge": "官方认证"
+    },
+    {
+      "mid": "36081646",
+      "name": "洛天依",
+      "tag": "动画/音乐",
+      "face": "https://i1.hdslb.com/bfs/garb/d9bfee24c093e6a2f4d14cd84b1746c538c7c6ce.png",
+      "fans": 6200177,
+      "reason": "中文虚拟歌手代表账号，原创曲和国风内容丰富，适合了解虚拟歌手内容生态",
+      "likes": 38414992,
+      "archiveCount": 552,
+      "badge": "官方认证"
+    },
+    {
+      "mid": "11073",
+      "name": "hanser",
+      "tag": "动画/音乐",
+      "face": "https://i0.hdslb.com/bfs/face/0d179321aca5adc3a18f5e257c2f8ada1956063b.jpg",
+      "fans": 5189280,
+      "reason": "歌手与配音创作者，翻唱和原创都活跃，风格亲切，适合学声音内容怎么做长期陪伴",
+      "likes": 39584557,
+      "archiveCount": 921,
+      "badge": "百大UP主"
+    },
+    {
+      "mid": "282994",
+      "name": "泠鸢yousa",
+      "tag": "动画/音乐",
+      "face": "https://i1.hdslb.com/bfs/garb/22d62658a1810625bd569cf84a33f5555fe06984.png",
+      "fans": 3414591,
+      "reason": "以翻唱、原创音乐和直播见长，声音辨识度高，适合看音乐区 UP 怎么经营多元内容",
+      "likes": 25686551,
+      "archiveCount": 901,
+      "badge": "百大UP主"
+    },
+    {
+      "mid": "2374194",
+      "name": "墨韵Moyun",
+      "tag": "动画/音乐",
+      "face": "https://i0.hdslb.com/bfs/face/9b5cd5be37b2009f3c0ba3eeb56004009f2cb31c.jpg",
+      "fans": 2330465,
+      "reason": "古筝演奏与流行改编结合，画面和音乐质感兼具，适合学演奏内容怎么做出传播度",
+      "likes": 8289128,
+      "archiveCount": 179,
+      "badge": "百大UP主"
+    },
+    {
+      "mid": "3379951",
+      "name": "ilem",
+      "tag": "动画/音乐",
+      "face": "https://i1.hdslb.com/bfs/face/2e25812e0ba75174c07fe9b61e68e20c66e89499.jpg",
+      "fans": 2006884,
+      "reason": "中文 VOCALOID 创作者，作品风格独特、旋律上头，适合研究原创音乐怎么形成个人标签",
+      "likes": 10978732,
+      "archiveCount": 135,
+      "badge": "百大UP主"
+    },
+    {
+      "mid": "11357018",
+      "name": "动画魂-Anitama",
+      "tag": "动画/音乐",
+      "face": "https://i2.hdslb.com/bfs/face/876bf5dfa8c583acb5f8689fc923077f6a2aba23.jpg",
+      "fans": 601449,
+      "reason": "聚焦动画资讯、杂谈与产业观察，垂直度高，适合学二次元评论怎么持续深耕",
+      "likes": 9069271,
+      "archiveCount": 694,
+      "badge": "官方认证"
+    },
+    {
+      "mid": "407054668",
+      "name": "亿点点不一样",
+      "tag": "知识科普",
+      "face": "https://i1.hdslb.com/bfs/face/9a2c23800387d9c871f3b5dd3620dc1c3c50d2f9.jpg",
+      "fans": 7040424,
+      "reason": "影视飓风旗下科普探索子账号，用极限实拍和电影感画面做趣味科普，适合学“大号怎么拆子号、子号怎么做出差异化选题”",
+      "group": "影视飓风矩阵",
+      "likes": 36732562,
+      "archiveCount": 105
+    },
+    {
+      "mid": "1780480185",
+      "name": "飓多多StormCrew",
+      "tag": "娱乐/综艺",
+      "face": "https://i2.hdslb.com/bfs/face/5fad57003b0c7f22bbb377f1f19d86868210b71c.jpg",
+      "fans": 4127074,
+      "reason": "影视飓风旗下团建综艺子账号，把团建、旅行和奢华体验拍成真人秀，适合学“综艺感节奏、团队 IP 怎么延展”",
+      "group": "影视飓风矩阵",
+      "likes": 21806883,
+      "archiveCount": 95
+    },
+    {
+      "mid": "3493257596111693",
+      "name": "一步一部Rolling",
+      "tag": "影视短片",
+      "face": "https://i1.hdslb.com/bfs/face/3e2d95ec2215864b14ae8afff3e175a58e25d23c.jpg",
+      "fans": 196770,
+      "reason": "影视飓风旗下短片创作账号，专注故事短片与影像表达，适合学“短剧式叙事、镜头语言和情绪节奏”",
+      "group": "影视飓风矩阵",
+      "likes": 384012,
+      "archiveCount": 19
+    },
+    {
+      "mid": "700634784",
+      "name": "飓风商店MediaStore",
+      "tag": "电商/品牌",
+      "face": "https://i0.hdslb.com/bfs/face/d7c4e2618aba8cc8d26d975274ca82de46c0e6c7.jpg",
+      "fans": 271675,
+      "reason": "影视飓风官方电商与上新宣发账号，产品展示和种草转化直接，适合学“品牌号怎么把商品拍得有质感”",
+      "group": "影视飓风矩阵",
+      "likes": 1153870,
+      "archiveCount": 144
     }
   ]
 };

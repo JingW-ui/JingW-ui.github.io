@@ -36,7 +36,7 @@ const UP_CACHE_TTL = 30 * 60 * 1000;
 const UP_CACHE_MAX = 4;
 
 // 首屏推荐：默认展示 28 位，可展开全部
-const FEAT_PREVIEW = 28;
+const FEAT_PREVIEW = Infinity; // 与安卓端一致：全部展示、不折叠（当前 84 位）
 const FEAT_TAG_ORDER = ['科技数码', 'AI/编程', '知识科普', '生活美食', '影视解说', '游戏', '财经商业', '动画/音乐', '娱乐/综艺', '影视短片', '电商/品牌'];
 
 // WBI 接口风控参数（与 bili-subtitle 相同思路：空间类接口需要这些浏览器指纹参数）
