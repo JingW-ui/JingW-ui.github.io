@@ -33,6 +33,22 @@
     }
   }
 
+  // 顶栏粉色主按钮「解析 UP」：回到 UP 工作台并聚焦解析输入框
+  window.focusUpSearch = function () {
+    if (BUI.switchTab) BUI.switchTab('work', { scrollTop: true });
+    setTimeout(function () {
+      var upInp = document.getElementById('upInput');
+      if (upInp) {
+        var r = upInp.getBoundingClientRect();
+        if (r.top < 70 || r.bottom > window.innerHeight) {
+          var card = document.getElementById('featuredCard');
+          if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        try { upInp.focus({ preventScroll: true }); } catch (e) { upInp.focus(); }
+      }
+    }, 80);
+  };
+
   window.addEventListener('popstate', routeFromHash);
   window.addEventListener('hashchange', routeFromHash);
 

@@ -17,22 +17,11 @@ body.bui-shell-page {
   background: #f4f5f7 !important;
 }
 
-/* ---------------- 左侧栏精修 ---------------- */
-body.bui-shell-page .bui-sidebar { width: 224px; border-right: 1px solid #e9edf2; background: #fff; }
-body.bui-shell-page .bui-main-col { margin-left: 224px; }
-body.bui-shell-page .bui-sb-logo { font-size: 1.07rem; font-weight: 800; letter-spacing: -0.01em; color: var(--b-ink); }
-body.bui-shell-page .bui-sb-logo span { color: var(--b-pink); font-weight: 800; }
+/* ---------------- 顶部导航按钮基础 ---------------- */
 body.bui-shell-page .bui-mtab {
-  margin: 3px 10px; width: calc(100% - 20px); padding: 10px 14px; border-radius: 10px;
-  font-size: 0.86rem; font-weight: 600; color: var(--b-text2); border: 0; background: transparent;
+  border: 0; background: transparent; color: var(--b-text2); font-size: 0.88rem; font-weight: 500; cursor: pointer;
 }
 body.bui-shell-page .bui-mtab::before, body.bui-shell-page .bui-mtab::after { display: none !important; }
-body.bui-shell-page .bui-mtab:hover { background: #f6f7f9; color: var(--b-ink); }
-body.bui-shell-page .bui-mtab.active { background: var(--b-pink-soft) !important; color: var(--b-pink-deep) !important; font-weight: 700; }
-body.bui-shell-page .bui-mtab.active svg { color: var(--b-pink) !important; }
-
-body.bui-shell-page .wrap.bui-main-wrap { max-width: 1220px; padding: 0 28px 0; }
-
 /* 非工作台页签隐藏工作台详情外壳（侧栏模块跨页签常驻） */
 body.bui-shell-page:not(.bui-tab-work) #buiDetailBar,
 body.bui-shell-page:not(.bui-tab-work) #buiUpProfileWrap,
@@ -241,7 +230,7 @@ body.bui-shell-page #buiVideoViewSeg button.active { color: var(--b-pink-deep); 
 body.bui-shell-page #featuredCard .btn.ghost, body.bui-shell-page .btn.ghost { border-color: #e3e6eb; box-shadow: none; color: var(--b-text2); }
 
 /* 视频卡片网格与卡片 */
-body.bui-shell-page .bui-vcard-grid { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 22px 16px !important; margin-top: 12px; }
+body.bui-shell-page .bui-vcard-grid { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)) !important; gap: 22px 16px !important; margin-top: 12px; }
 body.bui-shell-page .vcard-grid-top { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
 body.bui-shell-page .vcard-grid-low { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; max-width: none !important; }
 
@@ -327,11 +316,6 @@ body.bui-shell-page #packCard .sec-head h2 { color: var(--b-pink-deep); }
 }
 
 @media (max-width: 960px) {
-  body.bui-shell-page .bui-sidebar { width: 100%; }
-  body.bui-shell-page .bui-sb-nav .bui-mtab { width: auto !important; margin: 0 !important; flex: 1 1 auto; padding: 7px 2px !important; font-size: 0.76rem !important; justify-content: center; }
-  body.bui-shell-page .bui-sb-nav .bui-mtab.active { background: var(--b-pink-soft) !important; color: var(--b-pink-deep) !important; }
-  body.bui-shell-page .bui-main-col { margin-left: 0; }
-  body.bui-shell-page .wrap.bui-main-wrap { padding: 0 14px 0; }
   body.bui-shell-page .bui-landing-head { padding: 16px 0 2px; }
   body.bui-shell-page .bui-land-title { font-size: 1.32rem; }
   body.bui-shell-page .bui-land-tagline { display: none; }
@@ -396,63 +380,8 @@ body.bui-shell-page #packCard .sec-head h2 { color: var(--b-pink-deep); }
    第四轮：左侧边栏「历史播放」「最近解析」+ 收藏夹显示重构
    ========================================================================== */
 
-/* ---------- 左侧边栏紧凑模块 ---------- */
-body.bui-shell-page .bui-sb-mod {
-  margin: 8px 14px 0; padding: 11px 0 0; border-top: 1px solid #f0f2f5; flex-shrink: 0;
-}
-body.bui-shell-page .bui-sb-mod-head { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; padding: 0 2px; }
-body.bui-shell-page .bui-sb-mod-head h3 { margin: 0; font-size: 0.76rem; font-weight: 700; color: var(--b-text2); }
-body.bui-shell-page .bui-sb-mod-cnt { font-size: 0.67rem; color: var(--b-muted); font-weight: 500; }
-body.bui-shell-page .bui-sb-mod-btn {
-  margin-left: auto; border: 0; background: transparent; color: var(--b-muted); font-size: 0.68rem;
-  cursor: pointer; padding: 2px 6px; border-radius: 5px; line-height: 1.3;
-}
-body.bui-shell-page .bui-sb-mod-btn:hover { color: var(--b-pink-deep); background: var(--b-pink-soft); }
-
-body.bui-shell-page .bui-sb-hp-body { display: flex; flex-direction: column; gap: 2px; max-height: 212px; overflow-y: auto; scrollbar-width: thin; }
-body.bui-shell-page .bui-sb-hp-row { display: flex; align-items: center; gap: 8px; padding: 4px 4px; border-radius: 8px; cursor: pointer; transition: background .14s; }
-body.bui-shell-page .bui-sb-hp-row:hover { background: #f6f7f9; }
-body.bui-shell-page .bui-sb-hp-thumb { position: relative; width: 62px; aspect-ratio: 16/10; border-radius: 5px; background: #eef1f5; overflow: hidden; flex-shrink: 0; }
-body.bui-shell-page .bui-sb-hp-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-body.bui-shell-page .bui-sb-hp-bar { position: absolute; left: 0; bottom: 0; height: 2.5px; background: var(--b-pink); z-index: 2; }
-body.bui-shell-page .bui-sb-hp-ov {
-  position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center;
-  font-size: 0.66rem; font-weight: 600; color: #fff; background: rgba(0,0,0,.48); opacity: 0; transition: opacity .15s; cursor: pointer;
-}
-body.bui-shell-page .bui-sb-hp-row:hover .bui-sb-hp-ov { opacity: 1; }
-body.bui-shell-page .bui-sb-hp-info { flex: 1; min-width: 0; }
-body.bui-shell-page .bui-sb-hp-title { font-size: 0.73rem; font-weight: 600; line-height: 1.3; color: var(--b-ink); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-body.bui-shell-page .bui-sb-hp-meta { font-size: 0.64rem; color: var(--b-muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-body.bui-shell-page .bui-sb-hp-login {
-  margin: 3px 2px 2px; border: 0; background: var(--b-pink-soft); color: var(--b-pink-deep);
-  font-size: 0.7rem; font-weight: 600; padding: 4px 10px; border-radius: 20px; cursor: pointer;
-}
-body.bui-shell-page .bui-sb-hp-login:hover { background: #ffe1eb; }
-
-body.bui-shell-page .bui-sb-up-body { display: flex; flex-direction: column; gap: 1px; max-height: 150px; overflow-y: auto; scrollbar-width: thin; }
-body.bui-shell-page .bui-sb-mod .bui-uph-card {
-  position: relative; display: flex; align-items: center; gap: 8px; padding: 5px 6px;
-  background: transparent; border: 1px solid transparent; border-radius: 8px; cursor: pointer; transition: background .14s;
-}
-body.bui-shell-page .bui-sb-mod .bui-uph-card:hover { background: #f6f7f9; border-color: transparent; }
-body.bui-shell-page .bui-sb-mod .bui-uph-card.active { background: #f4f5f7; border-color: transparent; }
-body.bui-shell-page .bui-sb-mod .bui-uph-av {
-  position: relative; width: 28px; height: 28px; border-radius: 50%; overflow: hidden; flex-shrink: 0;
-  background: #eef1f5; display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 700; color: var(--b-text2);
-}
-body.bui-shell-page .bui-sb-mod .bui-uph-av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-body.bui-shell-page .bui-sb-mod .bui-uph-info { min-width: 0; flex: 1; }
-body.bui-shell-page .bui-sb-mod .bui-uph-name { font-size: 0.76rem; font-weight: 600; color: var(--b-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-body.bui-shell-page .bui-sb-mod .bui-uph-meta { font-size: 0.65rem; color: var(--b-muted); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-body.bui-shell-page .bui-sb-mod .bui-uph-del {
-  position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px;
-  border: 0; background: #fff; color: var(--b-muted); border-radius: 50%; font-size: 12px; line-height: 1;
-  cursor: pointer; display: none; box-shadow: 0 1px 4px rgba(0,0,0,.12); padding: 0;
-}
-body.bui-shell-page .bui-sb-mod .bui-uph-card:hover .bui-uph-del { display: block; }
-body.bui-shell-page .bui-sb-mod .bui-uph-del:hover { color: var(--b-pink-deep); }
-body.bui-shell-page .bui-sb-empty { font-size: 0.7rem; color: var(--b-muted); padding: 5px 4px; line-height: 1.45; }
-
+/* ---------- 列表空态提示 ---------- */
+body.bui-shell-page .bui-sb-empty { font-size: 0.72rem; color: var(--b-muted); padding: 5px 4px; line-height: 1.45; }
 /* 无 UP 上下文时从收藏夹直接跳转字幕分析面板的独立展示模式 */
 body.bui-mode-sub-standalone #result { display: block !important; }
 body.bui-mode-sub-standalone #buiWbtPanel-videos,
@@ -566,10 +495,6 @@ body.bui-shell-page #page-fav .bui-fav-login-tip {
   background: #f7f8fa; padding: 10px 14px; border-radius: 10px; font-size: 0.82rem; color: var(--b-text2); margin-top: 10px;
 }
 
-@media (max-width: 960px) {
-  body.bui-shell-page .bui-sb-mod { display: none !important; }
-  body.bui-shell-page .bui-sidebar { overflow: visible; }
-}
 @media (max-width: 640px) {
   body.bui-shell-page .query-row.bui-feat-search { width: 100%; }
   body.bui-shell-page #featuredCard { padding: 16px 14px !important; }
@@ -581,10 +506,7 @@ body.bui-shell-page #page-fav .bui-fav-login-tip {
   body.bui-shell-page #page-fav .bui-fav-fgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 }
 
-/* 第四轮微调：单行历史条目对齐滚动高度、统一文件夹卡宽 */
-body.bui-shell-page .bui-sb-hp-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; -webkit-line-clamp: initial; }
-body.bui-shell-page .bui-sb-hp-body { max-height: 194px; }
-body.bui-shell-page .bui-sb-up-body { max-height: 148px; }
+/* 文件夹卡宽统一 */
 body.bui-shell-page #page-fav .bui-fav-fgrid { grid-template-columns: repeat(auto-fill, minmax(160px, 192px)); }
 body.bui-shell-page #page-fav .bui-vc-date { max-width: 104px; overflow: hidden; text-overflow: ellipsis; flex-shrink: 1; }
 @media (max-width: 640px) {

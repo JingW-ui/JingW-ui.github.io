@@ -304,13 +304,6 @@
   // 捕获阶段拦截：在别的页签输入链接解析时，先切回工作台
   document.addEventListener('DOMContentLoaded', function () {
     injectPackButtons();
-    var colBtn = $('buiSbCollapseBtn'), expBtn = $('buiSbExpandBtn');
-    function setCollapsed(c) {
-      document.body.classList.toggle('bui-sb-collapsed', c);
-      if (expBtn) expBtn.style.display = c ? 'inline-flex' : 'none';
-    }
-    if (colBtn) colBtn.addEventListener('click', function () { setCollapsed(true); });
-    if (expBtn) expBtn.addEventListener('click', function () { setCollapsed(false); });
     var qb = $('queryBtn'), qin = $('upInput');
     if (qb) qb.addEventListener('click', function () { BUI.switchTab('work'); }, true);
     if (qin) qin.addEventListener('keydown', function (e) { if (e.key === 'Enter') BUI.switchTab('work'); }, true);
