@@ -10,6 +10,8 @@ The script is designed for a Monday-Friday schedule:
 - Tuesday-Friday updates the same weekly note and increments its rev.
 - Each day's snapshot is stored in tools/biji/data/weekly-hot/<week-start>.json.
 - The generated note is self-contained HTML with Mon-Fri tabs (pure CSS).
+- On Friday, the Friday tab also renders a weekly hot-topic word cloud built from
+  all Mon-Fri brief/platform titles and stores it in the weekly JSON.
 """
 from __future__ import annotations
 
@@ -23,6 +25,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -49,6 +52,38 @@ NOTE_ID = "weekly-hot-note"
 ROOT = Path(__file__).resolve().parents[2]
 BIJI_HTML = ROOT / "tools" / "biji" / "index.html"
 DATA_DIR = ROOT / "tools" / "biji" / "data" / "weekly-hot"
+WORDCLOUD_LIMIT = 32
+WORDCLOUD_STOPWORDS = {
+    "全国", "全球", "世界", "今年", "明年", "去年", "今天", "明天", "昨天", "近日", "日前",
+    "目前", "当前", "未来", "今日", "本周", "上午", "下午", "晚上", "凌晨", "小时", "分钟",
+    "时间", "时候", "消息", "新闻", "视频", "报道", "记者", "网友", "官方", "部门", "方面",
+    "问题", "情况", "工作", "人员", "事件", "功能", "流程", "方案", "专项", "仪式", "活动",
+    "会议", "结果", "原因", "影响", "内容", "部分", "地区", "地方", "企业", "公司", "集团",
+    "平台", "用户", "市场", "行业", "产业", "产品", "服务", "系统", "技术", "数据", "项目",
+    "建设", "发展", "管理", "应用", "模式", "能力", "水平", "质量", "效率", "标准", "要求",
+    "通知", "公告", "声明", "回应", "表示", "发布", "宣布", "举行", "召开", "开展", "推进",
+    "加强", "推动", "启动", "实施", "完成", "实现", "达到", "超过", "增长", "下降", "上升",
+    "回落", "同比", "环比", "左右", "以上", "以下", "以及", "关于", "对于", "通过", "进行",
+    "持续", "继续", "进一步", "全面", "相关", "有关", "主要", "重要", "最新", "首次", "第一",
+    "多个", "多地", "各地", "我们", "你们", "他们", "自己", "什么", "怎么", "如何", "为什么",
+    "哪些", "是否", "可以", "可能", "需要", "应该", "已经", "正在", "还是", "但是", "因为",
+    "所以", "如果", "虽然", "而且", "或者", "并且", "其中", "同时", "此外", "不过", "对于",
+    "一项", "一项项", "有关", "有关方面", "有关人员", "同比增长", "环比增长", "数据显示",
+    "个人", "所有人", "会会", "规上", "大头", "规范", "深化", "办理", "通报", "警方", "未果",
+    "针对性", "措施", "建议", "活力", "消费", "年度", "十大", "国际", "全程", "局地", "北部",
+    "法案", "整治", "清理", "增长", "下降", "同比", "环比", "经济", "社会", "国家", "城市",
+    "农村", "学校", "学生", "家长", "专家", "学者", "研究", "报告", "调查", "结果", "影响",
+}
+WORDCLOUD_USER_WORDS = [
+    "工信部", "统计局", "税务总局", "国家统计局", "发改委", "央行", "证监会", "商务部",
+    "外交部", "国防部", "教育部", "卫健委", "应急管理部", "国台办", "网信办", "市场监管总局",
+    "国铁集团", "中央气象台", "中国气象局", "国家发改委", "最高人民法院", "最高人民检察院",
+]
+WORDCLOUD_EN_STOPWORDS = {
+    "the", "a", "an", "and", "or", "of", "to", "in", "on", "for", "with", "is", "are",
+    "was", "were", "by", "at", "from", "as", "it", "this", "that", "new", "via",
+}
+_JIEBA_STATE = {"tried": False, "pseg": None}
 
 
 def e(value) -> str:
@@ -420,6 +455,179 @@ def merge_day(payload: dict, day: dict) -> dict:
     return payload
 
 
+def _get_pseg():
+    if not _JIEBA_STATE["tried"]:
+        _JIEBA_STATE["tried"] = True
+        try:
+            import logging
+            import jieba
+            import jieba.posseg as pseg
+            jieba.setLogLevel(logging.ERROR)
+            for word in WORDCLOUD_USER_WORDS:
+                jieba.add_word(word, freq=200000, tag="nt")
+            _JIEBA_STATE["pseg"] = pseg
+        except Exception:  # noqa: BLE001
+            _JIEBA_STATE["pseg"] = None
+    return _JIEBA_STATE["pseg"]
+
+
+def _normalize_cloud_token(word: str, is_eng: bool) -> str | None:
+    word = word.strip(" \t\r\n\"'“”‘’()（）[]【】《》<>·,，。；;：:！!？?、")
+    if not word:
+        return None
+    if is_eng:
+        if len(word) < 2 or not re.match(r"^[A-Za-z][A-Za-z0-9+#.\-]*$", word):
+            return None
+        lower = word.lower()
+        if lower in WORDCLOUD_EN_STOPWORDS:
+            return None
+        if len(word) <= 4 and word.isalpha():
+            return word.upper()
+        return word
+    if not re.match(r"^[\u4e00-\u9fff]{2,}$", word):
+        return None
+    if word in WORDCLOUD_STOPWORDS:
+        return None
+    return word
+
+
+def collect_cloud_tokens(title: str) -> list[str]:
+    text = re.sub(r"\s+", " ", html.unescape(str(title or ""))).strip()
+    if not text:
+        return []
+    tokens: list[str] = []
+    pseg = _get_pseg()
+    if pseg is not None:
+        for pair in pseg.cut(text):
+            word = str(pair.word or "").strip()
+            flag = str(pair.flag or "")
+            if not word:
+                continue
+            if flag == "eng" or (re.match(r"^[A-Za-z][A-Za-z0-9+#.\-]*$", word) and len(word) >= 2):
+                norm = _normalize_cloud_token(word, True)
+            elif flag.startswith("n") or flag in {"vn", "j", "l", "i", "an"}:
+                norm = _normalize_cloud_token(word, False)
+            else:
+                continue
+            if norm:
+                tokens.append(norm)
+        return tokens
+    # Fallback when jieba is unavailable: Chinese bigrams + ASCII words.
+    for seg in re.findall(r"[\u4e00-\u9fff]{2,}", text):
+        for i in range(len(seg) - 1):
+            norm = _normalize_cloud_token(seg[i:i + 2], False)
+            if norm:
+                tokens.append(norm)
+    for eng in re.findall(r"[A-Za-z][A-Za-z0-9+#.\-]{1,}", text):
+        norm = _normalize_cloud_token(eng, True)
+        if norm:
+            tokens.append(norm)
+    return tokens
+
+
+def build_weekly_wordcloud(payload: dict) -> dict:
+    counts: Counter[str] = Counter()
+    days_count = 0
+    titles_count = 0
+    days_map = payload.get("days") or {}
+    for day_iso in sorted(days_map):
+        day = days_map.get(day_iso) or {}
+        day_titles = 0
+        for item in day.get("brief") or []:
+            if isinstance(item, dict) and item.get("title"):
+                day_titles += 1
+                counts.update(collect_cloud_tokens(item["title"]))
+        platforms = day.get("platforms") or {}
+        for source in PLATFORM_ORDER:
+            for item in platforms.get(source) or []:
+                if isinstance(item, dict) and item.get("title"):
+                    day_titles += 1
+                    counts.update(collect_cloud_tokens(item["title"]))
+        if day_titles:
+            days_count += 1
+            titles_count += day_titles
+    ranked = sorted(counts.items(), key=lambda kv: (-kv[1], -len(kv[0]), kv[0]))
+    words = [{"word": word, "count": count} for word, count in ranked[:WORDCLOUD_LIMIT]]
+    return {
+        "days": days_count,
+        "titles": titles_count,
+        "words": words,
+        "scope": "brief+platforms",
+    }
+
+
+def _cloud_display_order(items: list[dict]) -> list[dict]:
+    """Mix large/medium/small terms deterministically so the cloud spreads visually."""
+    pool = list(items)
+    out = []
+    while pool:
+        out.append(pool.pop(0))
+        if pool:
+            out.append(pool.pop(len(pool) // 2))
+        if pool:
+            out.append(pool.pop())
+    return out
+
+
+def render_wordcloud_block(cloud: dict) -> str:
+    words = [w for w in (cloud.get("words") or []) if w.get("word") and w.get("count")]
+    if not words:
+        return ""
+    max_count = max(int(w["count"]) for w in words)
+    min_count = min(int(w["count"]) for w in words)
+    ranked = []
+    for idx, item in enumerate(words):
+        word = str(item["word"])
+        count = int(item["count"])
+        if max_count == min_count:
+            size = 17
+        else:
+            ratio = (count - min_count) / max(1, max_count - min_count)
+            size = round(13 + (ratio ** 0.6) * 15)
+        if count >= max_count * 0.75:
+            weight = 800
+        elif count >= max_count * 0.45:
+            weight = 700
+        elif count >= max_count * 0.25:
+            weight = 600
+        else:
+            weight = 500
+        if idx < 3:
+            color = "#0f766e"
+        elif idx < 10:
+            color = "#111827"
+        else:
+            color = "#4b5563"
+        ranked.append({"word": word, "count": count, "size": size, "weight": weight, "color": color})
+    spans = []
+    for w in _cloud_display_order(ranked):
+        spans.append(
+            f'<span class="wh-cloud-word" style="font-size:{w["size"]}px;font-weight:{w["weight"]};color:{w["color"]}" '
+            f'title="{e(w["word"])} · 出现 {w["count"]} 次">{e(w["word"])}</span>'
+        )
+    days = int(cloud.get("days") or 0)
+    titles = int(cloud.get("titles") or 0)
+    meta_bits = []
+    if days:
+        meta_bits.append(f"{days} 天")
+    if titles:
+        meta_bits.append(f"{titles} 条标题")
+    top5 = "、".join(f'{w["word"]} {w["count"]}' for w in ranked[:5])
+    note = "按「今日 60 秒」与平台热点标题词频统计，字号越大出现次数越多。"
+    if top5:
+        note += f" 高频 TOP 5：{top5}。"
+    return (
+        '<div class="wh-block wh-cloud-block">'
+        '<div class="wh-block-head"><h2>本周热点词云</h2>'
+        f'<span class="wh-block-meta">{e(" · ".join(meta_bits))}</span></div>'
+        f'<div class="wh-cloud" role="img" aria-label="本周热点词云，{"、".join(w["word"] for w in ranked[:5])}等高频词">'
+        + "".join(spans)
+        + '</div>'
+        f'<p class="wh-cloud-note">{e(note)}</p>'
+        '</div>'
+    )
+
+
 CSS = r"""
 #weekly-hot-note{max-width:920px;margin:0 auto;color:#111827;font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei","Noto Sans SC",sans-serif;font-size:15px;line-height:1.75}
 #weekly-hot-note *{box-sizing:border-box}
@@ -481,6 +689,10 @@ CSS = r"""
 #weekly-hot-note .wh-repo-desc{margin-top:3px;font-size:12.5px;line-height:1.65;color:#4b5563}
 #weekly-hot-note .wh-repo-meta{display:flex;flex:0 0 auto;align-items:center;gap:10px;padding-top:1px;font-size:11px;color:#6b7280;white-space:nowrap}
 #weekly-hot-note .wh-repo-stars{color:#374151;font-weight:600;font-variant-numeric:tabular-nums}
+#weekly-hot-note .wh-cloud-block{margin:0 0 20px}
+#weekly-hot-note .wh-cloud{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;align-content:center;gap:4px 15px;max-width:780px;min-height:176px;margin:0 auto;padding:18px 12px;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;background:radial-gradient(ellipse at 50% 45%,rgba(15,118,110,.045),rgba(15,118,110,0) 65%)}
+#weekly-hot-note .wh-cloud-word{display:inline-block;line-height:1.25;letter-spacing:-.01em;white-space:nowrap;cursor:default}
+#weekly-hot-note .wh-cloud-note{margin:8px 0 0;font-size:10.5px;line-height:1.65;color:#9ca3af;text-align:center}
 #weekly-hot-note .wh-platforms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:20px 32px}
 #weekly-hot-note .wh-pf{min-width:0;padding:0;border:0;background:transparent}
 #weekly-hot-note .wh-pf-head{display:flex;align-items:center;gap:8px;margin:0 0 4px;padding-bottom:8px;border-bottom:1px solid #d1d5db}
@@ -521,6 +733,8 @@ CSS = r"""
   #weekly-hot-note .wh-repo-name{font-size:13.5px}
   #weekly-hot-note .wh-repo-desc{font-size:12px;line-height:1.6}
   #weekly-hot-note .wh-repo-meta{gap:7px;padding-top:1px;font-size:10.5px}
+  #weekly-hot-note .wh-cloud{min-height:150px;padding:14px 4px;gap:3px 10px}
+  #weekly-hot-note .wh-cloud-note{text-align:left}
   #weekly-hot-note .wh-pf li{font-size:13px}
 }
 """.strip()
@@ -559,6 +773,11 @@ def render_note_html(payload: dict, week_start: date, week_end: date, selected_i
             f'<span class="wh-stamp">{e(stamp)} 更新</span>',
             "</div>",
         ]
+        if d.weekday() == 4:
+            cloud = payload.get("wordcloud") or build_weekly_wordcloud(payload)
+            cloud_html = render_wordcloud_block(cloud)
+            if cloud_html:
+                parts.append(cloud_html)
         brief = data.get("brief") or []
         if brief:
             parts.append('<div class="wh-block"><div class="wh-block-head"><h2>今日 60 秒</h2></div><ol class="wh-brief">')
@@ -798,6 +1017,8 @@ def main() -> int:
     day = fetch_day(run_date)
     payload = load_week_payload(week_start, week_end)
     payload = merge_day(payload, day)
+    if run_date.weekday() == 4:
+        payload["wordcloud"] = build_weekly_wordcloud(payload)
     week_html = render_note_html(payload, week_start, week_end, run_date.isoformat(), run_date)
 
     if args.dry_run:
