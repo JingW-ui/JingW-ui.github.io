@@ -142,6 +142,11 @@
         }).join('')
         + '<div class="bui-set-row"><span>本地语音识别模型（IndexedDB）<small>首次下载约 228 MB</small></span><button type="button" class="btn ghost sm" data-cls="asr-model">清理模型</button></div></div>'
 
+        + '<div class="bui-set-sec"><div class="bui-ai-h">相关链接</div>'
+        + '<a class="bui-set-link" href="https://github.com/JingW-ui/bilibili-up-insight" target="_blank" rel="noopener noreferrer"><span class="bui-set-link-tx"><b>开源仓库</b><small>GitHub · JingW-ui/bilibili-up-insight</small></span><span class="bui-set-link-go">查看 ↗</span></a>'
+        + '<a class="bui-set-link" href="https://jingw-ui.github.io/bilibili-up-insight/" target="_blank" rel="noopener noreferrer"><span class="bui-set-link-tx"><b>安卓端官网</b><small>UP主解析 Android App · 功能介绍与安装包下载</small></span><span class="bui-set-link-go">打开 ↗</span></a>'
+        + '</div>'
+
         + '<div class="bui-set-sec"><div class="bui-ai-h">关于 bilibili-up-insight</div><p class="hint">bilibili-up-insight（UP主解析）Web 版与 Android App 同源，提供 UP 主创作画像、合集/投稿拆解、字幕五视图与本地语音转字幕、弹幕分析、音频下载与音乐库、收藏夹聚合和数据包库。登录凭证与所有缓存只保存在当前浏览器，中继仅做只读转发。</p><p class="hint" style="margin-top:6px">本站为个人学习研究工具，与哔哩哔哩官方无关。</p></div>';
 
       m.body.querySelectorAll('[data-cls]').forEach(function (b) {
