@@ -58,7 +58,7 @@
       + '<button type="button" class="btn" data-sub-act="land-jump">提取字幕</button></div>'
       + '<div class="btp-feat-grid">'
       + '<div class="btp-feat-card"><b>一键提取字幕</b><span>自动匹配可用字幕；没有现成字幕时自动识别视频语音，不用手动选择字幕来源</span></div>'
-      + '<div class="btp-feat-card"><b>文稿整理与去口头禅</b><span>自动合并碎句、补标点分段、剔除「嗯啊那个」等独立语气词，直接当口播稿</span></div>'
+      + '<div class="btp-feat-card"><b>文稿整理与去口头禅</b><span>自动合并碎句、补标点分段、剔除「嗯啊那个」等独立语气词，直接当口播稿，支持沉浸式全屏阅读</span></div>'
       + '<div class="btp-feat-card"><b>AI 总结与章节大纲</b><span>一句话总结、核心要点、可点击跳转播放的章节时间线与关键词提炼</span></div>'
       + '<div class="btp-feat-card"><b>语速 / 密度 / 词云画像</b><span>统计平均字数、语速、字幕密度与停顿，提取高频词云把握口播风格</span></div>'
       + '<div class="btp-feat-card"><b>音频下载与音乐库</b><span>页内直接流式下载 m4a 音轨（带进度条与取消），或一键加入音乐库歌词播放</span></div>'
@@ -475,6 +475,7 @@
       else if (act === 'add-music') BUI.addToMusic({ bvid: st.bvid, cid: st.cid, title: pageTitle(st), pic: st.info && st.info.pic, owner: st.info && st.info.owner, duration: st.info && st.info.duration }, { autoplay: false });
       else if (act === 'copy-full') copyAll(st, 'full');
       else if (act === 'copy-script') copyAll(st, 'script');
+      else if (act === 'read-immersive') openImmersiveReader(st);
       else if (act === 'export-srt') BUI.downloadText(BUI.buildSrt(st.cues), BUI.safeFileName(pageTitle(st)) + '.srt', 'application/x-subrip');
       else if (act === 'export-txt') BUI.downloadText(st.cues.map(function (c) { return c.content; }).join('\n'), BUI.safeFileName(pageTitle(st)) + '_字幕.txt');
       else if (act === 'export-txt-timeline') BUI.downloadText(st.cues.map(function (c) { return '[' + BUI.fmtClockMs(c.from * 1000) + '] ' + c.content; }).join('\n'), BUI.safeFileName(pageTitle(st)) + '_时间轴字幕.txt');
@@ -648,8 +649,8 @@
         + '<span class="btp-vmeta-item">UP 主 · ' + esc(st.info.owner || '未知') + '</span>'
         + '<span class="btp-vmeta-item">共 ' + st.info.pages.length + ' P</span>'
         + (st.cues.length ? ('<span class="btp-vmeta-item btp-vmeta-count">已提取 <b>' + st.cues.length + '</b> 条字幕' + (lastTo ? (' · 覆盖至 ' + fmtSec(lastTo)) : '') + '</span>') : '')
-        + '</div></div></div>'
-        + '<div class="bui-sub-toolbar">'
+        + '</div></div>'
+        + '<div class="bui-sub-toolbar btp-vcard-actions">'
         + '<div class="sub-tb-left">'
         + (st.info.pages.length > 1 ? '<select class="sel" id="buiSubPageSel" aria-label="分 P 选择">' + pageOpts + '</select>' : '')
         + (showTrackSel ? '<select class="sel" id="buiSubTrackSel" aria-label="字幕语言选择">' + trackOpts + '</select>' : '')
@@ -661,7 +662,7 @@
         + '<button type="button" class="btn ghost sm" data-sub-act="go-dm">弹幕分析</button>'
         + '<button type="button" class="btn ghost sm" data-sub-act="open-subtool">更多格式 ↗</button>'
         + '</div>'
-        + '</div><div id="buiAudioDlBar"></div>';
+        + '</div></div><div id="buiAudioDlBar"></div>';
     }
 
     if (st.loading && !st.info) {
@@ -714,7 +715,7 @@
           var sc = BUI.buildSubtitleScript(st.cues);
           bodyHtml += '<div class="sub-panel sub-script-panel">'
             + '<div class="sub-panel-head"><div class="sub-panel-title">整理后的口播文稿<span class="sub-panel-hint">' + sc.paragraphs.length + ' 个自然段 · 约 ' + fmtExact(sc.charCount) + ' 字 · 已去除 ' + sc.removedFillerCount + ' 条独立语气词、自动补标点与分段</span></div>'
-            + '<div class="sub-actions"><button type="button" class="btn sm sub-btn-soft" data-sub-act="copy-script">复制文稿</button><button type="button" class="btn ghost sm" data-sub-act="export-script">导出文稿 TXT</button></div></div>'
+            + '<div class="sub-actions"><button type="button" class="btn ghost sm sub-btn-reader" data-sub-act="read-immersive" title="全屏沉浸阅读"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>沉浸阅读</button><button type="button" class="btn sm sub-btn-soft" data-sub-act="copy-script">复制文稿</button><button type="button" class="btn ghost sm" data-sub-act="export-script">导出文稿 TXT</button></div></div>'
             + '<div class="sub-reading bui-script-box">' + sc.paragraphs.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div>'
             + '</div>';
         } else if (st.tab === 'text') {
@@ -746,6 +747,103 @@
       }
     }
     if (st.tab === 'style' && !st.autoAsr) scheduleSubCloudLayout();
+  }
+
+  /* ================= 文稿 · 沉浸式全屏阅读 ================= */
+  var readerEl = null, readerKeyHandler = null, readerReturnFocus = null;
+
+  function updateReaderProgress() {
+    if (!readerEl) return;
+    var scroller = readerEl.querySelector('.bui-reader-scroll');
+    var bar = readerEl.querySelector('.bui-reader-progress i');
+    var pctEl = readerEl.querySelector('.bui-reader-pct');
+    if (!scroller || !bar || !pctEl) return;
+    var max = scroller.scrollHeight - scroller.clientHeight;
+    var pct = max > 4 ? Math.max(0, Math.min(100, Math.round(scroller.scrollTop / max * 100))) : 100;
+    bar.style.width = pct + '%';
+    pctEl.textContent = pct + '%';
+  }
+
+  function closeImmersiveReader(instant) {
+    if (readerKeyHandler) { document.removeEventListener('keydown', readerKeyHandler, true); readerKeyHandler = null; }
+    var el = readerEl; readerEl = null;
+    document.body.classList.remove('bui-reader-open');
+    if (el) {
+      if (instant) el.remove();
+      else {
+        el.classList.remove('open');
+        setTimeout(function () { if (el.parentNode) el.remove(); }, 240);
+      }
+    }
+    if (readerReturnFocus && readerReturnFocus.focus) {
+      try { readerReturnFocus.focus({ preventScroll: true }); } catch (e) { /* 忽略 */ }
+    }
+    readerReturnFocus = null;
+  }
+
+  function openImmersiveReader(st) {
+    if (!st || !st.cues || !st.cues.length) { toast('暂无可阅读的文稿'); return; }
+    var sc = BUI.buildSubtitleScript(st.cues);
+    if (!sc || !sc.paragraphs || !sc.paragraphs.length) { toast('暂无可阅读的文稿'); return; }
+    closeImmersiveReader(true);
+    readerReturnFocus = document.activeElement;
+    var title = pageTitle(st);
+    var fs = Number(BUI.lsGet('bui-reader-fs', 18)) || 18;
+    fs = Math.max(16, Math.min(24, fs));
+
+    var overlay = document.createElement('div');
+    overlay.className = 'bui-reader';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', '沉浸式阅读：' + title);
+    overlay.style.setProperty('--rd-fs', fs + 'px');
+    overlay.innerHTML = '<div class="bui-reader-progress" aria-hidden="true"><i></i></div>'
+      + '<div class="bui-reader-bar">'
+      +   '<div class="bui-reader-title">' + esc(title) + '</div>'
+      +   '<div class="bui-reader-tools">'
+      +     '<span class="bui-reader-pct" aria-label="阅读进度">0%</span>'
+      +     '<button type="button" class="bui-reader-btn" data-reader-act="font-dec" title="减小字号" aria-label="减小字号">A-</button>'
+      +     '<button type="button" class="bui-reader-btn" data-reader-act="font-inc" title="增大字号" aria-label="增大字号">A+</button>'
+      +     '<button type="button" class="bui-reader-btn close" data-reader-act="close" title="退出阅读（Esc）">退出 <kbd>Esc</kbd></button>'
+      +   '</div>'
+      + '</div>'
+      + '<div class="bui-reader-scroll" tabindex="0">'
+      +   '<article class="bui-reader-paper">'
+      +     '<h1 class="bui-reader-h1">' + esc(title) + '</h1>'
+      +     '<div class="bui-reader-meta">' + sc.paragraphs.length + ' 个自然段 · 约 ' + fmtExact(sc.charCount) + ' 字</div>'
+      +     '<div class="bui-reader-body">' + sc.paragraphs.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div>'
+      +     '<div class="bui-reader-end">— 全文完 —</div>'
+      +   '</article>'
+      + '</div>';
+
+    overlay.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-reader-act]');
+      if (!btn) return;
+      var a = btn.getAttribute('data-reader-act');
+      if (a === 'close') { closeImmersiveReader(); return; }
+      if (a === 'font-dec' || a === 'font-inc') {
+        var curFs = parseInt(overlay.style.getPropertyValue('--rd-fs'), 10) || 18;
+        var nextFs = Math.max(16, Math.min(24, curFs + (a === 'font-inc' ? 2 : -2)));
+        if (nextFs === curFs) return;
+        overlay.style.setProperty('--rd-fs', nextFs + 'px');
+        BUI.lsSet('bui-reader-fs', nextFs);
+        updateReaderProgress();
+      }
+    });
+
+    document.body.appendChild(overlay);
+    readerEl = overlay;
+    document.body.classList.add('bui-reader-open');
+    var scroller = overlay.querySelector('.bui-reader-scroll');
+    if (scroller) scroller.addEventListener('scroll', updateReaderProgress, { passive: true });
+    readerKeyHandler = function (e) {
+      if (e.key === 'Escape') { e.preventDefault(); closeImmersiveReader(); }
+    };
+    document.addEventListener('keydown', readerKeyHandler, true);
+    void overlay.offsetWidth;
+    overlay.classList.add('open');
+    try { if (scroller) scroller.focus({ preventScroll: true }); } catch (e) { /* 忽略 */ }
+    updateReaderProgress();
   }
 
   function renderAiView(st) {
