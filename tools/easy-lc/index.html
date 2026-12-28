@@ -365,6 +365,11 @@ body.mob-list-open .mob-list-bar { display: flex; align-items: center; justify-c
 .code-glyph { font-family: var(--mono); font-size: 12px; font-weight: 800; color: var(--green); letter-spacing: -0.8px; line-height: 1; }
 .code-title { font-size: 13px; font-weight: 700; color: var(--text); line-height: 1; }
 .code-lang { margin-left: 2px; padding-left: 10px; border-left: 1px solid var(--border); font-size: 11.5px; color: var(--text-3); line-height: 1; }
+.code-head-right { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.code-reset-btn { appearance: none; border: none; border-radius: 6px; padding: 5px 8px; background: transparent; font: inherit; font-size: 12px; color: var(--text-3); line-height: 1; cursor: pointer; white-space: nowrap; transition: var(--transition); }
+.code-reset-btn:hover, .code-reset-btn:active { background: var(--hover); color: var(--text); }
+.code-reset-btn:focus-visible { outline: 2px solid var(--green); outline-offset: -2px; }
+.code-reset-btn:disabled { opacity: 0.45; cursor: default; pointer-events: none; }
 .code-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; border: none; border-radius: 6px; background: transparent; color: var(--text-3); cursor: pointer; transition: var(--transition); }
 .code-icon-btn:hover, .code-icon-btn:active { background: var(--hover); color: var(--text); }
 .code-icon-btn:focus-visible { outline: 2px solid var(--green); outline-offset: -2px; }
@@ -374,7 +379,7 @@ body.mob-list-open .mob-list-bar { display: flex; align-items: center; justify-c
 .code-icon-btn.on .icon-collapse { display: block; }
 .code-editor-area { position: relative; background: #fff; flex: 1; min-height: 0; }
 .code-gutter { position: absolute; top: 0; left: 0; bottom: 0; z-index: 2; width: 46px; padding: 14px 10px 14px 0; overflow: hidden; background: #fcfcfc; border-right: 1px solid #f1f1f2; font-family: var(--mono); font-size: 12px; line-height: 21px; color: #a0a0a5; text-align: right; white-space: pre; user-select: none; pointer-events: none; }
-.practice-editor, .practice-highlight { margin: 0; padding: 14px 18px 14px 58px; font-family: var(--mono); font-size: 13px; line-height: 21px; tab-size: 4; white-space: pre; letter-spacing: normal; word-spacing: normal; }
+.practice-editor, .practice-highlight { margin: 0; padding: 14px 18px 14px 58px; font-family: var(--mono); font-size: 13px; line-height: 21px; tab-size: 2; white-space: pre; letter-spacing: normal; word-spacing: normal; }
 .practice-highlight { position: absolute; inset: 0; overflow: hidden; pointer-events: none; color: var(--text); background: #fff; }
 .practice-highlight code { display: block; font: inherit; white-space: pre; }
 .practice-editor { position: relative; z-index: 1; display: block; width: 100%; height: 100%; min-height: 0; resize: none; border: none; border-radius: 0; background: transparent; color: transparent; -webkit-text-fill-color: transparent; caret-color: var(--text); overflow: auto; outline: none; -webkit-overflow-scrolling: touch; }
@@ -582,6 +587,7 @@ body.is-resizing-code, body.is-resizing-code * { cursor: row-resize !important; 
     .code-shell { flex: none; min-height: 0; border: 1px solid var(--border); border-radius: 10px; }
     .code-shell:focus-within { border-color: #c9c9c9; box-shadow: 0 0 0 2px #f2f2f3; }
     .code-head { height: 38px; padding: 0 6px 0 11px; }
+    .code-reset-btn { padding: 4px 6px; font-size: 11.5px; }
     .code-editor-area { flex: none; }
     .code-gutter { width: 38px; padding: 12px 8px 12px 0; font-size: 11.5px; line-height: 20px; }
     .practice-editor, .practice-highlight { padding: 12px 12px 12px 46px; font-size: 12.5px; line-height: 20px; }
@@ -741,10 +747,13 @@ body.is-resizing-code, body.is-resizing-code * { cursor: row-resize !important; 
                                         <span class="code-title">代码</span>
                                         <span class="code-lang">Python 3</span>
                                     </div>
-                                    <button class="code-icon-btn" id="lcPracticeFull" type="button" title="全屏编辑" aria-label="全屏编辑" aria-pressed="false">
-                                        <svg class="icon-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
-                                        <svg class="icon-collapse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8H5a2 2 0 0 1-2-2V3M16 8h3a2 2 0 0 0 2-2V3M8 16H5a2 2 0 0 0-2 2v3M16 16h3a2 2 0 0 1 2 2v3"/></svg>
-                                    </button>
+                                    <div class="code-head-right">
+                                        <button class="code-reset-btn" id="lcPracticeReset" type="button" title="重置为初始模板">重置模板</button>
+                                        <button class="code-icon-btn" id="lcPracticeFull" type="button" title="全屏编辑" aria-label="全屏编辑" aria-pressed="false">
+                                            <svg class="icon-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+                                            <svg class="icon-collapse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8H5a2 2 0 0 1-2-2V3M16 8h3a2 2 0 0 0 2-2V3M8 16H5a2 2 0 0 0-2 2v3M16 16h3a2 2 0 0 1 2 2v3"/></svg>
+                                        </button>
+                                    </div>
                                 </div>
                                 <div class="code-editor-area" id="lcCodeEditorArea">
                                     <div class="code-gutter" id="lcCodeGutter" aria-hidden="true">1</div>
@@ -762,7 +771,6 @@ body.is-resizing-code, body.is-resizing-code * { cursor: row-resize !important; 
                             <div class="practice-bottom">
                                 <div class="practice-bar">
                                     <button class="action-btn practice-btn-run" id="lcPracticeRun" type="button">运行并判题</button>
-                                    <button class="action-btn" id="lcPracticeReset" type="button">重置模板</button>
                                     <button class="action-btn" id="lcPracticeCopy" type="button">复制代码</button>
                                     <div class="practice-nav">
                                         <button class="action-btn" id="lcPrev" type="button">← 上一题</button>
@@ -2588,7 +2596,7 @@ body.is-resizing-code, body.is-resizing-code * { cursor: row-resize !important; 
         var line = lines[row];
         var col = 0;
         for (var i = 0; i < line.length; i++) {
-            if (line.charAt(i) === '\t') col += 4 - (col % 4);
+            if (line.charAt(i) === '\t') col += 2 - (col % 2);
             else col++;
         }
         var cs = getComputedStyle(editor);
@@ -2815,7 +2823,7 @@ body.is-resizing-code, body.is-resizing-code * { cursor: row-resize !important; 
             var lineStart = val.lastIndexOf('\n', start - 1) + 1;
             var col = start - lineStart;
             if (!shift) {
-                var n = 4 - (col % 4);
+                var n = 2 - (col % 2);
                 replaceRange(start, end, new Array(n + 1).join(' '), start + n, start + n);
                 return;
             }
@@ -2824,7 +2832,7 @@ body.is-resizing-code, body.is-resizing-code * { cursor: row-resize !important; 
             if (lineEnd < 0) lineEnd = val.length;
             var range = lineRangeOf(val, start, start);
             var block = val.slice(range.start, range.end);
-            var m = block.match(/^( {1,4}|\t)/);
+            var m = block.match(/^( {1,2}|\t)/);
             if (!m) return;
             var removed = m[0].length;
             var newBlock = block.slice(removed);
@@ -2838,9 +2846,9 @@ body.is-resizing-code, body.is-resizing-code * { cursor: row-resize !important; 
         for (var i = 0; i < lines.length; i++) {
             var oldLine = lines[i], newLine = oldLine;
             if (!shift) {
-                if (oldLine.trim().length) newLine = '    ' + oldLine;
+                if (oldLine.trim().length) newLine = '  ' + oldLine;
             } else {
-                var rm = oldLine.match(/^( {1,4}|\t)/);
+                var rm = oldLine.match(/^( {1,2}|\t)/);
                 if (rm) newLine = oldLine.slice(rm[0].length);
             }
             var d = newLine.length - oldLine.length;
@@ -2874,13 +2882,13 @@ body.is-resizing-code, body.is-resizing-code * { cursor: row-resize !important; 
         var prevCh = val.charAt(start - 1), nextCh = val.charAt(start);
         var openClose = { '(': ')', '[': ']', '{': '}' };
         if (openClose[prevCh] && nextCh === openClose[prevCh]) {
-            var inner = indent + '    ';
+            var inner = indent + '  ';
             var text = '\n' + inner + '\n' + indent;
             replaceRange(start, start, text, start + 1 + inner.length, start + 1 + inner.length);
             return;
         }
         var trimmed = line.replace(/[ \t]+$/, '');
-        if (trimmed.endsWith(':')) indent += '    ';
+        if (trimmed.endsWith(':')) indent += '  ';
         replaceRange(start, start, '\n' + indent, start + 1 + indent.length, start + 1 + indent.length);
     }
     function handlePairBackspace(editor) {
@@ -2924,12 +2932,12 @@ body.is-resizing-code, body.is-resizing-code * { cursor: row-resize !important; 
                 var before = val.slice(0, start);
                 var ls = before.lastIndexOf('\n') + 1;
                 var linePrefix = before.slice(ls);
-                if (linePrefix.length >= 4 && /^ +$/.test(linePrefix)) {
+                if (linePrefix.length >= 2 && /^ +$/.test(linePrefix)) {
                     var st = pyScanState(val, start);
                     if (st.state === 'code') {
                         e.preventDefault();
                         hideSuggest();
-                        var back = Math.min(4, linePrefix.length);
+                        var back = Math.min(2, linePrefix.length);
                         replaceRange(start - back, start, ch, start - back + 1, start - back + 1);
                         return true;
                     }
