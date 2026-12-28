@@ -2903,6 +2903,21 @@ body.is-resizing-code, body.is-resizing-code * { cursor: row-resize !important; 
         }
         return false;
     }
+    function handleIndentBackspace(editor) {
+        var val = editor.value || '', start = editor.selectionStart;
+        if (start <= 0) return false;
+        var before = val.slice(0, start);
+        var lineStart = before.lastIndexOf('\n') + 1;
+        var linePrefix = before.slice(lineStart);
+        if (!linePrefix || !/^ +$/.test(linePrefix)) return false;
+        // 行首缩进区按 2 空格制表位回退：偶数位退 2 格，奇数位退 1 格（对齐上一个制表位）
+        var col = linePrefix.length;
+        var back = col % 2 === 0 ? 2 : 1;
+        back = Math.min(back, col);
+        hideSuggest();
+        replaceRange(start - back, start, '', start - back, start - back);
+        return true;
+    }
     function handleAutoPairKey(e, editor) {
         var ch = e.key;
         if (!ch || ch.length !== 1) return false;
@@ -3041,6 +3056,7 @@ body.is-resizing-code, body.is-resizing-code * { cursor: row-resize !important; 
         if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleEditorEnter(editor); return; }
         if (e.key === 'Backspace' && !e.ctrlKey && !e.metaKey && !e.altKey && editor.selectionStart === editor.selectionEnd) {
             if (handlePairBackspace(editor)) { e.preventDefault(); return; }
+            if (handleIndentBackspace(editor)) { e.preventDefault(); return; }
             return;
         }
         if (!e.ctrlKey && !e.metaKey && !e.altKey && !editor.readOnly) {
