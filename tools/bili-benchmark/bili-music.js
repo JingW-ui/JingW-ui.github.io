@@ -14,7 +14,7 @@
     audio: null, currentBvid: '', queue: [], playing: false, mode: 'order', // order | random | loop-one
     lyrics: [], lyricDoc: '', lyricLoading: false, lyricError: '', lyricNoSub: false,
     previewMode: false, previewIdx: -1, previewEverLeft: false, activeLyricIdx: -1,
-    programmaticScroll: false, scrollTimer: null, openOverlay: false, lyricFocus: false,
+    programmaticScroll: false, scrollTimer: null, openOverlay: false,
     loadingAudio: false, audioErr: '', objectUrl: '',
   };
   BUI.player = player;
@@ -99,7 +99,8 @@
     var box = document.querySelector('.bui-lyrics-scroll');
     if (!box || !el) return;
     player.programmaticScroll = true;
-    var target = el.offsetTop - box.clientHeight / 2 + el.offsetHeight / 2;
+    var elRect = el.getBoundingClientRect(), boxRect = box.getBoundingClientRect();
+    var target = box.scrollTop + (elRect.top - boxRect.top) + elRect.height / 2 - box.clientHeight / 2;
     box.scrollTo({ top: Math.max(0, target), behavior: smooth === false ? 'auto' : 'smooth' });
     clearTimeout(player._progT);
     player._progT = setTimeout(function () { player.programmaticScroll = false; }, smooth === false ? 60 : 520);
@@ -313,6 +314,7 @@
     }
     player.lyricLoading = false;
     renderLyricsOnly();
+    if (player.audio) onTimeUpdate();
   }
 
   function cleanLyrics(cues) {
@@ -493,7 +495,6 @@
       else if (p === 'lyric-retry') loadLyrics(player.currentBvid);
       else if (p === 'lyric-script') { if (player.currentBvid) { BUI.closePlayerOverlay(); BUI.openSubtitle(player.currentBvid, { tab: 'script' }); } }
       else if (p === 'lyric-asr') { var t = lib.tracks[player.currentBvid]; if (t) { BUI.closePlayerOverlay(); BUI.openSubtitle(t.bvid, { tab: 'asr' }); } }
-      else if (p === 'lyric-focus') { player.lyricFocus = !player.lyricFocus; renderPlayerOverlay(); }
       else if (p === 'exit-preview') exitPreview();
       return;
     }
@@ -576,6 +577,8 @@
   };
   BUI.closePlayerOverlay = function () {
     player.openOverlay = false;
+    player.previewMode = false; player.previewIdx = -1; player.previewEverLeft = false;
+    clearTimeout(player.scrollTimer);
     var ov = document.getElementById('buiPlayerOverlay');
     if (ov) ov.classList.remove('open');
     document.body.classList.toggle('bui-lock', document.querySelectorAll('.bui-mask').length > 0);
@@ -611,25 +614,27 @@
 
   function renderLyricsOnly() {
     var box = document.getElementById('buiLyricsArea');
-    if (box) box.innerHTML = lyricsInnerHtml();
+    if (!box) return;
+    box.classList.toggle('is-empty', !player.lyrics.length);
+    box.innerHTML = lyricsInnerHtml();
   }
 
   function lyricsInnerHtml() {
-    if (player.lyricLoading) return '<div class="bui-sub-loading" style="margin-top:40px"><span class="spinner"></span> 正在拉取字幕歌词…</div>';
-    if (player.audioErr && !player.lyrics.length) return '<div class="warn-box" style="margin:20px">' + esc(player.audioErr) + '</div>';
+    if (player.lyricLoading) return '<div class="bui-pl-state"><span class="spinner"></span><span>正在加载歌词…</span></div>';
+    if (player.audioErr && !player.lyrics.length) return '<div class="warn-box" style="max-width:420px;margin:0 auto">' + esc(player.audioErr) + '</div>';
     if (player.lyrics.length) {
       return '<div class="bui-lyric-lines">' + player.lyrics.map(function (l, i) {
         if (player.previewMode && i === player.previewIdx) {
-          return '<div class="bui-ly preview" data-ly-idx="' + i + '"><span class="bui-ly-time">' + BUI.fmtClockMs(l.from * 1000) + '</span><span class="bui-ly-text">' + esc(l.text) + '</span><button type="button" class="bui-ly-play" data-ly-play-idx="' + i + '" title="跳到此句播放" aria-label="跳到此句播放"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button></div>';
+          return '<div class="bui-ly preview" data-ly-idx="' + i + '"><span class="bui-ly-time">' + BUI.fmtClockMs(l.from * 1000) + '</span><span class="bui-ly-text">' + esc(l.text) + '</span><button type="button" class="bui-ly-play" data-ly-play-idx="' + i + '" title="跳到此句播放" aria-label="跳到此句播放"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button></div>';
         }
         return '<div class="bui-ly' + (i === player.activeLyricIdx ? ' active' : '') + '" data-ly-idx="' + i + '">' + esc(l.text) + '</div>';
       }).join('') + '</div>';
     }
     if (player.lyricError || player.lyricNoSub || player.lyricDoc) {
       var msg = player.lyricError ? esc(player.lyricError) : (player.lyricNoSub && player.lyricDoc ? '字幕已加载但没有可用歌词文本（可能全是舞台提示）' : '当前曲目暂未获取到 B 站字幕，无法直接生成同步歌词。');
-      return '<div class="bui-empty-box" style="margin:24px auto;max-width:380px"><p>' + msg + '</p><p class="hint" style="margin-top:6px">提示：B 站字幕拉取需登录 B 站（右上角头像扫码登录）；纯音乐或无字幕视频可点下方「本地语音识别生成歌词」，音频在浏览器本地识别。</p><div class="bui-act-row" style="justify-content:center;margin-top:14px;flex-wrap:wrap"><button type="button" class="btn sm" data-p="lyric-retry">重新拉取字幕</button><button type="button" class="btn ghost sm" data-p="lyric-asr">本地语音识别生成歌词</button></div></div>';
+      return '<div class="bui-empty-box" style="max-width:380px"><p>' + msg + '</p><p class="hint" style="margin-top:6px">提示：B 站字幕拉取需登录 B 站（右上角头像扫码登录）；纯音乐或无字幕视频可点下方「本地语音识别生成歌词」，音频在浏览器本地识别。</p><div class="bui-act-row" style="justify-content:center;margin-top:14px;flex-wrap:wrap"><button type="button" class="btn sm" data-p="lyric-retry">重新拉取字幕</button><button type="button" class="btn ghost sm" data-p="lyric-asr">本地语音识别生成歌词</button></div></div>';
     }
-    return '<div class="empty-note" style="padding:30px 16px">歌词加载中…</div>';
+    return '<div class="bui-pl-state"><span class="spinner"></span><span>歌词加载中…</span></div>';
   }
 
   function renderPlayerOverlay() {
@@ -639,21 +644,34 @@
     var t = lib.tracks[player.currentBvid];
     if (!t) { ov.innerHTML = ''; return; }
     var liked = !!lib.liked[t.bvid];
-    var prevTop = ov.querySelector('.bui-lyrics-scroll') ? ov.querySelector('.bui-lyrics-scroll').scrollTop : null;
-    ov.innerHTML = '<div class="bui-pl-top"><button type="button" class="btn ghost sm" data-p="collapse">▾ 收起</button><div class="bui-pl-top-title">音乐库播放 · ' + modeLabel() + '</div><a class="btn ghost sm" href="https://www.bilibili.com/video/' + esc(t.bvid) + '" target="_blank" rel="noopener">B 站原视频 ↗</a></div>'
-      + '<div class="bui-pl-grid' + (player.lyricFocus ? ' lyric-focus' : '') + '">'
-      + '<div class="bui-pl-left">'
-      + '<img class="bui-pl-cover" src="' + esc(picUrl(t.cover)) + '" referrerpolicy="no-referrer" alt="" data-p="lyric-focus" title="点击切换纯歌词大屏">'
-      + '<div class="bui-pl-title">' + esc(t.title) + '</div><div class="bui-pl-owner">UP 主：' + esc(t.owner) + ' · ' + esc(t.bvid) + '</div>'
-      + '<div class="bui-act-row" style="justify-content:center;margin-top:12px;flex-wrap:wrap"><button type="button" class="bui-chip-act' + (liked ? ' liked' : '') + '" data-p="like-cur">' + (liked ? '♥ 已喜欢' : '♡ 喜欢') + '</button><button type="button" class="bui-chip-act" data-p="export-cur">导出本地 m4a</button><button type="button" class="bui-chip-act" data-p="lyric-script">查看字幕文稿</button></div>'
-      + (player.audioErr ? '<div class="warn-box" style="margin-top:10px;font-size:.78rem">' + esc(player.audioErr) + '</div>' : '')
-      + '<div class="bui-pl-seek"><input type="range" class="js-m-progress" min="0" max="1000" value="0"><div class="bui-pl-times"><span class="js-m-cur">00:00</span><span class="js-m-dur">00:00</span></div></div>'
-      + '<div class="bui-pl-main-ctrl"><button type="button" class="bui-pl-cbtn" data-p="mode" title="切换循环模式">' + (player.mode === 'loop-one' ? '单曲' : player.mode === 'random' ? '随机' : '循环') + '</button><button type="button" class="bui-pl-cbtn lg" data-p="prev" title="上一首">⏮</button><button type="button" class="bui-pl-play" data-p="toggle" aria-label="' + (player.playing ? '暂停' : '播放') + '">' + (player.playing ? '❚❚' : '▶') + '</button><button type="button" class="bui-pl-cbtn lg" data-p="next" title="下一首">⏭</button><button type="button" class="bui-pl-cbtn" data-p="lyric-focus" title="纯歌词模式">歌词</button></div>'
+    var hasLyrics = player.lyrics.length > 0;
+    var prevBox = ov.querySelector('.bui-lyrics-scroll');
+    var prevTop = prevBox ? prevBox.scrollTop : null;
+    var playIcon = player.playing
+      ? '<svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden="true"><rect x="7" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>'
+      : '<svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+    ov.innerHTML = '<div class="bui-pl-top">'
+      + '<button type="button" class="bui-pl-top-btn" data-p="collapse" title="收起播放页" aria-label="收起播放页"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span>收起</span></button>'
+      + '<div class="bui-pl-top-title">正在播放</div>'
+      + '<a class="bui-pl-top-link" href="https://www.bilibili.com/video/' + esc(t.bvid) + '" target="_blank" rel="noopener">B 站原视频 ↗</a>'
       + '</div>'
-      + '<div class="bui-pl-right"><div class="bui-lyrics-head"><span>同步歌词' + (player.lyricDoc ? '（' + esc(player.lyricDoc) + '）' : '') + '</span>'
-      + (player.previewMode ? '<button type="button" class="bui-chip-act" data-p="exit-preview">退出预览</button>' : '<span class="bui-ly-hint">点句跳转 · 滑动预览后点右侧 ▶ 确认</span>') + '</div>'
-      + '<div class="bui-lyrics-scroll" id="buiLyricsArea">' + lyricsInnerHtml() + '</div></div>'
-      + '</div>';
+      + '<div class="bui-pl-stage">'
+      + '<div class="bui-pl-lyric-head">'
+      + '<img class="bui-pl-thumb" src="' + esc(picUrl(t.cover)) + '" referrerpolicy="no-referrer" alt="">'
+      + '<div class="bui-pl-meta"><div class="bui-pl-title" title="' + esc(t.title) + '">' + esc(t.title) + '</div><div class="bui-pl-owner">' + esc(t.owner || '未知 UP 主') + '</div></div>'
+      + '</div>'
+      + '<div class="bui-lyrics-scroll' + (hasLyrics ? '' : ' is-empty') + '" id="buiLyricsArea">' + lyricsInnerHtml() + '</div>'
+      + '<div class="bui-pl-actions"><button type="button" class="bui-pl-textbtn" data-p="export-cur">导出本地 m4a</button><button type="button" class="bui-pl-textbtn" data-p="lyric-script">查看字幕文稿</button></div>'
+      + (player.audioErr ? '<div class="warn-box bui-pl-warn">' + esc(player.audioErr) + '</div>' : '')
+      + '<div class="bui-pl-transport">'
+      + '<div class="bui-pl-seek"><input type="range" class="js-m-progress" min="0" max="1000" value="0"><div class="bui-pl-times"><span class="js-m-cur">00:00</span><span class="js-m-dur">00:00</span></div></div>'
+      + '<div class="bui-pl-main-ctrl">'
+      + '<button type="button" class="bui-pl-cbtn" data-p="mode" title="切换循环模式">' + (player.mode === 'loop-one' ? '单曲' : player.mode === 'random' ? '随机' : '循环') + '</button>'
+      + '<button type="button" class="bui-pl-cbtn lg" data-p="prev" title="上一首" aria-label="上一首"><svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true"><path d="M7 5h2v14H7zM19 5v14l-10-7z"/></svg></button>'
+      + '<button type="button" class="bui-pl-play" data-p="toggle" aria-label="' + (player.playing ? '暂停' : '播放') + '">' + playIcon + '</button>'
+      + '<button type="button" class="bui-pl-cbtn lg" data-p="next" title="下一首" aria-label="下一首"><svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true"><path d="M17 5h-2v14h2zM5 5v14l10-7z"/></svg></button>'
+      + '<button type="button" class="bui-pl-heart' + (liked ? ' liked' : '') + '" data-p="like-cur" title="' + (liked ? '取消喜欢' : '喜欢') + '" aria-label="' + (liked ? '取消喜欢' : '喜欢') + '">' + (liked ? '♥' : '♡') + '</button>'
+      + '</div></div></div>';
     updateProgressBar();
     if (prevTop != null && player.previewMode) {
       var box = ov.querySelector('.bui-lyrics-scroll');
