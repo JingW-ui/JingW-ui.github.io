@@ -699,7 +699,7 @@
       { label: '♪ 加入音乐库', onClick: function () { BUI.addToMusic(info, { autoplay: false }); } },
       { sep: true },
       { label: '⇩ 下载音频 m4a', onClick: function () { BUI.downloadAudioModal(info); } },
-      { label: '◎ 本地转字幕（独立页内嵌识别）', onClick: function () { BUI.openSubtitle(info.bvid, { tab: 'asr' }); } },
+      { label: '字幕提取', onClick: function () { BUI.openSubtitle(info.bvid); } },
       { sep: true },
       { label: '弹幕分析', onClick: function () { BUI.openDanmaku(info.bvid); } },
       { label: '复制视频标题', onClick: async function () { var ok = await copyText(info.title || ''); toast(ok ? '已复制标题' : '复制失败'); } },

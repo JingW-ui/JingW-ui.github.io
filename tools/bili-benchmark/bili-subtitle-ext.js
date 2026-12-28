@@ -28,9 +28,12 @@
     var title = kind === 'subtitle' ? '字幕提取' : '弹幕分析';
     var ph = '换个 BV 号 / 视频链接回车' + (kind === 'subtitle' ? '提取字幕' : '分析弹幕');
     var href = kind === 'subtitle' ? ('#subtitle/' + encodeURIComponent(bvid)) : ('#danmaku/' + encodeURIComponent(bvid));
+    var ico = kind === 'subtitle'
+      ? '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3.5" stroke="currentColor" stroke-width="1.8"/><path d="M7 14.5h4.2M13.6 14.5h3.4M7 10h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'
+      : '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d="M4 6.5h16v11H4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 10.5h8M8 14h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
     return '<div class="btp-head">'
-      + '<button type="button" class="btp-back" data-sub-act="back-work">‹ 返回工作台</button>'
-      + '<div class="btp-title-box"><h1 class="btp-title">' + title + '</h1><span class="btp-sub">' + esc(subText || '') + '</span></div>'
+      + '<button type="button" class="btp-back" data-sub-act="back-work"><span class="btp-back-arrow">‹</span> 返回工作台</button>'
+      + '<div class="btp-title-box"><span class="btp-title-ico">' + ico + '</span><div class="btp-title-text"><h1 class="btp-title">' + title + '</h1><span class="btp-sub">' + esc(subText || '') + '</span></div></div>'
       + '<div class="btp-jump"><input type="text" id="' + (kind === 'subtitle' ? 'buiSubJumpInput' : 'buiDmJumpInput') + '" placeholder="' + ph + '" autocomplete="off" spellcheck="false">'
       + '<button type="button" class="btn sm" data-sub-act="jump-bv" data-jump-kind="' + kind + '">' + (kind === 'subtitle' ? '提取字幕' : '分析弹幕') + '</button>'
       + (bvid ? '<a class="btp-newwin" href="' + esc(href) + '" target="_blank" rel="noopener">新窗口打开 ↗</a>' : '')
@@ -46,15 +49,15 @@
       BUI.switchTab('subtitle', { bvid: '', fromRoute: opts.fromRoute, scrollTop: false });
     }
     var rec = getSubRecent();
-    var html = toolHeadHtml('subtitle', '', '独立页面 · 官方字幕轨 + AI 字幕 + 本地离线语音识别');
+    var html = toolHeadHtml('subtitle', '', '自动提取视频字幕 · 时间轴 · 文稿 · AI 总结');
     html += '<div class="btp-body"><div class="btp-landing">'
       + '<div class="btp-land-badge">字幕阅读器 · 独立页面</div>'
       + '<h2 class="btp-land-h">提取并整理任意 B 站视频字幕</h2>'
-      + '<p class="btp-land-desc">支持时间轴逐句点读、文稿自动分段去口头禅、纯文本复制、AI 总结章节提炼、语速与词云风格分析，无官方字幕时还能用本机离线语音识别生成字幕。</p>'
+      + '<p class="btp-land-desc">粘贴 BV 号或视频链接即可自动提取字幕：有 CC / AI 字幕直接展示，没有时自动识别语音生成。支持时间轴逐句点读、文稿整理、AI 总结与风格词云分析。</p>'
       + '<div class="btp-land-input"><input type="text" id="buiSubLandInput" placeholder="粘贴 BV 号（如 BV1xx411c7mD）或 B 站视频链接" autocomplete="off" spellcheck="false">'
       + '<button type="button" class="btn" data-sub-act="land-jump">提取字幕</button></div>'
       + '<div class="btp-feat-grid">'
-      + '<div class="btp-feat-card"><b>5 种视图 + 内嵌本地转写</b><span>时间轴、文稿、纯文本、AI 总结、风格分析自由切换；本地语音识别页签无需服务器</span></div>'
+      + '<div class="btp-feat-card"><b>一键提取字幕</b><span>自动匹配可用字幕；没有现成字幕时自动识别视频语音，不用手动选择字幕来源</span></div>'
       + '<div class="btp-feat-card"><b>文稿整理与去口头禅</b><span>自动合并碎句、补标点分段、剔除「嗯啊那个」等独立语气词，直接当口播稿</span></div>'
       + '<div class="btp-feat-card"><b>AI 总结与章节大纲</b><span>一句话总结、核心要点、可点击跳转播放的章节时间线与关键词提炼</span></div>'
       + '<div class="btp-feat-card"><b>语速 / 密度 / 词云画像</b><span>统计平均字数、语速、字幕密度与停顿，提取高频词云把握口播风格</span></div>'
@@ -82,21 +85,25 @@
 
     BUI.switchTab('subtitle', { bvid: bvid, fromRoute: opts._fromRoute, scrollTop: opts.scrollTop !== false });
     ensureSubRootBound(root);
+    var wantTab = opts.tab === 'asr' ? 'timeline' : (opts.tab || 'timeline');
+    var forceLocal = !!opts.forceLocal || opts.tab === 'asr';
 
     if (cur && cur.bvid === bvid && (!opts.cid || cur.cid === Number(opts.cid)) && root.innerHTML) {
       if (opts.track && cur.track && cur.track.lan !== opts.track) {
         var ft = allTracksList(cur).find(function (t) { return trackKey(t) === opts.track; });
-        if (ft) { cur.track = ft; if (opts.tab) cur.tab = opts.tab; loadCurrentTrack(cur, false); return; }
+        if (ft) { cur.track = ft; if (wantTab) cur.tab = wantTab; loadCurrentTrack(cur, false); return; }
       }
-      if (opts.tab && opts.tab !== cur.tab) cur.setTab(opts.tab);
+      if (wantTab && wantTab !== cur.tab) cur.setTab(wantTab);
       else renderShell();
       return;
     }
+    if (cur && cur.bvid !== bvid && BUI.inlineAsr && BUI.inlineAsr.state.running) BUI.inlineAsr.cancel();
 
     var st = {
       root: root, bvid: bvid, info: null, cid: 0, pageIdx: 0,
       tracks: [], track: null, entry: null, cues: [],
-      tab: opts.tab || 'timeline', view: 'text', optsTrack: opts.track || '',
+      tab: wantTab, requestedTab: wantTab, forceLocal: forceLocal, view: 'text', optsTrack: opts.track || '',
+      autoAsr: false, autoAsrStarted: false,
       cueQuery: '', loading: false, error: '', aiLoading: false, aiError: '', aiSummary: null, aiAutoTried: false,
       audioDl: null,
     };
@@ -128,6 +135,7 @@
 
     st.setTab = function (tab) {
       if (cur !== st) return;
+      if (tab === 'asr') tab = 'timeline';
       st.tab = tab;
       renderShell();
       if (tab === 'ai' && !st.aiAutoTried && aiNeedsLoad(st)) {
@@ -166,31 +174,53 @@
   }
 
   function trackKey(t) { return t.lan; }
-  function allTracksList(st) {
+  function localTrackList(st) {
     var locals = BUI.listLocalAsrTracks(st.bvid).filter(function (t) { return t.cid === st.cid || !t.cid; });
-    var localOpts = locals.map(function (t) { return { lan: t.lan, lanDoc: t.lanDoc + '（本地缓存）', url: '', local: true }; });
-    return localOpts.concat(st.tracks || []);
+    return locals.map(function (t) { return { lan: t.lan, lanDoc: '语音识别字幕', url: '', local: true }; });
+  }
+  function allTracksList(st) {
+    return localTrackList(st).concat(st.tracks || []);
+  }
+  // 只把官方/CC 语言轨放进下拉选择；本地识别轨不再作为“另一类来源”暴露给用户
+  function selectorTracks(st) {
+    if (st.forceLocal) return [];
+    return st.tracks || [];
+  }
+  function pickBestTrack(list) {
+    return list.find(function (t) { return t.lan === 'ai-zh'; })
+      || list.find(function (t) { return t.lan && t.lan.indexOf('zh') === 0; })
+      || list[0] || null;
+  }
+  function setAutoAsr(st) {
+    st.track = null; st.entry = null; st.cues = []; st.error = ''; st.loading = false;
+    st.autoAsr = true; st.autoAsrStarted = false;
   }
 
   async function loadTracks(st) {
     if (cur !== st) return;
-    if (!state.login) {
+    st.autoAsr = false; st.autoAsrStarted = false;
+    var locals = localTrackList(st);
+    // 明确要求本地识别，或未登录 B 站（拿不到 CC 字幕）时，直接给出本地识别结果 / 自动开始识别
+    if (st.forceLocal || !state.login) {
       st.tracks = [];
-      var localsOnly = allTracksList(st);
-      if (localsOnly.length) {
-        st.track = localsOnly[0];
-        await loadCurrentTrack(st, false);
-      } else {
-        st.error = 'need-login';
-      }
+      if (locals.length) { st.track = locals[0]; await loadCurrentTrack(st, false); }
+      else setAutoAsr(st);
       return;
     }
-    var sub = await BUI.getPlayerSubInfo(st.bvid, st.cid);
+    var sub = null;
+    try {
+      sub = await BUI.getPlayerSubInfo(st.bvid, st.cid);
+    } catch (e) {
+      if (cur !== st) return;
+      if (locals.length) { st.track = locals[0]; await loadCurrentTrack(st, false); }
+      else setAutoAsr(st);
+      return;
+    }
     if (cur !== st) return;
     st.needLogin = sub.needLogin;
     st.tracks = sub.tracks || [];
-    var list = allTracksList(st);
-    var best = list.find(function (t) { return t.lan === 'ai-zh'; }) || list.find(function (t) { return t.lan && t.lan.indexOf('zh') === 0; }) || list[0];
+    var list = st.tracks;
+    var best = pickBestTrack(list);
     if (st.optsTrack) {
       var wanted = list.find(function (t) { return trackKey(t) === st.optsTrack; });
       st.optsTrack = '';
@@ -199,6 +229,11 @@
       var keep = list.find(function (t) { return trackKey(t) === trackKey(st.track); });
       st.track = keep || best;
     } else st.track = best;
+    if (!st.track) {
+      if (locals.length) { st.track = locals[0]; await loadCurrentTrack(st, false); }
+      else setAutoAsr(st);
+      return;
+    }
     await loadCurrentTrack(st, false);
   }
 
@@ -212,12 +247,13 @@
     if (cur !== st) return;
     if (!st.track) { renderShell(); return; }
     st.loading = true; st.error = ''; st.entry = null; st.cues = [];
+    st.autoAsr = false; st.autoAsrStarted = false;
     renderShell();
     try {
       var t = st.track;
-      if (t.local || String(t.lan).indexOf('local-') === 0) {
+      if (isLocalTrackObj(t)) {
         var hit = BUI.getCachedCues(st.bvid, t.lan) || BUI.getCachedCues(st.bvid, 'local-sensevoice');
-        if (!hit) throw new Error('本地语音识别字幕不存在，请切到「本地转写」重新运行');
+        if (!hit) throw new Error('本地字幕缓存已失效');
         st.entry = hit; st.cues = hit.cues || [];
       } else {
         var entry = await BUI.loadSubtitleTrack(st.bvid, st.cid, Object.assign({ title: pageTitle(st), pic: st.info && st.info.pic }, t), force, null);
@@ -228,11 +264,29 @@
       st.aiAutoTried = false; st.aiError = '';
     } catch (e) {
       if (cur !== st) return;
-      st.error = (e && e.message) || String(e);
-      st.cues = [];
+      // 字幕源拉取失败：优先改用本地已识别字幕，否则自动启动本地识别，不让用户手动切换
+      var currentLan = st.track ? trackKey(st.track) : '';
+      var fallback = localTrackList(st).filter(function (x) { return trackKey(x) !== currentLan; });
+      if (!isLocalTrackObj(st.track) && fallback.length) {
+        st.track = fallback[0];
+        st.loading = false;
+        return await loadCurrentTrack(st, false);
+      }
+      st.cues = []; st.entry = null;
+      setAutoAsr(st);
+      renderShell();
+      return;
     }
     if (cur !== st) return;
     st.loading = false;
+    if (!st.cues.length) {
+      // 空字幕轨同样直接走本地识别，保证“点了字幕就一定能看到字幕”
+      var fallback2 = localTrackList(st).filter(function (x) { return trackKey(x) !== trackKey(st.track); });
+      if (fallback2.length) { st.track = fallback2[0]; return await loadCurrentTrack(st, false); }
+      setAutoAsr(st);
+      renderShell();
+      return;
+    }
     renderShell();
     if (st.tab === 'ai' && !st.aiAutoTried && aiNeedsLoad(st)) {
       st.aiAutoTried = true;
@@ -245,13 +299,19 @@
       if (cur !== st) return;
       var hit = BUI.getCachedCues(st.bvid, 'local-sensevoice');
       if (hit) {
-        st.track = { lan: 'local-sensevoice', lanDoc: '本地语音识别', url: '', local: true };
+        st.track = { lan: 'local-sensevoice', lanDoc: '语音识别字幕', url: '', local: true };
+        st.tracks = []; st.forceLocal = false;
+        st.autoAsr = false; st.autoAsrStarted = false;
         st.entry = hit; st.cues = hit.cues || [];
         st.aiSummary = cachedAiSummary(st.bvid, 'local-sensevoice');
         st.aiError = ''; st.aiAutoTried = false;
-        st.tab = 'timeline'; st.error = '';
+        st.tab = st.requestedTab || 'timeline'; st.error = '';
         renderShell();
-        toast('本地语音字幕已生成（' + (hit.cues ? hit.cues.length : 0) + ' 条）');
+        toast('字幕已提取（' + (hit.cues ? hit.cues.length : 0) + ' 条）');
+        if (st.tab === 'ai' && !st.aiAutoTried && aiNeedsLoad(st)) {
+          st.aiAutoTried = true;
+          loadAiSummary(st, !!st.aiSummary);
+        }
       } else renderShell();
     };
   }
@@ -265,7 +325,7 @@
       renderShell();
       if (!st.cues || !st.cues.length) {
         st.aiLoading = false;
-        st.aiError = '当前本地语音字幕为空，请先在「本地转写」生成字幕';
+        st.aiError = '当前字幕为空，请先重新提取字幕';
         if (cur === st) renderShell();
         return;
       }
@@ -408,7 +468,7 @@
       var st = cur;
       if (!st) return;
       if (act === 'refresh') reloadCurrentTrack(st, true);
-      else if (act === 'asr') st.setTab('asr');
+      else if (act === 'asr') { st.track = null; st.autoAsr = true; st.autoAsrStarted = false; st.forceLocal = true; st.cues = []; st.error = ''; renderShell(); }
       else if (act === 'go-dm') BUI.openDanmaku(st.bvid);
       else if (act === 'dl-audio') startInlineAudioDl(st);
       else if (act === 'dl-cancel') { if (st.audioDl && st.audioDl.ctrl) st.audioDl.ctrl.abort(); if (st.audioDl) { st.audioDl.running = false; st.audioDl.msg = '已取消音频下载'; drawAudioDlBar(st); } }
@@ -438,13 +498,16 @@
       if (!st) return;
       if (e.target.id === 'buiSubTrackSel') {
         var key = e.target.value;
-        var found = allTracksList(st).find(function (t) { return trackKey(t) === key; });
-        if (found) { st.track = found; loadCurrentTrack(st, false); }
+        var found = selectorTracks(st).find(function (t) { return trackKey(t) === key; });
+        if (found) { st.track = found; st.autoAsr = false; st.autoAsrStarted = false; loadCurrentTrack(st, false); }
       } else if (e.target.id === 'buiSubPageSel') {
         var idx = Number(e.target.value) || 0;
         st.pageIdx = idx; st.cid = st.info.pages[idx].cid;
         st.aiSummary = null; st.aiAutoTried = false; st.aiError = '';
-        loadTracks(st).then(function () { if (cur === st) renderShell(); });
+        st.autoAsr = false; st.autoAsrStarted = false; st.track = null; st.tracks = []; st.cues = []; st.entry = null; st.loading = true;
+        if (BUI.inlineAsr && BUI.inlineAsr.state.running) BUI.inlineAsr.cancel();
+        renderShell();
+        loadTracks(st).then(function () { if (cur === st) { st.loading = false; renderShell(); } });
       }
     });
 
@@ -560,14 +623,16 @@
     }
     if (!st || !st.root) return;
     var b = st.root;
-    var head = toolHeadHtml('subtitle', st.bvid, '多视图阅读 · 文稿整理 · AI 总结 · 风格词云 · 本地转写');
+    var head = toolHeadHtml('subtitle', st.bvid, st.info ? '自动提取并展示视频字幕' : '粘贴 BV 号或视频链接，自动提取视频字幕');
 
     var cardHtml = '';
     if (st.info) {
       var pageOpts = st.info.pages.map(function (p, i) {
         return '<option value="' + i + '"' + (i === st.pageIdx ? ' selected' : '') + '>P' + p.page + ' ' + esc(p.part || ('第' + p.page + 'P')) + '（' + fmtSec(p.duration) + '）</option>';
       }).join('');
-      var trackOpts = allTracksList(st).map(function (t) {
+      var selTracks = selectorTracks(st);
+      var showTrackSel = selTracks.length > 1 && !st.autoAsr;
+      var trackOpts = selTracks.map(function (t) {
         return '<option value="' + esc(trackKey(t)) + '"' + (st.track && trackKey(st.track) === trackKey(t) ? ' selected' : '') + '>' + esc(t.lanDoc || t.lan) + '</option>';
       }).join('');
       var pic = picUrl(st.info.pic || '');
@@ -575,64 +640,71 @@
       cardHtml += '<div class="btp-vcard">'
         + '<a class="btp-vcover" href="https://www.bilibili.com/video/' + esc(st.bvid) + '" target="_blank" rel="noopener" title="在 B 站打开视频 ↗">'
         + (pic ? '<img src="' + esc(pic) + '" referrerpolicy="no-referrer" alt="" onerror="this.remove()">' : '')
-        + '<span>' + fmtSec(st.info.duration) + '</span></a>'
+        + '<span class="btp-vdur">' + fmtSec(st.info.duration) + '</span></a>'
         + '<div class="btp-vinfo">'
         + '<a class="btp-vtitle" href="https://www.bilibili.com/video/' + esc(st.bvid) + '" target="_blank" rel="noopener">' + esc(pageTitle(st)) + '</a>'
-        + '<div class="btp-vmeta">' + esc(st.bvid) + ' · UP主：' + esc(st.info.owner || '') + ' · 共 ' + st.info.pages.length + ' P'
-        + (st.cues.length ? (' · 当前轨 <b>' + st.cues.length + '</b> 条' + (lastTo ? ('，覆盖至 ' + fmtSec(lastTo)) : '')) : '') + '</div>'
-        + '</div></div>'
+        + '<div class="btp-vmeta">'
+        + '<span class="btp-vmeta-item btp-vmeta-bv">' + esc(st.bvid) + '</span>'
+        + '<span class="btp-vmeta-item">UP 主 · ' + esc(st.info.owner || '未知') + '</span>'
+        + '<span class="btp-vmeta-item">共 ' + st.info.pages.length + ' P</span>'
+        + (st.cues.length ? ('<span class="btp-vmeta-item btp-vmeta-count">已提取 <b>' + st.cues.length + '</b> 条字幕' + (lastTo ? (' · 覆盖至 ' + fmtSec(lastTo)) : '') + '</span>') : '')
+        + '</div></div></div>'
         + '<div class="bui-sub-toolbar">'
         + '<div class="sub-tb-left">'
-        + (st.info.pages.length > 1 ? '<select class="sel" id="buiSubPageSel">' + pageOpts + '</select>' : '')
-        + '<select class="sel" id="buiSubTrackSel" aria-label="字幕轨选择"' + (!trackOpts ? ' disabled' : '') + '>' + (trackOpts || '<option>暂无官方字幕轨</option>') + '</select>'
-        + '<button type="button" class="btn ghost sm" data-sub-act="refresh"' + (st.loading || !st.track || st.track.local ? ' disabled' : '') + '>刷新字幕</button>'
+        + (st.info.pages.length > 1 ? '<select class="sel" id="buiSubPageSel" aria-label="分 P 选择">' + pageOpts + '</select>' : '')
+        + (showTrackSel ? '<select class="sel" id="buiSubTrackSel" aria-label="字幕语言选择">' + trackOpts + '</select>' : '')
+        + '<button type="button" class="btn ghost sm" data-sub-act="refresh"' + (st.loading || st.autoAsr || !st.track || st.track.local ? ' disabled' : '') + '>重新提取</button>'
         + '<button type="button" class="btn ghost sm" data-sub-act="dl-audio">下载音频 m4a</button>'
         + '<button type="button" class="btn ghost sm" data-sub-act="add-music">+ 加入音乐库</button>'
         + '</div>'
         + '<div class="sub-tb-right">'
-        + '<button type="button" class="btn ghost sm sub-btn-asr" data-sub-act="asr">◎ 本地转字幕</button>'
-        + '<button type="button" class="btn ghost sm" data-sub-act="go-dm">弹幕分析 →</button>'
+        + '<button type="button" class="btn ghost sm" data-sub-act="go-dm">弹幕分析</button>'
         + '<button type="button" class="btn ghost sm" data-sub-act="open-subtool">更多格式 ↗</button>'
         + '</div>'
         + '</div><div id="buiAudioDlBar"></div>';
     }
 
     if (st.loading && !st.info) {
-      b.innerHTML = head + '<div class="btp-body">' + cardHtml + '<div class="bui-sub-loading"><span class="spinner"></span> 正在读取视频与字幕信息…</div></div>';
+      b.innerHTML = head + '<div class="btp-body">' + cardHtml + '<div class="bui-sub-loading"><span class="spinner"></span> 正在读取视频信息…</div></div>';
       return;
     }
 
     var bodyHtml = cardHtml;
-    if (st.error === 'need-login') {
-      bodyHtml += '<div class="bui-empty-box" style="margin-top:14px"><p>登录 B 站后可读取官方字幕与 AI 字幕轨；也可以直接用「本地转写」离线识别。</p><p class="hint">登录凭证只保存在本浏览器 localStorage，中继仅做只读转发。</p>'
-        + '<div style="margin-top:12px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button type="button" class="btn" id="buiSubLoginBtn">扫码登录 B 站</button><button type="button" class="btn ghost" data-sub-act="asr">使用本地语音识别</button></div></div>';
+    if (st.autoAsr && st.info) {
+      // 没有现成字幕（或未登录拿不到 CC）：自动本机识别并直接展示字幕，不再让用户选择“本地转/CC”
+      bodyHtml += '<div class="sub-panel sub-asr-panel sub-asr-auto">'
+        + '<div class="sub-asr-hero">'
+        + '<div class="sub-asr-hero-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>'
+        + '<div class="sub-asr-hero-txt"><div class="sub-panel-title">自动提取字幕</div><p class="sub-asr-hero-desc">无需选择字幕来源：有现成字幕会直接显示，没有时自动识别视频语音并生成字幕。</p></div>'
+        + '</div>'
+        + '<div id="buiAutoAsrHost" class="sub-asr-host"></div>'
+        + '</div>';
+    } else if (st.error === 'need-login') {
+      bodyHtml += '<div class="bui-empty-box" style="margin-top:14px"><p>登录 B 站后可读取官方字幕与 AI 字幕轨。</p>'
+        + '<div style="margin-top:12px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button type="button" class="btn" id="buiSubLoginBtn">扫码登录 B 站</button></div></div>';
     } else {
-      if (st.error && st.error !== 'need-login' && !(st.tab === 'asr')) {
-        bodyHtml += '<div class="warn-box" style="margin-top:12px">' + esc(st.error) + '（若原视频无字幕，可点右侧「本地转写」用语音识别生成）</div>';
+      if (st.error) {
+        bodyHtml += '<div class="warn-box bui-sub-warn">' + esc(st.error) + '</div>';
       }
-      var tabs = [['timeline', '时间轴'], ['script', '文稿'], ['text', '纯文本'], ['ai', 'AI 总结'], ['style', '风格分析'], ['asr', '◎ 本地转写']];
+      var tabs = [['timeline', '时间轴'], ['script', '文稿'], ['text', '纯文本'], ['ai', 'AI 总结'], ['style', '风格分析']];
       bodyHtml += '<div class="bui-tabs sub-tabs">' + tabs.map(function (t) {
         return '<button type="button" class="bui-tab' + (st.tab === t[0] ? ' active' : '') + '" data-sub-tab="' + t[0] + '">' + t[1] + '</button>';
       }).join('') + '</div><div class="bui-sub-view" id="buiSubViewArea">';
 
-      if (st.tab === 'asr') {
-        bodyHtml += '<div class="sub-panel sub-asr-panel"><div class="sub-panel-head"><div class="sub-panel-title">本地离线语音识别<span class="sub-panel-hint">SenseVoice · 不上传音频 · 生成独立本地字幕轨</span></div></div><div id="buiInlineAsrHost"></div></div>';
-      } else if (st.loading) {
-        bodyHtml += '<div class="bui-sub-loading"><span class="spinner"></span> 正在拉取字幕内容…</div>';
+      if (st.loading) {
+        bodyHtml += '<div class="bui-sub-loading"><span class="spinner"></span> 正在提取字幕…</div>';
       } else if (st.track && st.cues.length) {
         var lastTo = st.cues[st.cues.length - 1].to || 0;
         var durSec = st.info.duration || (st.info.pages[st.pageIdx] && st.info.pages[st.pageIdx].duration) || 0;
         if (durSec > 60 && lastTo < durSec * 0.55 && !st.track.local) {
-          bodyHtml += '<div class="bui-warn-bar">字幕可能不全：字幕最晚只到 <b>' + fmtSec(lastTo) + '</b>（视频总长 ' + fmtSec(durSec) + '）。可切到「本地转写」离线识别完整音频。</div>';
-        } else if (st.track.local) {
-          bodyHtml += '<div class="bui-ok-bar">当前为「本地语音识别」字幕轨（共 ' + st.cues.length + ' 条），在浏览器本机离线生成，未上传音频。</div>';
+          bodyHtml += '<div class="bui-warn-bar">字幕可能不完整：仅覆盖至 <b>' + fmtSec(lastTo) + '</b>（视频总长 ' + fmtSec(durSec) + '）</div>';
         }
 
         if (st.tab === 'timeline') {
           var cueCntTxt = st.cueQuery.trim() ? ('匹配 ' + filteredCues(st).length + ' / ' + st.cues.length + ' 条') : (st.cues.length + ' 条字幕');
           bodyHtml += '<div class="sub-panel sub-timeline-panel">'
             + '<div class="sub-panel-head sub-timeline-head">'
-            + '<div class="sub-search"><input class="vsearch" id="buiSubCueQ" type="search" placeholder="搜索当前字幕关键词…" value="' + esc(st.cueQuery) + '" autocomplete="off"><span class="sub-count" id="buiSubCueCnt">' + cueCntTxt + '</span></div>'
+            + '<div class="sub-search"><input class="vsearch" id="buiSubCueQ" type="search" placeholder="搜索字幕关键词…" value="' + esc(st.cueQuery) + '" autocomplete="off"><span class="sub-count" id="buiSubCueCnt">' + cueCntTxt + '</span></div>'
             + '<div class="sub-actions"><button type="button" class="btn sm sub-btn-soft" data-sub-act="copy-full">复制全文</button><button type="button" class="btn ghost sm" data-sub-act="export-srt">导出 SRT</button><button type="button" class="btn ghost sm" data-sub-act="export-txt-timeline">带时间 TXT</button><button type="button" class="btn ghost sm" data-sub-act="export-ass">导出 ASS</button></div>'
             + '</div>'
             + '<div class="sub-cue-list bui-cue-list" id="buiSubCueListWrap">' + cueListHtml(st) + '</div>'
@@ -656,19 +728,24 @@
         } else if (st.tab === 'style') {
           bodyHtml += renderStyleView(st);
         }
-      } else if (st.track && !st.cues.length && !st.loading) {
-        bodyHtml += '<div class="bui-empty-box"><p>这条字幕轨内容为空，可在上方切换其他语言字幕轨，或切到「本地转写」用语音识别生成。</p></div>';
-      } else if (!st.track && !st.loading) {
-        bodyHtml += '<div class="bui-empty-box"><p>该视频暂无可用 B 站字幕轨</p><p class="hint">很多新视频或未开启 AI 字幕的 UP 主会没有官方字幕。可直接使用本地离线语音识别生成完整字幕。</p><div style="margin-top:12px"><button type="button" class="btn" data-sub-act="asr">◎ 立即本地转字幕</button></div></div>';
+      } else if (!st.loading) {
+        bodyHtml += '<div class="bui-empty-box"><p>暂时没有提取到字幕</p><p class="hint">可以重新提取一次，系统会自动选择合适的字幕来源。</p><div style="margin-top:12px"><button type="button" class="btn sm" data-sub-act="asr">重新提取字幕</button></div></div>';
       }
       bodyHtml += '</div>';
     }
 
     b.innerHTML = head + '<div class="btp-body">' + bodyHtml + '</div>';
-    if (st.tab === 'asr' && BUI.inlineAsr) {
-      BUI.inlineAsr.mount($('buiInlineAsrHost'), { bvid: st.bvid, cid: st.cid, title: pageTitle(st), pic: st.info && st.info.pic }, afterInlineAsr(st));
+    if (st.autoAsr && st.info && BUI.inlineAsr) {
+      var info = { bvid: st.bvid, cid: st.cid, title: pageTitle(st), pic: st.info && st.info.pic };
+      var host = $('buiAutoAsrHost');
+      if (BUI.inlineAsr.state && BUI.inlineAsr.state.running && BUI.inlineAsr.state.bvid && BUI.inlineAsr.state.bvid !== st.bvid) BUI.inlineAsr.cancel();
+      BUI.inlineAsr.mount(host, info, afterInlineAsr(st));
+      if (!st.autoAsrStarted) {
+        st.autoAsrStarted = true;
+        BUI.inlineAsr.start(info, afterInlineAsr(st));
+      }
     }
-    if (st.tab === 'style') scheduleSubCloudLayout();
+    if (st.tab === 'style' && !st.autoAsr) scheduleSubCloudLayout();
   }
 
   function renderAiView(st) {

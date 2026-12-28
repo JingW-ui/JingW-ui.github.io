@@ -252,7 +252,7 @@
       if (!st.running) {
         m.body.innerHTML = '<div class="bui-audio-meta">' + (info.pic ? '<img src="' + esc(picUrl(info.pic)) + '" referrerpolicy="no-referrer" alt="">' : '') + '<div><div class="bui-audio-t">' + esc(info.title || info.bvid) + '</div><div class="hint">SenseVoice Small int8 + Silero VAD · 全程本机 CPU 离线识别，音频不上传服务器</div></div></div>'
           + '<ul class="bui-asr-notes"><li>模型大小约 <b>228 MB</b>，仅在首次使用时下载；下载后会缓存到浏览器 IndexedDB，之后再次使用无需重新下载。</li><li>当前模型状态：<b>' + (st.modelCached ? '已缓存在本机，将直接加载' : '未缓存，首次需下载模型') + '</b></li><li>建议使用电脑端 Chrome / Edge 在接通电源时转写；长视频转写耗时取决于电脑 CPU 性能（约为音频时长的 0.3–1.5 倍）。</li><li>识别结果单独保存为「本地语音识别」字幕轨，不覆盖 B 站原字幕。</li></ul>'
-          + '<div style="text-align:center;margin-top:14px"><button type="button" class="btn" data-asr="start">开始本地转字幕</button></div>';
+          + '<div style="text-align:center;margin-top:14px"><button type="button" class="btn" data-asr="start">开始提取字幕</button></div>';
         return;
       }
       m.body.innerHTML = '<div class="bui-audio-meta">' + (info.pic ? '<img src="' + esc(picUrl(info.pic)) + '" referrerpolicy="no-referrer" alt="">' : '') + '<div><div class="bui-audio-t">' + esc(st.stage) + '</div><div class="hint">' + esc(st.detail) + '</div></div></div>'
@@ -332,57 +332,75 @@
     render(0, '准备开始');
   };
   /* ================= 内嵌式本地语音识别（用于字幕独立页，不弹窗） ================= */
-  var inlineAsr = { running: false, stage: '', pct: 0, detail: '', done: false, err: '', cues: null, text: '', modelCached: null, bvid: '', title: '' };
+  var inlineAsr = { running: false, stage: '', pct: 0, detail: '', done: false, err: '', cues: null, text: '', modelCached: null, bvid: '', title: '', seq: 0 };
   var inlineCtrl = null, inlineHost = null;
 
   function drawInline() {
-    if (inlineHost && !document.contains(inlineHost)) inlineHost = document.getElementById('buiInlineAsrHost');
+    if (inlineHost && !document.contains(inlineHost)) inlineHost = document.getElementById('buiAutoAsrHost') || document.getElementById('buiInlineAsrHost');
     if (!inlineHost) return;
     var st = inlineAsr;
     var html = '';
     if (st.err) {
-      html = '<div class="sub-asr-err"><div class="warn-box">' + esc(st.err) + '</div><button type="button" class="btn sm" data-inline-asr="retry">重试本地识别</button></div>';
+      html = '<div class="sub-asr-err">'
+        + '<div class="sub-asr-err-ico" aria-hidden="true">!</div>'
+        + '<div class="sub-asr-err-txt"><b>字幕提取未完成</b><span>' + esc(st.err) + '</span></div>'
+        + '<button type="button" class="btn sm" data-inline-asr="retry">重新提取字幕</button></div>';
     } else if (st.done) {
       var n = st.cues ? st.cues.length : 0;
       var preview = (st.text || '').slice(0, 1200);
       html = '<div class="sub-asr-done">'
         + '<div class="sub-asr-status">'
         + '<div class="sub-asr-badge" aria-hidden="true">✓</div>'
-        + '<div class="sub-asr-status-txt"><h4>本地语音字幕已生成</h4><p>共 ' + n + ' 条字幕，已保存为「本地语音识别」独立字幕轨（仅存本浏览器，不会覆盖 B 站原字幕）</p></div>'
-        + '<div class="sub-asr-actions"><button type="button" class="btn sm" data-inline-asr="view">查看时间轴字幕 →</button><button type="button" class="btn ghost sm" data-inline-asr="start">重新识别</button></div>'
+        + '<div class="sub-asr-status-txt"><h4>字幕已提取完成</h4><p>共 ' + n + ' 条字幕，已保存到本机，后续打开可直接查看</p></div>'
+        + '<div class="sub-asr-actions"><button type="button" class="btn sm" data-inline-asr="view">查看字幕 →</button><button type="button" class="btn ghost sm" data-inline-asr="start">重新识别</button></div>'
         + '</div>'
-        + '<div class="sub-asr-preview"><div class="sub-asr-preview-head"><span>字幕预览</span><span class="hint">SenseVoice 本地离线识别 · 未上传音频' + ((st.text || '').length > 1200 ? ' · 仅展示前 1200 字' : '') + '</span></div>'
-        + '<div class="sub-asr-preview-body">' + esc(preview || '（暂无预览文本，点击「查看时间轴字幕」查看全部）') + ((st.text || '').length > 1200 ? '…' : '') + '</div></div>'
+        + '<div class="sub-asr-preview"><div class="sub-asr-preview-head"><span>字幕预览</span><span class="hint">本机离线识别' + ((st.text || '').length > 1200 ? ' · 仅展示前 1200 字' : '') + '</span></div>'
+        + '<div class="sub-asr-preview-body">' + esc(preview || '（暂无预览文本，点击「查看字幕」查看全部）') + ((st.text || '').length > 1200 ? '…' : '') + '</div></div>'
         + '</div>';
     } else if (st.running) {
+      var detailRaw = st.detail || '';
+      var latestTxt = '', detailTxt = detailRaw;
+      var latestIdx = detailRaw.indexOf(' · 最新：');
+      if (latestIdx >= 0) { detailTxt = detailRaw.slice(0, latestIdx); latestTxt = detailRaw.slice(latestIdx + 6); }
+      var stepDefs = ['准备模型', '处理音频', '初始化引擎', '识别语音'];
+      var stepIdx = st.pct < 36 ? 0 : st.pct < 50 ? 1 : st.pct < 52 ? 2 : 3;
+      var stagesHtml = '<div class="sub-asr-stages" aria-hidden="true">' + stepDefs.map(function (s, i) {
+        return '<span class="' + (i < stepIdx ? 'done ' : '') + (i === stepIdx ? 'active' : '') + '"><i></i>' + s + '</span>';
+      }).join('') + '</div>';
       html = '<div class="sub-asr-run">'
-        + '<div class="sub-asr-run-head"><span class="spinner"></span><div><div class="sub-asr-stage">' + esc(st.stage || '正在准备') + '</div><div class="hint">' + esc(st.detail || '') + '</div></div><div class="sub-asr-pct">' + st.pct + '%</div></div>'
+        + '<div class="sub-asr-ring" style="--pct:' + st.pct + '"><div class="sub-asr-ring-in"><span class="sub-asr-pct">' + st.pct + '%</span><em>完成度</em></div></div>'
+        + '<div class="sub-asr-info">'
+        + stagesHtml
+        + '<div class="sub-asr-stage"><span class="spinner sub-asr-spinner"></span><span>' + esc(st.stage || '正在准备') + '</span></div>'
+        + (detailTxt ? '<div class="sub-asr-detail hint">' + esc(detailTxt) + '</div>' : '')
         + '<div class="bui-pbar"><i style="width:' + st.pct + '%"></i></div>'
-        + '<div class="sub-asr-run-foot"><span class="hint">全程本机浏览器离线运行，可切换其它页面浏览</span><button type="button" class="btn ghost sm" data-inline-asr="cancel">取消转写</button></div>'
-        + '</div>';
+        + (latestTxt ? '<div class="sub-asr-latest"><span>最新识别</span><p>' + esc(latestTxt) + '</p></div>' : '')
+        + '<div class="sub-asr-run-foot"><span class="hint">本机离线处理，可切换其它页面等待完成</span><button type="button" class="btn ghost sm" data-inline-asr="cancel">取消提取</button></div>'
+        + '</div></div>';
     } else {
       var cached = st.modelCached == null ? '检测中…' : (st.modelCached ? '已缓存，无需重复下载' : '未缓存，首次需下载');
       html = '<ol class="sub-asr-steps">'
         + '<li><b>下载识别模型</b><span>SenseVoice Small int8 + Silero VAD，约 228 MB；仅首次下载，之后缓存在本机浏览器离线可用。</span></li>'
         + '<li><b>拉取并解码音轨</b><span>经中继下载音频后在浏览器本机解码为 16kHz 单声道 PCM，不上传任何音频到识别服务器。</span></li>'
-        + '<li><b>离线识别并生成字幕轨</b><span>自动切分人声段逐段识别，结果保存为独立「本地语音识别」字幕轨，不覆盖 B 站原字幕。</span></li>'
+        + '<li><b>离线识别并生成字幕轨</b><span>自动切分人声段逐段识别，结果保存为字幕，后续打开可直接查看。</span></li>'
         + '</ol>'
-        + '<div class="sub-asr-start"><div class="sub-asr-start-info"><span class="sub-asr-chip">模型缓存：<b>' + cached + '</b></span><span class="hint">适合无官方字幕、字幕缺失后半段或外语听写；建议接通电源运行</span></div>'
-        + '<button type="button" class="btn" data-inline-asr="start">开始本地语音识别</button></div>';
+        + '<div class="sub-asr-start"><div class="sub-asr-start-info"><span class="sub-asr-chip">模型缓存：<b>' + cached + '</b></span><span class="hint">适合没有现成字幕的视频；建议接通电源运行</span></div>'
+        + '<button type="button" class="btn" data-inline-asr="start">开始提取字幕</button></div>';
     }
     inlineHost.innerHTML = html;
   }
 
   async function runInline(info, onDone) {
-    if (inlineAsr.running) return;
+    if (inlineAsr.running || !info || !info.bvid) return;
+    var mySeq = ++inlineAsr.seq;
     inlineAsr.running = true; inlineAsr.err = ''; inlineAsr.done = false; inlineAsr.bvid = info.bvid;
+    inlineAsr.stage = '准备识别模型'; inlineAsr.pct = 0; inlineAsr.detail = '';
     inlineCtrl = new AbortController();
     drawInline();
     try {
       var lastLoaded = 0, lastTs = Date.now(), speedBps = 0;
-      inlineAsr.stage = '准备语音识别模型';
-      drawInline();
       var modelBuf = await loadModelBuffer(function (loaded, total, phase) {
+        if (inlineAsr.seq !== mySeq) return;
         var now = Date.now(), dt = Math.max(1, now - lastTs) / 1000;
         if (now - lastTs > 400) { speedBps = (loaded - lastLoaded) / dt; lastLoaded = loaded; lastTs = now; }
         var mb = (loaded / 1048576).toFixed(0) + ' / ' + (total / 1048576).toFixed(0) + ' MB';
@@ -391,42 +409,49 @@
         inlineAsr.detail = phase === 'cache' ? '已从本机缓存读取模型' : ('正在下载模型（分块并行）' + mb + sp);
         drawInline();
       }, inlineCtrl.signal);
-      if (inlineCtrl.signal.aborted) throw new Error('已取消本地识别');
+      if (inlineAsr.seq !== mySeq) return;
+      if (inlineCtrl.signal.aborted) throw new Error('已取消字幕提取');
 
-      inlineAsr.stage = '正在拉取并解码视频音频';
+      inlineAsr.stage = '正在处理视频音频';
       inlineAsr.pct = 36; drawInline();
       var audioBlob = await BUI.fetchAudioBlob(info.bvid, info.cid, {
         signal: inlineCtrl.signal,
         onProgress: function (l, t) {
+          if (inlineAsr.seq !== mySeq) return;
           inlineAsr.pct = Math.round((0.36 + (t ? l / t * 0.12 : 0.05)) * 100);
           inlineAsr.detail = '下载音轨字节流（' + (l / 1048576).toFixed(1) + (t ? ' / ' + (t / 1048576).toFixed(1) : '') + ' MB）';
           drawInline();
         },
       });
-      if (inlineCtrl.signal.aborted) throw new Error('已取消本地识别');
+      if (inlineAsr.seq !== mySeq) return;
+      if (inlineCtrl.signal.aborted) throw new Error('已取消字幕提取');
       audioBlob._cid = info.cid || 0; audioBlob._bvid = info.bvid || '';
       inlineAsr.detail = '正在解码为 16kHz 单声道 PCM…'; drawInline();
       var pcm = await decodeToPcm16k(audioBlob);
+      if (inlineAsr.seq !== mySeq) return;
       if (pcm.length < 16000) throw new Error('音频解码后时长过短，无法识别');
 
-      inlineAsr.stage = '正在初始化本地识别引擎';
-      inlineAsr.pct = 50; drawInline();
+      inlineAsr.stage = '正在初始化识别引擎';
+      inlineAsr.pct = 50; inlineAsr.detail = ''; drawInline();
       var assets = await fetchAssetBufs();
+      if (inlineAsr.seq !== mySeq) return;
       assets.modelBuf = modelBuf;
       await getWorker(assets, null);
+      if (inlineAsr.seq !== mySeq) return;
       modelBuf = null; assets.modelBuf = null;
-      if (inlineCtrl.signal.aborted) throw new Error('已取消本地识别');
+      if (inlineCtrl.signal.aborted) throw new Error('已取消字幕提取');
 
-      inlineAsr.stage = '正在本机离线识别语音';
-      inlineAsr.pct = 52; drawInline();
+      inlineAsr.stage = '正在识别语音并生成字幕';
+      inlineAsr.pct = 52; inlineAsr.detail = ''; drawInline();
       var jobP = new Promise(function (resolve, reject) {
         currentJob = {
           onProgress: function (p) {
+            if (inlineAsr.seq !== mySeq) return;
             if (p.phase === 'vad') {
               inlineAsr.pct = 52; inlineAsr.detail = '已切分出 ' + p.segments + ' 个人声段，开始逐段识别…';
             } else if (p.phase === 'asr') {
               inlineAsr.pct = Math.round((0.52 + (p.total ? p.done / p.total : 0) * 0.47) * 100);
-              inlineAsr.detail = '已识别人声段 ' + p.done + ' / ' + p.total + (p.text ? ' · 最新：' + p.text : '');
+              inlineAsr.detail = '已识别 ' + p.done + ' / ' + p.total + ' 段' + (p.text ? ' · 最新：' + p.text : '');
             }
             drawInline();
           },
@@ -435,15 +460,17 @@
         worker.postMessage({ type: 'transcribe', pcm: pcm.buffer }, [pcm.buffer]);
       });
       var res = await jobP;
-      if (inlineCtrl.signal.aborted) throw new Error('已取消本地识别');
+      if (inlineAsr.seq !== mySeq) return;
+      if (inlineCtrl.signal.aborted) throw new Error('已取消字幕提取');
       var cues = res.cues || [];
-      if (!cues.length) throw new Error('没有识别到清晰人声（纯音乐或无对白音频建议加入音乐库）');
+      if (!cues.length) throw new Error('没有识别到清晰人声（纯音乐或无对白视频可能无法生成字幕）');
       BUI.saveCues({ bvid: info.bvid, cid: info.cid || 0, title: info.title || info.bvid, pic: info.pic || '', lan: 'local-sensevoice', lanDoc: '本地语音识别', cues: cues, ts: Date.now() });
       inlineAsr.cues = cues; inlineAsr.text = res.text || '';
       inlineAsr.running = false; inlineAsr.done = true; inlineAsr.pct = 100;
       drawInline();
       if (onDone) onDone(cues);
     } catch (e) {
+      if (inlineAsr.seq !== mySeq) return;
       inlineAsr.running = false;
       inlineAsr.err = (e && e.message) || String(e);
       drawInline();
@@ -455,16 +482,29 @@
     mount: function (host, info, onDone) {
       inlineHost = host;
       inlineAsr.lastInfo = info; inlineAsr.onDone = onDone;
+      var newBvid = info && info.bvid;
+      if (newBvid && inlineAsr.bvid && inlineAsr.bvid !== newBvid && !inlineAsr.running) {
+        inlineAsr.done = false; inlineAsr.err = ''; inlineAsr.stage = ''; inlineAsr.pct = 0; inlineAsr.detail = ''; inlineAsr.cues = null; inlineAsr.text = '';
+      }
+      if (newBvid) inlineAsr.bvid = newBvid;
       drawInline();
       if (inlineAsr.modelCached === null) BUI.isModelCached().then(function (c) { inlineAsr.modelCached = c; drawInline(); });
-      else drawInline();
     },
     start: function (info, onDone) {
       if (info) inlineAsr.lastInfo = info;
       if (onDone) inlineAsr.onDone = onDone;
       runInline(inlineAsr.lastInfo, inlineAsr.onDone);
     },
-    cancel: function () { if (inlineCtrl) inlineCtrl.abort(); if (inlineAsr.running) { inlineAsr.running = false; inlineAsr.err = '已手动取消本地识别'; drawInline(); } }
+    cancel: function () {
+      if (inlineCtrl) inlineCtrl.abort();
+      if (inlineAsr.running) {
+        inlineAsr.seq++;
+        inlineAsr.running = false;
+        inlineAsr.err = '已取消字幕提取';
+        if (currentJob) { var j = currentJob; currentJob = null; try { j.reject(new Error('已取消字幕提取')); } catch (e) {} }
+        drawInline();
+      }
+    }
   };
 
   document.addEventListener('click', function (e) {

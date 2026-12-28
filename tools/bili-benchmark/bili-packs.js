@@ -147,7 +147,7 @@
       m.body.querySelectorAll('[data-cls]').forEach(function (b) {
         b.addEventListener('click', async function () {
           var k = b.getAttribute('data-cls');
-          var yes = await BUI.confirmDialog('确认清理缓存', k === 'asr-model' ? '清理后下次使用本地转字幕需要重新下载约 228 MB 模型，确定继续吗？' : '确定清理该项本地缓存吗？已保存的音乐库、数据包与登录状态不受影响。', '确认清理');
+          var yes = await BUI.confirmDialog('确认清理缓存', k === 'asr-model' ? '清理后下次提取字幕需要重新下载约 228 MB 语音识别模型，确定继续吗？' : '确定清理该项本地缓存吗？已保存的音乐库、数据包与登录状态不受影响。', '确认清理');
           if (!yes) return;
           if (k === 'asr-model') await BUI.clearModelCache();
           else {
