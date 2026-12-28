@@ -2081,13 +2081,13 @@ function featPlayCell(u) {
   const mid = String(u.mid);
   if (!logged) {
     // 与安卓端一致：未登录时中间栏展示投稿数
-    return '<span class="feat-stat" data-feat-stat="play"><b>' + (u.archiveCount ? fmtNum(u.archiveCount) : '—') + '</b><i>投稿</i></span>';
+    return '<span class="feat-stat" data-feat-stat="play"><i>投稿</i><b>' + (u.archiveCount ? fmtNum(u.archiveCount) : '—') + '</b></span>';
   }
   const c = featUpstatGet(mid);
   let txt = '···';
   if (c) txt = fmtNum(c.view);
   else if (featUpstatDone[mid] === 'err') txt = '—';
-  return '<span class="feat-stat is-play" data-feat-stat="play" data-play-mid="' + esc(mid) + '"><b>' + txt + '</b><i>总播放</i></span>';
+  return '<span class="feat-stat is-play" data-feat-stat="play" data-play-mid="' + esc(mid) + '"><i>总播放</i><b>' + txt + '</b></span>';
 }
 function paintFeatPlayCells() {
   const grid = $('featGrid'); if (!grid) return;
@@ -2182,12 +2182,12 @@ function renderFeatured() {
       + '<span class="feat-av"><img src="' + esc(face) + '" referrerpolicy="no-referrer" loading="lazy" alt="' + esc(u.name) + '" onerror="this.style.display=\'none\';var f=this.nextElementSibling;if(f)f.style.display=\'flex\'"><span class="fa-fallback" style="display:none">' + initial + '</span></span>'
       + '<span class="feat-info">'
       + '<span class="feat-name-row"><span class="feat-name">' + esc(u.name) + '</span></span>'
-      + '<span class="feat-meta"><span class="feat-tag">' + esc(u.tag) + '</span></span>'
+      + '<span class="feat-meta"><span class="feat-tag">' + esc(u.tag) + '</span>'
       + '<span class="feat-stats">'
-      + '<span class="feat-stat"><b>' + fmtNum(u.fans) + '</b><i>粉丝</i></span>'
+      + '<span class="feat-stat"><i>粉丝</i><b>' + fmtNum(u.fans) + '</b></span>'
       + featPlayCell(u)
-      + '<span class="feat-stat"><b>' + (u.likes ? fmtNum(u.likes) : '—') + '</b><i>获赞</i></span>'
-      + '</span>'
+      + '<span class="feat-stat"><i>获赞</i><b>' + (u.likes ? fmtNum(u.likes) : '—') + '</b></span>'
+      + '</span></span>'
       + '<span class="feat-reason">' + esc(u.reason) + '</span>'
       + '</span></button>';
   }).join('');
