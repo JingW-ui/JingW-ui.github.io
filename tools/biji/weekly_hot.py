@@ -21,6 +21,7 @@ import subprocess
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -40,6 +41,9 @@ BASES = ["https://60s.b23.run/v2", "https://60s.viki.moe/v2"]
 BILI_FALLBACK = "https://app.bilibili.com/x/v2/search/trending/ranking?limit=30"
 BRIEF_LIMIT = 5
 PLATFORM_LIMIT = 3
+GITHUB_LIMIT = 5
+GITHUB_DAYS = 7
+GITHUB_API = "https://api.github.com/search/repositories"
 NOTE_ID = "weekly-hot-note"
 ROOT = Path(__file__).resolve().parents[2]
 BIJI_HTML = ROOT / "tools" / "biji" / "index.html"
@@ -61,6 +65,13 @@ def fmt_heat(value) -> str:
             return f"{n / 1e4:.1f}万"
         return str(int(n))
     return str(value).replace("热度", "").strip()
+
+
+def fmt_stars(value) -> str:
+    try:
+        return f"{int(value):,}"
+    except (TypeError, ValueError):
+        return str(value or "")
 
 
 def http_json(url: str, headers: dict | None = None, timeout: int = 25):
@@ -164,6 +175,50 @@ def fetch_platform(source: str) -> tuple[list[dict], list[str]]:
     return out, notes
 
 
+def fetch_github_trending(run_date: date) -> list[dict]:
+    """Weekly GitHub Trending via the public Search API: newest repos, sorted by stars."""
+    since = (run_date - timedelta(days=GITHUB_DAYS)).isoformat()
+    query = urllib.parse.urlencode({
+        "q": f"created:>{since} fork:false",
+        "sort": "stars",
+        "order": "desc",
+        "per_page": 30,
+    })
+    payload = http_json(
+        f"{GITHUB_API}?{query}",
+        headers={
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+        },
+    )
+    raw_items = payload.get("items") if isinstance(payload, dict) else None
+    out = []
+    for raw in raw_items or []:
+        if not isinstance(raw, dict):
+            continue
+        name = str(raw.get("full_name") or "").strip()
+        url = str(raw.get("html_url") or "").strip()
+        desc = re.sub(r"\s+", " ", str(raw.get("description") or "")).strip()
+        if not name or not desc or not re.match(r"^https://github\.com/", url, re.I):
+            continue
+        haystack = f"{name} {desc}".lower()
+        if any(word in haystack for word in ("no-filter", "nsfw", "porn", "xxx", "sex ")):
+            continue
+        item = {
+            "name": name,
+            "desc": desc,
+            "url": url,
+            "stars": int(raw.get("stargazers_count") or 0),
+            "language": str(raw.get("language") or "").strip(),
+        }
+        out.append(item)
+        if len(out) >= GITHUB_LIMIT:
+            break
+    if not out:
+        raise RuntimeError("GitHub 热门项目为空")
+    return out
+
+
 def fetch_day(run_date: date) -> dict:
     now = datetime.now(CN_TZ)
     day = {
@@ -172,6 +227,7 @@ def fetch_day(run_date: date) -> dict:
         "fetched_at": now.strftime("%Y-%m-%d %H:%M"),
         "brief": [],
         "platforms": {name: [] for name in PLATFORM_ORDER},
+        "github": [],
         "errors": [],
     }
     try:
@@ -185,6 +241,10 @@ def fetch_day(run_date: date) -> dict:
             day["errors"].extend(notes)
         except Exception as exc:  # noqa: BLE001
             day["errors"].append(f"{PLATFORM_LABELS[source][0]}接口暂不可用（{type(exc).__name__}）")
+    try:
+        day["github"] = fetch_github_trending(run_date)
+    except Exception as exc:  # noqa: BLE001
+        day["errors"].append(f"GitHub 热门项目暂不可用（{type(exc).__name__}）")
     if not day["brief"] and not any(day["platforms"].values()):
         raise RuntimeError("所有热点接口均获取失败，已中止，未修改站点")
     return day
@@ -213,6 +273,15 @@ def merge_day(payload: dict, day: dict) -> dict:
             day["platforms"][source] = old_platforms[source]
     if not day.get("brief") and old.get("brief"):
         day["brief"] = old["brief"]
+    if not day.get("github"):
+        if old.get("github"):
+            day["github"] = old["github"]
+        else:
+            for prev_iso in sorted(payload.get("days", {}), reverse=True):
+                prev = payload["days"].get(prev_iso) or {}
+                if prev.get("github"):
+                    day["github"] = prev["github"]
+                    break
     payload.setdefault("days", {})[day_iso] = day
     payload["days"] = dict(sorted(payload["days"].items()))
     return payload
@@ -263,11 +332,21 @@ CSS = r"""
 #weekly-hot-note .wh-block-head{display:flex;align-items:center;margin:0 0 9px}
 #weekly-hot-note .wh-block-head h2{display:flex;align-items:center;gap:8px;margin:0;padding:0;border:0;font-size:15px;font-weight:800;line-height:1.4;letter-spacing:.01em;color:#111827}
 #weekly-hot-note .wh-block-head h2::before{content:"";width:3px;height:15px;border-radius:2px;background:#0f766e}
+#weekly-hot-note .wh-block-meta{margin-left:auto;font-size:11px;font-weight:400;color:#9ca3af;white-space:nowrap}
 #weekly-hot-note .wh-brief{list-style:none;margin:0;padding:0;border:1px solid #e5e7eb;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 1px 2px rgba(17,24,39,.03)}
 #weekly-hot-note .wh-brief li{display:flex;gap:11px;align-items:flex-start;padding:12px 14px;border-bottom:1px solid #f1f5f9;font-size:14px;line-height:1.68;color:#1f2937}
 #weekly-hot-note .wh-brief li:last-child{border-bottom:0}
 #weekly-hot-note .wh-brief li b{flex:0 0 24px;width:24px;height:24px;margin-top:1px;border:1px solid #ccfbf1;border-radius:50%;background:#f0fdfa;color:#0f766e;font-size:10px;line-height:22px;text-align:center;font-weight:800;font-variant-numeric:tabular-nums}
 #weekly-hot-note .wh-brief li span{flex:1;min-width:0}
+#weekly-hot-note .wh-repos{list-style:none;margin:0;padding:0;border-top:1px solid #e5e7eb;counter-reset:repo}
+#weekly-hot-note .wh-repos li{position:relative;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:11px 0 11px 24px;border-bottom:1px solid #f1f5f9;counter-increment:repo}
+#weekly-hot-note .wh-repos li::before{content:counter(repo,decimal-leading-zero);position:absolute;left:0;top:13px;color:#0f766e;font-size:10px;font-weight:700;line-height:1.5;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+#weekly-hot-note .wh-repo-main{flex:1;min-width:0}
+#weekly-hot-note .wh-repo-name{display:inline-block;font-size:14px;font-weight:700;line-height:1.45;color:#111827;word-break:break-word}
+#weekly-hot-note .wh-repo-name:hover{color:#0f766e}
+#weekly-hot-note .wh-repo-desc{margin-top:2px;font-size:12.5px;line-height:1.55;color:#6b7280;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#weekly-hot-note .wh-repo-meta{display:flex;flex:0 0 auto;align-items:center;gap:10px;padding-top:2px;font-size:11px;color:#6b7280;white-space:nowrap}
+#weekly-hot-note .wh-repo-stars{color:#374151;font-weight:600;font-variant-numeric:tabular-nums}
 #weekly-hot-note .wh-platforms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:20px 32px}
 #weekly-hot-note .wh-pf{min-width:0;padding:0;border:0;background:transparent}
 #weekly-hot-note .wh-pf-head{display:flex;align-items:center;gap:8px;margin:0 0 4px;padding-bottom:8px;border-bottom:1px solid #d1d5db}
@@ -303,6 +382,10 @@ CSS = r"""
   #weekly-hot-note .wh-platforms{grid-template-columns:1fr;gap:18px}
   #weekly-hot-note .wh-brief li{padding:11px 12px;gap:10px;font-size:13.5px}
   #weekly-hot-note .wh-brief li b{flex-basis:22px;width:22px;height:22px;line-height:20px}
+  #weekly-hot-note .wh-repos li{gap:10px;padding:10px 0 10px 22px}
+  #weekly-hot-note .wh-repo-name{font-size:13.5px}
+  #weekly-hot-note .wh-repo-desc{font-size:12px}
+  #weekly-hot-note .wh-repo-meta{flex-direction:column;align-items:flex-end;gap:2px;font-size:10.5px}
   #weekly-hot-note .wh-pf li{font-size:13px}
 }
 """.strip()
@@ -346,6 +429,27 @@ def render_note_html(payload: dict, week_start: date, week_end: date, selected_i
             parts.append('<div class="wh-block"><div class="wh-block-head"><h2>今日 60 秒</h2></div><ol class="wh-brief">')
             for idx, item in enumerate(brief, 1):
                 parts.append(f'<li><b>{idx:02d}</b><span>{e(item.get("title", ""))}</span></li>')
+            parts.append("</ol></div>")
+        github = data.get("github") or []
+        if github:
+            parts.append(
+                '<div class="wh-block"><div class="wh-block-head"><h2>GitHub 热门项目</h2>'
+                '<span class="wh-block-meta">近 7 天新建 · 按星标</span></div><ol class="wh-repos">'
+            )
+            for item in github[:GITHUB_LIMIT]:
+                repo_name = e(item.get("name", ""))
+                repo_url = e(item.get("url", ""))
+                desc = e(item.get("desc", ""))
+                lang = e(item.get("language", ""))
+                stars = e(fmt_stars(item.get("stars", 0)))
+                meta = [f'<span class="wh-repo-lang">{lang}</span>' if lang else ""]
+                if stars:
+                    meta.append(f'<span class="wh-repo-stars">★ {stars}</span>')
+                desc_html = f'<div class="wh-repo-desc">{desc}</div>' if desc else ""
+                parts.append(
+                    f'<li><div class="wh-repo-main"><a class="wh-repo-name" href="{repo_url}" target="_blank" rel="noopener">{repo_name}</a>'
+                    f'{desc_html}</div><div class="wh-repo-meta">{"".join(meta)}</div></li>'
+                )
             parts.append("</ol></div>")
         platforms = data.get("platforms") or {}
         parts.append('<div class="wh-block"><div class="wh-block-head"><h2>平台热点</h2></div><div class="wh-platforms">')
@@ -401,7 +505,7 @@ def render_note_html(payload: dict, week_start: date, week_end: date, selected_i
         + "\n  ".join(tabs_html) + "\n</nav>\n"
         '<div class="wh-days">\n'
         + "\n".join(sections) + "\n</div>\n"
-        '<p class="wh-foot">自动整理自 60s 公共 API 与 B 站公开热搜接口 · 工作日 10:15 更新 · 仅作每日热点速览，热度值仅代表对应平台内部排序。</p>\n'
+        '<p class="wh-foot">自动整理自 60s 公共 API、B 站公开热搜与 GitHub Search API · 工作日 10:15 更新 · 仅作每日热点速览，热度值仅代表对应平台内部排序。</p>\n'
         "</div>"
     )
 
@@ -583,7 +687,7 @@ def main() -> int:
         raise
 
     print(f"{'已创建' if created else '已更新'}：{title}（{run_date.isoformat()} {WEEKDAYS[run_date.weekday()]}）")
-    print(f"日报 {len(day['brief'])} 条，平台热点 {sum(len(v) for v in day['platforms'].values())} 条")
+    print(f"日报 {len(day['brief'])} 条，平台热点 {sum(len(v) for v in day['platforms'].values())} 条，GitHub 热门 {len(day.get('github') or [])} 条")
     if day["errors"]:
         print("接口提示：" + "；".join(day["errors"]))
     print(f"数据文件：{data_path}")
