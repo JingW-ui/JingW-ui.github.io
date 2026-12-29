@@ -430,6 +430,58 @@
   var uiState = { group: 'all', q: '', sortOpen: false };
   BUI.renderMusicPage = renderMusicPage;
 
+  var MUSIC_REC_FALLBACK = [
+    { bvid: 'BV1ixQgY4EmM', title: '英雄主义【完整版】', owner: '在虚无中永存', pic: 'http://i2.hdslb.com/bfs/archive/e371d3bda539de53d1c225e140fde96411270863.jpg', duration: 128, likes: 679312, views: 14037415 },
+    { bvid: 'BV1daXrY2EPt', title: '求求你，别再刀了！B站陈奕迅《跳楼机》真.粤语版', owner: '不是词神', pic: 'http://i1.hdslb.com/bfs/archive/2527dbe79bcb80c87b311e821288d7613d0ccd8e.jpg', duration: 206, likes: 637415, views: 16337147 },
+    { bvid: 'BV1VPRAYgEPC', title: '临表涕零，不知所言', owner: '贾队长1', pic: 'http://i1.hdslb.com/bfs/archive/e3079c00a7e51ef6961444326e1842e35bb0488e.jpg', duration: 109, likes: 521130, views: 2381754 },
+    { bvid: 'BV1zKZrYAEi8', title: '20世纪美国乡村经典民谣《阳光彩虹小白马》', owner: '我太高兴了', pic: 'http://i1.hdslb.com/bfs/archive/d303383bea066823493acd7a12673bf61805f086.jpg', duration: 60, likes: 312897, views: 5702191 },
+    { bvid: 'BV15bZfY3E8B', title: '他们朝我扔泥巴 我拿泥巴种荷花.', owner: '我爱吃派大星', pic: 'http://i2.hdslb.com/bfs/archive/93c7a384378f793ac6c6c94d3ebca3966eb7aa9a.jpg', duration: 46, likes: 308930, views: 5325509 },
+    { bvid: 'BV1EWX8YWEs6', title: '【翻唱】溯reverse||地下室空灵沉浸版', owner: '洋芋坨坨公主', pic: 'http://i1.hdslb.com/bfs/archive/49b9a1196502782a894ae74075af91564b12f5e4.jpg', duration: 97, likes: 287120, views: 1632236 },
+    { bvid: 'BV1VuZ5YjECu', title: '谁懂啊！？唱着唱着本人出现了！！', owner: 'Jiaber吴伯滔', pic: 'http://i0.hdslb.com/bfs/archive/7bf894516e06229ff321cdf5a4a9e80b02baef58.jpg', duration: 158, likes: 284442, views: 3742350 },
+    { bvid: 'BV1J2ZuY1EKd', title: '你可能不认识我，但你应该听过我的歌？来认识一下不？', owner: '陈亦洺', pic: 'http://i2.hdslb.com/bfs/archive/6154ac94a5059128db81d5a96e43c617e535210e.jpg', duration: 211, likes: 261163, views: 1968616 },
+  ];
+  var musicRecState = { loading: false, loaded: false, items: [] };
+
+  function loadMusicRecs() {
+    if (musicRecState.loading || musicRecState.loaded) return;
+    musicRecState.loading = true;
+    Promise.resolve().then(function () {
+      if (typeof biliFetch !== 'function') throw new Error('no fetch');
+      return biliFetch('api', 'x/web-interface/ranking/v2', { rid: 3, type: 'all' }, { auth: false, timeout: 12000 });
+    }).then(function (j) {
+      var list = (j && j.data && j.data.list) || [];
+      var recs = list.filter(function (v) { return v && v.bvid && v.owner && v.stat && Number(v.duration) >= 30; })
+        .sort(function (a, b) { return (Number(b.stat.like) || 0) - (Number(a.stat.like) || 0); })
+        .slice(0, 8)
+        .map(function (v) {
+          return { bvid: v.bvid, title: v.title || v.bvid, owner: v.owner.name || '', pic: v.pic || '', duration: Number(v.duration) || 0, likes: Number(v.stat.like) || 0, views: Number(v.stat.view) || 0 };
+        });
+      musicRecState.items = recs.length ? recs : MUSIC_REC_FALLBACK.slice();
+    }).catch(function () {
+      musicRecState.items = MUSIC_REC_FALLBACK.slice();
+    }).then(function () {
+      musicRecState.loading = false; musicRecState.loaded = true;
+      var pg = document.querySelector('#page-music');
+      if (pg && pg.style.display !== 'none') renderMusicPage();
+    });
+  }
+
+  function musicRecCardHtml(t) {
+    var cover = picUrl(t.pic || '');
+    return '<div class="bui-m-card bui-m-recard">'
+      + '<div class="bui-m-cover bui-m-rec-cover">'
+      + (cover ? '<img loading="lazy" referrerpolicy="no-referrer" src="' + esc(cover) + '" alt="">' : '')
+      + (t.likes ? '<span class="bui-m-rec-like">♥ ' + fmtNum(t.likes) + '</span>' : '')
+      + '</div>'
+      + '<div class="bui-m-info">'
+      + '<div class="bui-m-title" title="' + esc(t.title) + '">' + esc(t.title) + '</div>'
+      + '<div class="bui-m-sub">' + esc(t.owner) + ' · ' + fmtSec(t.duration) + (t.views ? ' · 播放 ' + fmtNum(t.views) : '') + '</div>'
+      + '<div class="bui-m-acts">'
+      + '<button type="button" class="bui-chip-act primary" data-mrec-add="' + esc(t.bvid) + '">+ 加入音乐库</button>'
+      + '<a class="bui-chip-act" href="https://www.bilibili.com/video/' + esc(t.bvid) + '" target="_blank" rel="noopener">B 站打开 ↗</a>'
+      + '</div></div></div>';
+  }
+
   function filteredTracks() {
     var list = [];
     if (uiState.group === 'liked') list = lib.order.filter(function (b) { return lib.liked[b]; }).map(function (b) { return lib.tracks[b]; }).filter(Boolean);
@@ -447,10 +499,15 @@
     var list = filteredTracks();
     var allCount = lib.order.filter(function (b) { return lib.tracks[b]; }).length;
     if (!allCount) {
-      // 空库：只保留引导文案与入口，隐藏无意义的 tab/搜索/播放控件
-      box.innerHTML = '<div class="bui-m-empty bui-m-empty-solo"><span class="bui-m-empty-ico">♪</span><b>音乐库还是空的</b>'
-        + '<p>在 UP 主解析、收藏夹或近期动态的视频卡片上点「+音乐」即可添加，歌词优先读取 B 站字幕。</p>'
-        + '<button type="button" class="btn sm" data-ma="goto-work">去头部 UP 主添加</button></div>';
+      // 空库：直接展示 B 站高赞音乐推荐，供挑选加入
+      loadMusicRecs();
+      var recHtml = '<div class="bui-m-rec-head"><b>音乐库还是空的</b><span>先挑几首 B 站高赞音乐加入，或从视频卡片的「+音乐」添加</span></div>';
+      if (musicRecState.items.length) {
+        recHtml += '<div class="bui-m-grid bui-m-rec-grid">' + musicRecState.items.map(musicRecCardHtml).join('') + '</div>';
+      } else {
+        recHtml += '<div class="bui-m-empty"><span class="bui-m-empty-ico">♪</span><b>正在整理 B 站高赞音乐…</b><p>稍等片刻，也可以先去「头部 UP 主」挑几首喜欢的内容。</p></div>';
+      }
+      box.innerHTML = recHtml;
       return;
     }
     var likeCount = Object.keys(lib.liked).filter(function (k) { return lib.liked[k] && lib.tracks[k]; }).length;
@@ -488,6 +545,17 @@
   }
 
   document.addEventListener('click', function (e) {
+    var recAdd = e.target.closest('[data-mrec-add]');
+    if (recAdd) {
+      var rbvid = recAdd.getAttribute('data-mrec-add');
+      var rt = musicRecState.items.find(function (x) { return x.bvid === rbvid; });
+      if (!rt) return;
+      recAdd.disabled = true; recAdd.textContent = '加入中…';
+      BUI.addToMusic({ bvid: rt.bvid, title: rt.title, pic: rt.pic, owner: { name: rt.owner }, duration: rt.duration }, { autoplay: false, force: true }).then(function () {
+        if (recAdd.isConnected) { recAdd.disabled = false; recAdd.textContent = '+ 加入音乐库'; }
+      });
+      return;
+    }
     var g = e.target.closest('[data-mg]');
     if (g) { uiState.group = g.getAttribute('data-mg'); renderMusicPage(); return; }
     var ma = e.target.closest('[data-ma]');
