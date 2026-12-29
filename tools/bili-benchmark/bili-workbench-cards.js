@@ -55,8 +55,10 @@
       + '<div class="bui-vc-bottom">'
       +   '<span class="bui-vc-date">' + (opts.metaHtml != null ? opts.metaHtml : esc(opts.timeText || fmtDate(v.created))) + '</span>'
       +   '<span class="bui-vc-acts">'
+      +     '<button type="button" class="bui-chip-act" data-act="dm"' + dataAttrs + ' title="弹幕时间分布、峰值与词云分析">弹幕</button>'
+      +     '<button type="button" class="bui-chip-act" data-act="addmusic"' + dataAttrs + ' title="加入音乐库">+音乐</button>'
       +     '<button type="button" class="bui-chip-act primary" data-act="sub"' + dataAttrs + ' title="查看字幕、文稿与 AI 总结">' + ICON_SUB + '字幕</button>'
-      +     '<button type="button" class="bui-chip-act" data-act="more"' + dataAttrs + ' title="弹幕、音乐、音频下载与复制">更多</button>'
+      +     '<button type="button" class="bui-chip-act" data-act="more"' + dataAttrs + ' title="播放音频、下载音频与复制">更多</button>'
       +   '</span>'
       + '</div>'
       + '</div>';

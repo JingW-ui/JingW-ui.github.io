@@ -696,12 +696,10 @@
   BUI.videoMoreMenu = function (anchor, info) {
     BUI.showMenu(anchor, [
       { label: '▶ 播放音频（歌词同步）', onClick: function () { BUI.addToMusic(info, { autoplay: true }); } },
-      { label: '♪ 加入音乐库', onClick: function () { BUI.addToMusic(info, { autoplay: false }); } },
       { sep: true },
       { label: '⇩ 下载音频 m4a', onClick: function () { BUI.downloadAudioModal(info); } },
       { label: '字幕提取', onClick: function () { BUI.openSubtitle(info.bvid); } },
       { sep: true },
-      { label: '弹幕分析', onClick: function () { BUI.openDanmaku(info.bvid); } },
       { label: '复制视频标题', onClick: async function () { var ok = await copyText(info.title || ''); toast(ok ? '已复制标题' : '复制失败'); } },
       { label: '复制封面链接', onClick: async function () { var ok = await copyText(picUrl(info.pic || '')); toast(ok ? '已复制封面链接' : '复制失败'); } },
       { label: '复制「标题 + 封面」', onClick: async function () { var ok = await copyText(BUI.buildPairsText([info], false)); toast(ok ? '已复制标题与封面' : '复制失败'); } },
