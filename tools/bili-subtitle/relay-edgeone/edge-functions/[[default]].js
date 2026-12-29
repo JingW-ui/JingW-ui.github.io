@@ -237,6 +237,17 @@ function buildExClimbWuzhiPayload(uuid) {
   return JSON.stringify({ payload: JSON.stringify(payload) });
 }
 
+async function readJsonSafe(resp, label) {
+  const text = await resp.text();
+  try {
+    return JSON.parse(text);
+  } catch (e) {
+    const ct = resp.headers.get('content-type') || '';
+    const snippet = text.replace(/\s+/g, ' ').trim().slice(0, 160);
+    throw new Error(label + ' 返回非 JSON（HTTP ' + resp.status + (ct ? '，' + ct : '') + '）：' + snippet);
+  }
+}
+
 async function fetchWithTimeout(url, init = {}, timeoutMs = 10000) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -523,13 +534,13 @@ async function aiSummaryHandler(request, url, env, origin) {
       'Cookie': fullCookie,
     };
     const qs = wbiSignNode({ bvid: bvid, cid: cid, dm_img_list: '[]', dm_img_str: 'V2ViR0wgMS4wIChPcGVuR0wgRVMgMi4wIENocm9taXVtKQ', dm_cover_img_str: 'QU5HTEUgKE5WSURJQSwgTlZJRElBIEdlRm9yY2UgUlRYIDQwNjAgTGFwdG9wIEdQVSAoMHgwMDAwMjhFMCkgRGlyZWN0M0QxMSB2c181XzAgcHNfNV8wLCBEM0QxMSlHb29nbGUgSW5jLiAoTlZJRElBKQ', dm_img_inter: '{"ds":[],"wh":[5231,6067,75],"of":[475,950,475]}' });
-    const player = await (await fetchWithTimeout('https://api.bilibili.com/x/player/wbi/v2?' + qs, { headers: hdrs }, 15000)).json();
+    const player = await readJsonSafe(await fetchWithTimeout('https://api.bilibili.com/x/player/wbi/v2?' + qs, { headers: hdrs }, 15000), 'B站字幕列表');
     if (player.code !== 0) return json({ code: -1, message: '字幕列表获取失败：' + (player.message || player.code) });
     const entry = ((player.data.subtitle || {}).subtitles || []).find(s => s.lan === lan);
     if (!entry || !entry.subtitle_url) return json({ code: -1, message: '未找到该语言的字幕' });
     let sUrl = entry.subtitle_url;
     if (sUrl.startsWith('//')) sUrl = 'https:' + sUrl;
-    const subBody = await (await fetchWithTimeout(sUrl, { headers: hdrs }, 15000)).json();
+    const subBody = await readJsonSafe(await fetchWithTimeout(sUrl, { headers: hdrs }, 15000), 'B站字幕文件');
     if (!Array.isArray(subBody.body) || !subBody.body.length) return json({ code: -1, message: '字幕内容为空' });
     text = subBody.body.slice(0, 400)
       .map(it => '[' + fmtTs(it.from || 0) + ']' + (it.content || ''))
@@ -544,7 +555,14 @@ async function aiSummaryHandler(request, url, env, origin) {
 
   const glmResp = await fetchWithTimeout('https://open.bigmodel.cn/api/paas/v4/chat/completions', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+    headers: {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+      'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8',
+      'User-Agent': UPSTREAM_UA,
+      'Referer': 'https://open.bigmodel.cn/',
+      'Authorization': 'Bearer ' + key,
+    },
     body: JSON.stringify({
       model: 'glm-4-flash',
       messages: [
@@ -555,7 +573,15 @@ async function aiSummaryHandler(request, url, env, origin) {
       response_format: { type: 'json_object' },
     }),
   }, 45000);
-  const glm = await glmResp.json();
+  const glmText = await glmResp.text();
+  let glm;
+  try {
+    glm = JSON.parse(glmText);
+  } catch (e) {
+    const ct = glmResp.headers.get('content-type') || '';
+    const snippet = glmText.replace(/\s+/g, ' ').trim().slice(0, 160);
+    return json({ code: -1, message: 'AI 上游返回非 JSON（HTTP ' + glmResp.status + (ct ? '，' + ct : '') + '）：' + snippet }, 502);
+  }
   const content = glm.choices && glm.choices[0] && glm.choices[0].message && glm.choices[0].message.content;
   if (!content) {
     return json({ code: -1, message: 'AI 调用失败：' + ((glm.error && glm.error.message) || glmResp.status) }, 502);
