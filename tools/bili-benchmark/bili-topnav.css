@@ -46,17 +46,39 @@ body.bui-shell-page .bui-topbar .bui-mtab svg { display: none; }
 
 body.bui-shell-page .bui-top-right { margin-left: auto; display: flex; align-items: center; gap: 10px; flex-shrink: 1; min-width: 0; }
 body.bui-shell-page .bui-top-search {
-  display: flex; align-items: center; width: 240px; height: 36px; padding-left: 12px;
+  position: relative; display: flex; align-items: center; width: 240px; height: 36px; padding-left: 12px;
   background: #f1f2f3; border: 1px solid transparent; border-radius: 8px; transition: background .16s, border-color .16s; flex-shrink: 1;
 }
 body.bui-shell-page .bui-top-search:focus-within { background: #fff; border-color: var(--b-pink); }
 body.bui-shell-page .bui-top-search input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; font-size: 0.83rem; color: var(--b-ink); }
 body.bui-shell-page .bui-top-search input::placeholder { color: var(--b-muted); }
-body.bui-shell-page .bui-top-search button {
+body.bui-shell-page .bui-top-search > button {
   width: 34px; height: 34px; border: 0; background: transparent; color: var(--b-text2); cursor: pointer;
   display: flex; align-items: center; justify-content: center; border-radius: 8px; flex-shrink: 0;
 }
-body.bui-shell-page .bui-top-search button:hover { color: var(--b-pink); }
+body.bui-shell-page .bui-top-search > button:hover { color: var(--b-pink); }
+
+/* 顶栏搜索 · UP 主模糊匹配候选下拉 */
+body.bui-shell-page .bui-top-sug {
+  position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%);
+  width: max(100%, 380px); max-width: calc(100vw - 16px);
+  background: #fff; border: 1px solid #e9ecf0; border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(24, 25, 28, .14); padding: 4px; z-index: 120;
+  max-height: min(360px, 58vh); overflow-y: auto;
+}
+body.bui-shell-page .bui-top-sug[hidden] { display: none; }
+body.bui-shell-page .bui-top-sug-item {
+  display: flex; align-items: center; gap: 9px; width: 100%; padding: 6px 8px;
+  border: 0; border-radius: 7px; background: transparent; text-align: left; cursor: pointer; color: inherit; font: inherit;
+}
+body.bui-shell-page .bui-top-sug-item:hover,
+body.bui-shell-page .bui-top-sug-item.on { background: #f6f7f8; }
+body.bui-shell-page .bui-top-sug-av {
+  width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex-shrink: 0; background: #eef1f5; display: block;
+}
+body.bui-shell-page .bui-top-sug-txt { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+body.bui-shell-page .bui-top-sug-name { font-size: 0.82rem; font-weight: 600; color: var(--b-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.bui-shell-page .bui-top-sug-meta { font-size: 0.68rem; color: var(--b-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 body.bui-shell-page .bui-top-tool-links { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
 body.bui-shell-page .bui-topbar .bui-top-tool-links .bui-top-tool {
@@ -422,20 +444,22 @@ body.bui-shell-page #page-danmaku .btp-vup:hover { text-decoration: underline; }
 body.bui-shell-page #page-danmaku .bui-dm-panel {
   margin-top: 10px; padding: 11px 13px 13px; background: #f6f8fa; border: 1px solid #eef1f5; border-radius: 12px;
 }
-body.bui-shell-page #page-danmaku .bui-dm-overview { padding: 9px 13px 10px; }
+body.bui-shell-page #page-danmaku .bui-dm-overview {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px;
+  padding: 8px 13px;
+}
 body.bui-shell-page #page-danmaku .bui-dm-phead {
   display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; margin-bottom: 8px;
 }
-body.bui-shell-page #page-danmaku .bui-dm-overview .bui-dm-phead { margin-bottom: 6px; }
-body.bui-shell-page #page-danmaku .bui-dm-ptitle { margin: 0; font-size: 0.88rem; font-weight: 800; color: var(--b-ink); }
+body.bui-shell-page #page-danmaku .bui-dm-ptitle { margin: 0; font-size: 0.88rem; font-weight: 800; color: var(--b-ink); flex: 0 0 auto; }
 body.bui-shell-page #page-danmaku .bui-dm-sel-tag {
   margin-left: auto;
   font-size: 0.7rem; font-weight: 600; color: var(--b-pink-deep); background: var(--b-pink-soft);
   border-radius: 100px; padding: 2px 9px; white-space: nowrap;
 }
 
-/* --- 弹幕概览：导出按钮内置标题右侧 + 三指标紧凑单行 --- */
-body.bui-shell-page #page-danmaku .bui-dm-export { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; }
+/* --- 弹幕概览：标题 + 三指标 + 导出按钮压成高密度单行 --- */
+body.bui-shell-page #page-danmaku .bui-dm-export { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; }
 body.bui-shell-page #page-danmaku .bui-dm-export-ico { font-size: 0.76rem; color: var(--b-muted); margin-right: 2px; }
 body.bui-shell-page #page-danmaku .bui-dm-export button {
   border: 0; background: transparent; color: var(--b-text2); font-size: 0.74rem; font-weight: 600;
@@ -443,18 +467,18 @@ body.bui-shell-page #page-danmaku .bui-dm-export button {
 }
 body.bui-shell-page #page-danmaku .bui-dm-export button:hover { background: #fff; color: var(--b-pink-deep); }
 
-body.bui-shell-page #page-danmaku .bui-dm-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; }
+body.bui-shell-page #page-danmaku .bui-dm-metrics { display: flex; align-items: center; flex: 1 1 auto; flex-wrap: wrap; gap: 4px 0; min-width: 0; }
 body.bui-shell-page #page-danmaku .bui-dm-metric {
-  display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "k v" "k s";
-  align-items: center; column-gap: 9px; background: transparent; border: 0; border-left: 1px solid #e6eaef;
-  border-radius: 0; padding: 1px 12px; min-width: 0;
+  display: flex; align-items: baseline; gap: 5px; white-space: nowrap;
+  background: transparent; border: 0; border-left: 1px solid #e6eaef;
+  border-radius: 0; padding: 0 14px; min-width: 0;
 }
-body.bui-shell-page #page-danmaku .bui-dm-metric:first-child { border-left: 0; padding-left: 2px; }
-body.bui-shell-page #page-danmaku .bui-dm-metric .dm-k { grid-area: k; font-size: 0.74rem; font-weight: 600; color: var(--b-muted); white-space: nowrap; }
-body.bui-shell-page #page-danmaku .bui-dm-metric .dm-v { grid-area: v; margin-top: 0; display: flex; align-items: baseline; gap: 3px; min-width: 0; flex-wrap: nowrap; white-space: nowrap; }
-body.bui-shell-page #page-danmaku .bui-dm-metric .dm-v b { font-size: 1.14rem; font-weight: 800; color: var(--b-ink); line-height: 1.15; letter-spacing: -0.01em; }
-body.bui-shell-page #page-danmaku .bui-dm-metric .dm-v small { font-size: 0.7rem; font-weight: 600; color: var(--b-muted); flex-shrink: 0; }
-body.bui-shell-page #page-danmaku .bui-dm-metric .dm-s { grid-area: s; margin-top: 1px; font-size: 0.68rem; color: var(--b-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.bui-shell-page #page-danmaku .bui-dm-metric:first-child { border-left: 0; padding-left: 0; }
+body.bui-shell-page #page-danmaku .bui-dm-metric .dm-k { font-size: 0.72rem; font-weight: 600; color: var(--b-muted); }
+body.bui-shell-page #page-danmaku .bui-dm-metric .dm-v { display: inline-flex; align-items: baseline; gap: 2px; white-space: nowrap; }
+body.bui-shell-page #page-danmaku .bui-dm-metric .dm-v b { font-size: 1.04rem; font-weight: 800; color: var(--b-ink); line-height: 1.15; letter-spacing: -0.01em; }
+body.bui-shell-page #page-danmaku .bui-dm-metric .dm-v small { font-size: 0.68rem; font-weight: 600; color: var(--b-muted); flex-shrink: 0; }
+body.bui-shell-page #page-danmaku .bui-dm-metric .dm-s { font-size: 0.67rem; color: var(--b-muted); }
 
 /* --- 词云 + 时间分布：宽屏左右并排，紧凑等高，窄屏上下堆叠 --- */
 body.bui-shell-page #page-danmaku .bui-dm-duo {
@@ -529,19 +553,21 @@ body.bui-shell-page #page-danmaku .bui-dm-col:last-child .bui-dm-col-t { left: a
 /* --- 响应式 --- */
 @media (max-width: 960px) {
   body.bui-shell-page #page-danmaku .bui-dm-panel { padding: 10px 11px 12px; border-radius: 12px; }
-  body.bui-shell-page #page-danmaku .bui-dm-overview { padding: 9px 11px 10px; }
+  body.bui-shell-page #page-danmaku .bui-dm-overview { padding: 8px 10px 9px; gap: 6px 8px; }
   body.bui-shell-page #page-danmaku .bui-dm-toolbar { width: 100%; margin: 0; flex-basis: 100%; }
-  body.bui-shell-page #page-danmaku .bui-dm-export { margin-left: 0; flex-basis: 100%; }
-  body.bui-shell-page #page-danmaku .bui-dm-metrics { gap: 6px; }
+  body.bui-shell-page #page-danmaku .bui-dm-overview .bui-dm-ptitle { order: 1; }
+  body.bui-shell-page #page-danmaku .bui-dm-export { order: 2; margin-left: auto; flex-basis: auto; gap: 0; }
+  body.bui-shell-page #page-danmaku .bui-dm-export button { padding: 2px 6px; font-size: 0.7rem; }
+  body.bui-shell-page #page-danmaku .bui-dm-metrics { order: 3; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; flex: 0 0 100%; }
   body.bui-shell-page #page-danmaku .bui-dm-metric {
-    display: block; background: #fff; border: 1px solid #eef1f5; border-radius: 10px; padding: 7px 9px;
+    display: block; white-space: normal; background: #fff; border: 1px solid #eef1f5; border-radius: 9px; padding: 6px 8px;
   }
-  body.bui-shell-page #page-danmaku .bui-dm-metric:first-child { border-left: 1px solid #eef1f5; padding-left: 9px; }
-  body.bui-shell-page #page-danmaku .bui-dm-metric .dm-k { font-size: 0.68rem; }
-  body.bui-shell-page #page-danmaku .bui-dm-metric .dm-v { margin-top: 2px; }
-  body.bui-shell-page #page-danmaku .bui-dm-metric .dm-v b { font-size: 1.02rem; }
-  body.bui-shell-page #page-danmaku .bui-dm-metric .dm-v small { font-size: 0.62rem; }
-  body.bui-shell-page #page-danmaku .bui-dm-metric .dm-s { margin-top: 2px; font-size: 0.62rem; }
+  body.bui-shell-page #page-danmaku .bui-dm-metric:first-child { border-left: 1px solid #eef1f5; padding-left: 8px; }
+  body.bui-shell-page #page-danmaku .bui-dm-metric .dm-k { font-size: 0.66rem; }
+  body.bui-shell-page #page-danmaku .bui-dm-metric .dm-v { margin-top: 2px; gap: 2px; }
+  body.bui-shell-page #page-danmaku .bui-dm-metric .dm-v b { font-size: 0.98rem; }
+  body.bui-shell-page #page-danmaku .bui-dm-metric .dm-v small { font-size: 0.6rem; }
+  body.bui-shell-page #page-danmaku .bui-dm-metric .dm-s { display: block; margin-top: 2px; font-size: 0.6rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   body.bui-shell-page #page-danmaku .bui-dm-cloud-box { max-width: 100%; }
   body.bui-shell-page #page-danmaku .bui-dm-cloud-box .bui-cloud { border-radius: 12px; }
   body.bui-shell-page #page-danmaku .bui-dm-col:nth-child(even) .bui-dm-col-n,
@@ -1184,8 +1210,8 @@ body.bui-shell-page .bui-top-search {
 }
 body.bui-shell-page .bui-top-search:focus-within { background: #fff; border-color: var(--b-pink); box-shadow: 0 0 0 3px rgba(251, 114, 153, .1); }
 body.bui-shell-page .bui-top-search input { font-size: 0.88rem; }
-body.bui-shell-page .bui-top-search button { width: 38px; height: 38px; }
-body.bui-shell-page .bui-top-search button svg { width: 18px; height: 18px; }
+body.bui-shell-page .bui-top-search > button { width: 38px; height: 38px; }
+body.bui-shell-page .bui-top-search > button svg { width: 18px; height: 18px; }
 
 body.bui-shell-page .bui-top-right { gap: 4px; }
 
@@ -1299,7 +1325,8 @@ body.bui-shell-page .feat-foot-row { margin-top: 16px; padding: 0 2px; }
     background: #fff; border: 1.5px solid var(--b-pink); border-radius: 10px;
     box-shadow: 0 8px 24px rgba(24, 25, 28, .16);
   }
-  body.bui-shell-page .bui-top-search.search-open button { width: 40px; height: 38px; }
+  body.bui-shell-page .bui-top-search.search-open > button { width: 40px; height: 38px; }
+  body.bui-shell-page .bui-top-search.search-open .bui-top-sug { left: 0; transform: none; width: 100%; max-width: none; }
   body.bui-shell-page .bui-top-search.search-open input { font-size: 0.9rem; }
   body.bui-shell-page .bui-top-brand { order: 1; }
   body.bui-shell-page .bui-top-brand-name span { display: none; }

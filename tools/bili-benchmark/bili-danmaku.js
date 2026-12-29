@@ -449,20 +449,20 @@
       + (BUI.openSubtitle ? '<button type="button" class="btn ghost sm" data-dm-act="go-sub">字幕提取 →</button>' : '')
       + '</div></div>';
 
-    // 1. 弹幕概览（参考手机端：标题右侧导出 + 三指标）
+    // 1. 弹幕概览：标题 + 三指标 + 导出全部压进单行，提升信息密度
     html += '<section class="bui-dm-panel bui-dm-overview">'
-      + '<div class="bui-dm-phead"><h3 class="bui-dm-ptitle">弹幕概览</h3>'
+      + '<h3 class="bui-dm-ptitle">弹幕概览</h3>'
+      + '<div class="bui-dm-metrics">'
+      + dmKpi('已分析弹幕', fmtExact(d.entries.length), '条', d.totalDanmaku > 0 ? ('视频共 ' + fmtNum(d.totalDanmaku) + ' 条') : ('共 ' + d.segmentsFetched + ' 个分段'))
+      + dmKpi('弹幕密度', mt.perMinute.toFixed(1), '条/分钟', '平均每秒 ' + (mt.perMinute / 60).toFixed(1) + ' 条')
+      + dmKpi('峰值弹幕', fmtExact(mt.peakCount), '条', BUI.fmtClockMs(mt.peakStartSec * 1000) + '–' + BUI.fmtClockMs(mt.peakEndSec * 1000))
+      + '</div>'
       + '<div class="bui-dm-export" role="group" aria-label="导出弹幕"><span class="bui-dm-export-ico" aria-hidden="true">↓</span>'
       + '<button type="button" data-dm-act="exp-xml" title="导出 XML 弹幕池">XML</button>'
       + '<button type="button" data-dm-act="exp-json" title="导出 JSON">JSON</button>'
       + '<button type="button" data-dm-act="exp-csv" title="导出 CSV 表格">CSV</button>'
       + '<button type="button" data-dm-act="exp-txt" title="导出带时间 TXT">TXT</button>'
       + '<button type="button" data-dm-act="exp-ass" title="导出 ASS 弹幕字幕">ASS</button>'
-      + '</div></div>'
-      + '<div class="bui-dm-metrics">'
-      + dmKpi('已分析弹幕', fmtExact(d.entries.length), '条', d.totalDanmaku > 0 ? ('视频共 ' + fmtNum(d.totalDanmaku) + ' 条') : ('共 ' + d.segmentsFetched + ' 个分段'))
-      + dmKpi('弹幕密度', mt.perMinute.toFixed(1), '条/分钟', '平均每秒 ' + (mt.perMinute / 60).toFixed(1) + ' 条')
-      + dmKpi('峰值弹幕', fmtExact(mt.peakCount), '条', BUI.fmtClockMs(mt.peakStartSec * 1000) + '–' + BUI.fmtClockMs(mt.peakEndSec * 1000))
       + '</div></section>';
 
     // 2 + 3. 弹幕词云（1:1 方形纯词云）与弹幕时间分布（平滑面积曲线）宽屏左右并排、窄屏上下堆叠
