@@ -140,7 +140,7 @@
     var href = '#danmaku/' + encodeURIComponent(bvid);
     return '<div class="btp-head">'
       + '<button type="button" class="btp-back" data-dm-page-act="back-work">‹ 返回工作台</button>'
-      + '<div class="btp-title-box"><h1 class="btp-title">弹幕分析</h1><span class="btp-sub">' + esc(subText || '') + '</span></div>'
+      + '<div class="btp-title-box"><h1 class="btp-title">弹幕分析</h1>' + (subText ? '<span class="btp-sub">' + esc(subText) + '</span>' : '') + '</div>'
       + '<div class="btp-jump"><input type="text" id="buiDmJumpInput" placeholder="换个 BV 号 / 视频链接回车分析" autocomplete="off" spellcheck="false">'
       + '<button type="button" class="btn sm" data-dm-page-act="jump-bv">分析弹幕</button>'
       + (bvid ? '<a class="btp-newwin" href="' + esc(href) + '" target="_blank" rel="noopener">新窗口打开 ↗</a>' : '')
@@ -167,11 +167,8 @@
       BUI.switchTab('danmaku', { bvid: '', fromRoute: opts.fromRoute, scrollTop: false });
     }
     var rec = getDmRecent();
-    var html = dmHeadHtml('', '独立页面 · 弹幕概览 · 词云 · 时间趋势 · 多格式导出');
+    var html = dmHeadHtml('', '');
     html += '<div class="btp-body"><div class="btp-landing">'
-      + '<div class="btp-land-badge">弹幕提取与分析 · 独立页面</div>'
-      + '<h2 class="btp-land-h">拆解一条视频的弹幕节奏与观众情绪</h2>'
-      + '<p class="btp-land-desc">按视频时长分段拉取实时弹幕池（protobuf 协议本地解析），生成弹幕概览、1:1 词云与时间分布曲线，点击词语或曲线节点即可复制对应统计，支持 XML / JSON / CSV / TXT / ASS 导出。</p>'
       + '<div class="btp-land-input"><input type="text" id="buiDmLandInput" placeholder="粘贴 BV 号或 B 站视频链接" autocomplete="off" spellcheck="false">'
       + '<button type="button" class="btn" data-dm-page-act="land-jump">开始分析弹幕</button></div>';
     if (rec.length) {

@@ -33,7 +33,7 @@
       : '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d="M4 6.5h16v11H4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 10.5h8M8 14h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
     return '<div class="btp-head">'
       + '<button type="button" class="btp-back" data-sub-act="back-work"><span class="btp-back-arrow">‹</span> 返回工作台</button>'
-      + '<div class="btp-title-box"><span class="btp-title-ico">' + ico + '</span><div class="btp-title-text"><h1 class="btp-title">' + title + '</h1><span class="btp-sub">' + esc(subText || '') + '</span></div></div>'
+      + '<div class="btp-title-box"><span class="btp-title-ico">' + ico + '</span><div class="btp-title-text"><h1 class="btp-title">' + title + '</h1>' + (subText ? '<span class="btp-sub">' + esc(subText) + '</span>' : '') + '</div></div>'
       + '<div class="btp-jump"><input type="text" id="' + (kind === 'subtitle' ? 'buiSubJumpInput' : 'buiDmJumpInput') + '" placeholder="' + ph + '" autocomplete="off" spellcheck="false">'
       + '<button type="button" class="btn sm" data-sub-act="jump-bv" data-jump-kind="' + kind + '">' + (kind === 'subtitle' ? '提取字幕' : '分析弹幕') + '</button>'
       + (bvid ? '<a class="btp-newwin" href="' + esc(href) + '" target="_blank" rel="noopener">新窗口打开 ↗</a>' : '')
@@ -49,11 +49,8 @@
       BUI.switchTab('subtitle', { bvid: '', fromRoute: opts.fromRoute, scrollTop: false });
     }
     var rec = getSubRecent();
-    var html = toolHeadHtml('subtitle', '', '自动提取视频字幕 · 时间轴 · 文稿 · AI 总结');
+    var html = toolHeadHtml('subtitle', '', '');
     html += '<div class="btp-body"><div class="btp-landing">'
-      + '<div class="btp-land-badge">字幕阅读器 · 独立页面</div>'
-      + '<h2 class="btp-land-h">提取并整理任意 B 站视频字幕</h2>'
-      + '<p class="btp-land-desc">粘贴 BV 号或视频链接即可自动提取字幕：有 CC / AI 字幕直接展示，没有时自动识别语音生成。支持时间轴逐句点读、文稿整理、AI 总结与风格词云分析。</p>'
       + '<div class="btp-land-input"><input type="text" id="buiSubLandInput" placeholder="粘贴 BV 号（如 BV1xx411c7mD）或 B 站视频链接" autocomplete="off" spellcheck="false">'
       + '<button type="button" class="btn" data-sub-act="land-jump">提取字幕</button></div>';
     if (rec.length) {
