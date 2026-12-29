@@ -553,39 +553,88 @@ async function aiSummaryHandler(request, url, env, origin) {
     + 'chapters（章节对象数组 [{time: "MM:SS", title: "章节名"}]，3-8 个，time 必须取自字幕中出现的时间戳）、'
     + 'keywords（关键词字符串数组，3-6 个，每个不超过 6 字）。';
 
-  const glmResp = await fetchWithTimeout('https://open.bigmodel.cn/api/paas/v4/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Accept': 'application/json',
-      'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8',
-      'User-Agent': UPSTREAM_UA,
-      'Referer': 'https://open.bigmodel.cn/',
-      'Authorization': 'Bearer ' + key,
-    },
-    body: JSON.stringify({
-      model: 'glm-4-flash',
-      messages: [
-        { role: 'system', content: sys },
-        { role: 'user', content: (isLocalTrack ? '以下是视频字幕（本地语音识别转写，可能缺少标点）：\n' : '以下是视频字幕：\n') + text },
-      ],
-      temperature: 0.3,
-      response_format: { type: 'json_object' },
-    }),
-  }, 45000);
-  const glmText = await glmResp.text();
-  let glm;
+  const glmCtrl = new AbortController();
+  const glmTimer = setTimeout(() => glmCtrl.abort(), 50000);
+  let content = '';
   try {
-    glm = JSON.parse(glmText);
+    const glmResp = await fetch('https://open.bigmodel.cn/api/paas/v4/chat/completions', {
+      method: 'POST',
+      signal: glmCtrl.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'text/event-stream, application/json',
+        'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8',
+        'User-Agent': UPSTREAM_UA,
+        'Referer': 'https://open.bigmodel.cn/',
+        'Authorization': 'Bearer ' + key,
+      },
+      body: JSON.stringify({
+        model: 'glm-4-flash',
+        messages: [
+          { role: 'system', content: sys },
+          { role: 'user', content: (isLocalTrack ? '以下是视频字幕（本地语音识别转写，可能缺少标点）：\n' : '以下是视频字幕：\n') + text },
+        ],
+        temperature: 0.3,
+        response_format: { type: 'json_object' },
+        stream: true,
+        max_tokens: 1024,
+      }),
+    });
+    const ct = (glmResp.headers.get('content-type') || '').toLowerCase();
+    if (glmResp.ok && ct.indexOf('text/event-stream') !== -1 && glmResp.body) {
+      const reader = glmResp.body.getReader();
+      const decoder = new TextDecoder();
+      let buf = '';
+      for (;;) {
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        buf += decoder.decode(chunk.value, { stream: true });
+        let nl;
+        while ((nl = buf.indexOf('\n')) !== -1) {
+          const line = buf.slice(0, nl).trim();
+          buf = buf.slice(nl + 1);
+          if (!line.startsWith('data:')) continue;
+          const data = line.slice(5).trim();
+          if (!data || data === '[DONE]') continue;
+          try {
+            const evt = JSON.parse(data);
+            const delta = evt.choices && evt.choices[0] && evt.choices[0].delta && evt.choices[0].delta.content;
+            if (delta) content += delta;
+          } catch (e) {}
+        }
+      }
+      buf += decoder.decode();
+      const tail = buf.trim();
+      if (tail.startsWith('data:')) {
+        const data = tail.slice(5).trim();
+        if (data && data !== '[DONE]') {
+          try {
+            const evt = JSON.parse(data);
+            const delta = evt.choices && evt.choices[0] && evt.choices[0].delta && evt.choices[0].delta.content;
+            if (delta) content += delta;
+          } catch (e) {}
+        }
+      }
+    } else {
+      const glmText = await glmResp.text();
+      let glm;
+      try {
+        glm = JSON.parse(glmText);
+      } catch (e) {
+        const snippet = glmText.replace(/\s+/g, ' ').trim().slice(0, 160);
+        return json({ code: -1, message: 'AI 上游返回非 JSON（HTTP ' + glmResp.status + (ct ? '，' + ct : '') + '）：' + snippet }, 502);
+      }
+      content = glm.choices && glm.choices[0] && glm.choices[0].message && glm.choices[0].message.content;
+      if (!content) {
+        return json({ code: -1, message: 'AI 调用失败：' + ((glm.error && glm.error.message) || glmResp.status) }, 502);
+      }
+    }
   } catch (e) {
-    const ct = glmResp.headers.get('content-type') || '';
-    const snippet = glmText.replace(/\s+/g, ' ').trim().slice(0, 160);
-    return json({ code: -1, message: 'AI 上游返回非 JSON（HTTP ' + glmResp.status + (ct ? '，' + ct : '') + '）：' + snippet }, 502);
+    return json({ code: -1, message: 'AI 上游请求超时或网络错误：' + ((e && e.message) || String(e)) }, 504);
+  } finally {
+    clearTimeout(glmTimer);
   }
-  const content = glm.choices && glm.choices[0] && glm.choices[0].message && glm.choices[0].message.content;
-  if (!content) {
-    return json({ code: -1, message: 'AI 调用失败：' + ((glm.error && glm.error.message) || glmResp.status) }, 502);
-  }
+  if (!content) return json({ code: -1, message: 'AI 上游返回空内容' }, 502);
   let parsed;
   try { parsed = JSON.parse(content); } catch (e) { parsed = { tldr: content }; }
   return json({
