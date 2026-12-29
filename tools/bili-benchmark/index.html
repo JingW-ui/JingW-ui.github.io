@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" href="app-icon.png">
 <link rel="stylesheet" href="benchmark.css?v=20261228compact">
 <link rel="stylesheet" href="bili-ext.css?v=20261228links">
-<link rel="stylesheet" href="bili-workbench-v3.css?v=20261229landing">
+<link rel="stylesheet" href="bili-workbench-v3.css?v=20261229split">
 <link rel="stylesheet" href="bili-topnav.css?v=20261229minimal">
 <link rel="stylesheet" href="bili-subtitle-page.css?v=20261228i">
 </head>
@@ -21,13 +21,14 @@
 <!-- B站官方风格顶部主导航栏 -->
 <header class="bui-topbar" id="buiTopbar">
   <div class="bui-topbar-in">
-    <a class="bui-top-brand" data-ptab="work" role="button" tabindex="0" title="bilibili-up-insight · 返回 UP 工作台">
+    <a class="bui-top-brand" data-ptab="work" role="button" tabindex="0" title="bilibili-up-insight · 返回头部 UP 主">
       <img class="bui-top-logo" src="app-icon.png" alt="UP主解析 Logo" width="32" height="32">
       <span class="bui-top-brand-name">bilibili<span>-up-insight</span></span>
     </a>
 
     <nav class="bui-top-nav" id="buiMainTabs" aria-label="主导航">
-      <button type="button" class="bui-mtab active" data-ptab="work"><span>UP 工作台</span></button>
+      <button type="button" class="bui-mtab active" data-ptab="work"><span>头部 UP 主</span></button>
+      <button type="button" class="bui-mtab" data-ptab="analyze"><span>UP 主解析</span></button>
       <button type="button" class="bui-mtab" data-ptab="discover"><span>榜单与动态</span></button>
       <button type="button" class="bui-mtab" data-ptab="fav"><span>收藏夹</span></button>
       <button type="button" class="bui-mtab" data-ptab="music"><span>音乐库</span></button>
@@ -68,7 +69,7 @@
           <button class="up-logout" onclick="logout()">退出登录</button>
         </div>
       </div>
-      <button type="button" class="bui-top-cta" id="buiTopCta" onclick="focusUpSearch()" title="回到 UP 工作台解析 UP 主">
+      <button type="button" class="bui-top-cta" id="buiTopCta" onclick="focusUpSearch()" title="打开 UP 主解析">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
         <span>解析 UP</span>
       </button>
@@ -83,17 +84,12 @@
       <div class="bui-body-area">
   <div class="status-box" id="statusBox" style="display:none"></div>
 
-  <!-- 首屏推荐：UP 主解析主页仅保留「头部 UP 主」一个组件（搜索内聚在头部） -->
+  <!-- 头部 UP 主列表（原 UP 工作台） -->
   <section class="card featured-card" id="featuredCard" style="display:none">
     <div class="bui-feat-head">
       <div class="bui-feat-title-row">
         <h2>头部 UP 主</h2><span class="count" id="featCount"></span>
         <span class="sub-tag">点一下直接解析</span>
-      </div>
-      <div class="query-row bui-feat-search">
-        <svg class="bui-search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-        <input id="upInput" type="text" placeholder="粘贴主页链接 / UID / BV 号解析" autocomplete="off" spellcheck="false">
-        <button class="btn" id="queryBtn">解析</button>
       </div>
     </div>
     <div class="feat-tabs" id="featTabs"></div>
@@ -104,15 +100,18 @@
     </div>
   </section>
 
-  <!-- UP 主解析详情顶栏（复刻手机端 AppBar） -->
-  <div class="bui-detail-bar" id="buiDetailBar" style="display:none">
-    <button type="button" class="bui-detail-back" id="backFeatBtn" title="返回 UP 主列表">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg><span>返回 UP 主列表</span>
-    </button>
-    <button type="button" class="bui-detail-refresh" id="refreshUpBtn" title="重新拉取该 UP 主最新投稿数据">
-      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span>刷新数据</span>
-    </button>
-  </div>
+  <!-- UP 主解析（独立导航页）：静默态输入栏 -->
+  <section class="card bui-analyze-card" id="analyzeLanding" style="display:none" aria-label="UP 主解析">
+    <div class="bui-an-inner">
+      <h2 class="bui-an-title">UP 主解析</h2>
+      <div class="bui-an-search">
+        <svg class="bui-search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="upInput" type="text" placeholder="粘贴 UP 主主页链接 / UID / BV 号" autocomplete="off" spellcheck="false">
+        <button class="btn" id="queryBtn">解析</button>
+      </div>
+      <div class="bui-an-foot">也可以直接去 <button type="button" class="bui-an-link" data-ptab="work">头部 UP 主</button> 里挑一个</div>
+    </div>
+  </section>
 
   <!-- 解析中占位 -->
   <div class="loading-box" id="loadingBox" style="display:none" role="status" aria-live="polite">
@@ -312,17 +311,17 @@
 <script src="vendor/md5.min.js?v=20261228i"></script>
 <script src="featured.js?v=20261228n84"></script>
 <script src="rising.js?v=20261228i"></script>
-<script src="benchmark.js?v=20261229cleanup"></script>
+<script src="benchmark.js?v=20261229split"></script>
 <script src="bili-ext-core.js?v=20261228i"></script>
-<script src="bili-subtitle-ext.js?v=20261229minimal"></script>
-<script src="bili-danmaku.js?v=20261229minimal"></script>
+<script src="bili-subtitle-ext.js?v=20261229split"></script>
+<script src="bili-danmaku.js?v=20261229split"></script>
 <script src="bili-audio.js?v=20261228i"></script>
-<script src="bili-music.js?v=20261229cleanup"></script>
+<script src="bili-music.js?v=20261229split"></script>
 <script src="bili-asr-ext.js?v=20261228i"></script>
 <script src="bili-discover.js?v=20261229cleanup"></script>
 <script src="bili-favorites.js?v=20261229landing"></script>
-<script src="bili-packs.js?v=20261229landing"></script>
-<script src="bili-workbench-cards.js?v=20261228nav"></script>
-<script src="bili-nav-router.js?v=20261229cleanup"></script>
+<script src="bili-packs.js?v=20261229split"></script>
+<script src="bili-workbench-cards.js?v=20261229split"></script>
+<script src="bili-nav-router.js?v=20261229split"></script>
 </body>
 </html>

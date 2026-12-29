@@ -23,32 +23,33 @@
       else BUI.renderDanmakuLanding({ fromRoute: true });
       return;
     }
+    if (head === 'analyze') {
+      if (bvid && /^\d+$/.test(bvid)) {
+        var anInp = document.getElementById('upInput');
+        if (anInp) anInp.value = 'https://space.bilibili.com/' + bvid;
+        if (typeof window.startQuery === 'function') window.startQuery();
+      } else {
+        BUI.switchTab('analyze', { fromRoute: true, scrollTop: true, instant: true });
+      }
+      return;
+    }
     if (head === 'work' || head === 'discover' || head === 'fav' || head === 'music' || head === 'packs') {
       BUI.switchTab(head, { fromRoute: true, scrollTop: true, instant: true });
       return;
     }
-    // 空 hash（例如从字幕/弹幕独立页后退到初始首页）：回到 UP 工作台
+    // 空 hash（例如从字幕/弹幕独立页后退到初始首页）：回到头部 UP 主
     if (!head && BUI.getCurTab && BUI.getCurTab() !== 'work') {
       BUI.switchTab('work', { fromRoute: true, scrollTop: true });
     }
   }
 
-  // 顶栏粉色主按钮「解析 UP」：回到 UP 工作台并聚焦解析输入框
+  // 顶栏粉色主按钮「解析 UP」：进入「UP 主解析」页签并聚焦解析输入框（若在结果态则回到静默输入）
   window.focusUpSearch = function () {
-    if (BUI.switchTab) BUI.switchTab('work', { scrollTop: true });
+    if (typeof window.showAnalyzeIdle === 'function') window.showAnalyzeIdle({ scroll: true });
+    else if (BUI.switchTab) BUI.switchTab('analyze', { scrollTop: true });
     setTimeout(function () {
-      var topSearch = document.getElementById('buiTopSearch');
-      if (topSearch && topSearch.offsetParent !== null) {
-        try { topSearch.focus({ preventScroll: true }); } catch (e) { topSearch.focus(); }
-        return;
-      }
       var upInp = document.getElementById('upInput');
       if (upInp) {
-        var r = upInp.getBoundingClientRect();
-        if (r.top < 70 || r.bottom > window.innerHeight) {
-          var card = document.getElementById('featuredCard');
-          if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
         try { upInp.focus({ preventScroll: true }); } catch (e) { upInp.focus(); }
       }
     }, 80);
@@ -57,7 +58,7 @@
   window.addEventListener('popstate', routeFromHash);
   window.addEventListener('hashchange', routeFromHash);
 
-  // 顶栏搜索框：BV/视频链接 → 独立字幕提取页；UID/主页链接 → UP 工作台解析
+  // 顶栏搜索框：BV/视频链接 → 独立字幕提取页；UID/主页链接 → UP 主解析页
   function runTopSearch() {
     var inp = document.getElementById('buiTopSearch');
     var q = inp ? inp.value.trim() : '';
@@ -74,8 +75,8 @@
     var target = /^\d{1,16}$/.test(q) ? ('https://space.bilibili.com/' + q) : q;
     var upInp = document.getElementById('upInput');
     if (upInp) upInp.value = target;
-    BUI.switchTab('work', { scrollTop: true });
-    if (typeof startQuery === 'function') startQuery();
+    BUI.switchTab('analyze', { scrollTop: true });
+    if (typeof window.startQuery === 'function') window.startQuery();
   }
 
   document.addEventListener('click', function (e) {

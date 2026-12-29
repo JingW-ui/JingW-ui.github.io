@@ -139,7 +139,7 @@
   function dmHeadHtml(bvid, subText) {
     var href = '#danmaku/' + encodeURIComponent(bvid);
     return '<div class="btp-head">'
-      + '<button type="button" class="btp-back" data-dm-page-act="back-work">‹ 返回工作台</button>'
+      + '<button type="button" class="btp-back" data-dm-page-act="back-work">‹ 返回头部 UP 主</button>'
       + '<div class="btp-title-box"><h1 class="btp-title">弹幕分析</h1>' + (subText ? '<span class="btp-sub">' + esc(subText) + '</span>' : '') + '</div>'
       + '<div class="btp-jump"><input type="text" id="buiDmJumpInput" placeholder="换个 BV 号 / 视频链接回车分析" autocomplete="off" spellcheck="false">'
       + '<button type="button" class="btn sm" data-dm-page-act="jump-bv">分析弹幕</button>'

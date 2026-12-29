@@ -2204,6 +2204,7 @@ function pickFeatured(mid, name, face) {
   if (state.sub.running) { toast('正在分析字幕，请稍候…'); return; }
   mid = String(mid || '').trim();
   if (!/^\d+$/.test(mid)) return;
+  if (window.BUI && BUI.switchTab) BUI.switchTab('analyze', { scrollTop: false });
   $('upInput').value = 'https://space.bilibili.com/' + mid;
   state.loadingName = name || '';
   setStatus('', false);
@@ -2218,6 +2219,24 @@ function pickFeatured(mid, name, face) {
   startQuery();
 }
 
+// UP 主解析页静默态：清空当前结果，回到输入栏
+function showAnalyzeIdle(opts) {
+  opts = opts || {};
+  window.__buiSubStandalone = false;
+  hideLoading();
+  setStatus('', false);
+  updateUrlMid(null, true);
+  $('result').style.display = 'none';
+  state.mid = 0;
+  state.profile = null;
+  state.loadingName = '';
+  const inp = $('upInput');
+  if (inp) inp.value = '';
+  if (window.BUI && BUI.switchTab) BUI.switchTab('analyze', { scrollTop: opts.scroll !== false, fromRoute: true });
+  if (window.BUI && BUI.syncWbtMode) BUI.syncWbtMode(true);
+}
+window.showAnalyzeIdle = showAnalyzeIdle;
+// 旧调用兼容：回到头部 UP 主列表
 function showLanding() {
   window.__buiSubStandalone = false;
   hideLoading();
@@ -2230,8 +2249,8 @@ function showLanding() {
   const inp = $('upInput');
   if (inp) inp.value = '';
   setFeaturedVisible(true);
-  renderFeatured();
-  try { $('featuredCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { /* 忽略 */ }
+  if (window.BUI && BUI.switchTab) BUI.switchTab('work', { scrollTop: true, fromRoute: true });
+  if (window.BUI && BUI.syncWbtMode) BUI.syncWbtMode(true);
 }
 
 function getUrlMid() {
@@ -2256,10 +2275,11 @@ async function startQuery() {
   if (state.sub.running) { toast('正在分析字幕，请稍候…'); return; }
   const raw = $('upInput').value.trim();
   if (!raw) {
-    // 空输入：回到头部 UP 主推荐
-    showLanding();
+    toast('请输入 UP 主主页链接、UID 或 BV 号');
+    try { $('upInput').focus(); } catch (e) { /* 忽略 */ }
     return;
   }
+  if (window.BUI && BUI.switchTab) BUI.switchTab('analyze', { scrollTop: false });
   if (!state.login) {
     state.pendingQuery = true;
     openLogin('解析 UP 主需要先登录 B 站：投稿列表与字幕都需要登录态，凭证只保存在本浏览器');
@@ -2283,8 +2303,8 @@ async function startQuery() {
   } catch (e) {
     hideLoading();
     state.loadingName = '';
-    setFeaturedVisible(true);
     setStatus((e && e.message) || String(e), false, true);
+    if (window.BUI && BUI.syncWbtMode) BUI.syncWbtMode(true);
   } finally {
     btn.disabled = false;
   }
@@ -2300,11 +2320,9 @@ function scrollToTop() { window.scrollTo({ top: 0, behavior: 'smooth' }); }
 function bindEvents() {
   $('upInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') startQuery(); });
   $('queryBtn').addEventListener('click', startQuery);
-  $('backFeatBtn').addEventListener('click', function () {
-    if (state.sub.running) { toast('正在分析字幕，请稍候…'); return; }
-    showLanding();
+  document.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('#refreshUpBtn')) refreshUp();
   });
-  $('refreshUpBtn').addEventListener('click', refreshUp);
   var featMoreBtn = $('featMoreBtn');
   if (featMoreBtn) featMoreBtn.addEventListener('click', function () { state.featExpanded = !state.featExpanded; renderFeatured(); });
   window.addEventListener('popstate', function () {
@@ -2317,7 +2335,7 @@ function bindEvents() {
       hideLoading(); setStatus('', false); $('result').style.display = 'none';
       state.mid = 0; state.profile = null;
       const inp = $('upInput'); if (inp) inp.value = '';
-      setFeaturedVisible(true);
+      if (window.BUI && BUI.syncWbtMode) BUI.syncWbtMode(true);
     }
   });
   $('subStartBtn').addEventListener('click', runSubAnalysis);

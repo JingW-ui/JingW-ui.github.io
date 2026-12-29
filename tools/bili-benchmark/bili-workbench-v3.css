@@ -22,10 +22,10 @@ body.bui-shell-page .bui-mtab {
   border: 0; background: transparent; color: var(--b-text2); font-size: 0.88rem; font-weight: 500; cursor: pointer;
 }
 body.bui-shell-page .bui-mtab::before, body.bui-shell-page .bui-mtab::after { display: none !important; }
-/* 非工作台页签隐藏工作台详情外壳（侧栏模块跨页签常驻） */
-body.bui-shell-page:not(.bui-tab-work) #buiDetailBar,
-body.bui-shell-page:not(.bui-tab-work) #buiUpProfileWrap,
-body.bui-shell-page:not(.bui-tab-work) #buiWbtTabs { display: none !important; }
+/* 非工作台/非解析页签隐藏解析相关外壳 */
+body.bui-shell-page:not(.bui-tab-work):not(.bui-tab-analyze) #buiUpProfileWrap,
+body.bui-shell-page:not(.bui-tab-work):not(.bui-tab-analyze) #buiWbtTabs { display: none !important; }
+body.bui-shell-page:not(.bui-tab-analyze) #analyzeLanding { display: none !important; }
 
 /* 详情 / 加载模式隐藏列表主页组件 */
 body.bui-shell-page.bui-mode-detail #featuredCard,
@@ -38,6 +38,30 @@ body.bui-shell-page main#result .bui-wbt-panel > .card {
 }
 body.bui-shell-page .card .sec-head h2 { font-size: 1.08rem; font-weight: 800; color: var(--b-ink); letter-spacing: -0.01em; }
 body.bui-shell-page .card .sec-head .count { font-size: 0.76rem; color: var(--b-muted); font-weight: 500; }
+
+/* ---------------- UP 主解析页：静默输入态 ---------------- */
+body.bui-shell-page .bui-analyze-card {
+  max-width: 820px; margin: 22px auto 0 !important; padding: 30px 26px 26px !important;
+  background: #fff; border: 1px solid var(--b-line) !important; border-radius: 16px; box-shadow: none !important;
+}
+body.bui-shell-page .bui-an-inner { max-width: 640px; margin: 0 auto; text-align: center; }
+body.bui-shell-page .bui-an-title { margin: 0 0 16px; font-size: 1.25rem; font-weight: 800; color: var(--b-ink); letter-spacing: -.01em; }
+body.bui-shell-page .bui-an-search {
+  display: flex; align-items: center; gap: 8px; padding: 5px 5px 5px 16px;
+  background: #f6f7f9; border: 1.5px solid #e3e5e7; border-radius: 100px; transition: border-color .15s, background .15s;
+}
+body.bui-shell-page .bui-an-search:focus-within { background: #fff; border-color: var(--b-pink); box-shadow: 0 0 0 3px rgba(251,114,153,.12); }
+body.bui-shell-page .bui-an-search .bui-search-ico { width: 16px; height: 16px; color: var(--b-muted); flex-shrink: 0; }
+body.bui-shell-page .bui-an-search input { flex: 1; min-width: 0; height: 40px; border: 0; background: transparent; outline: none; font-size: 0.92rem; color: var(--b-ink); }
+body.bui-shell-page .bui-an-search .btn { height: 38px; padding: 0 22px; border-radius: 100px; flex-shrink: 0; }
+body.bui-shell-page .bui-an-foot { margin-top: 14px; font-size: 0.78rem; color: var(--b-muted); }
+body.bui-shell-page .bui-an-link { border: 0; background: transparent; padding: 0; color: var(--b-pink-deep); font-size: inherit; cursor: pointer; font-weight: 600; }
+body.bui-shell-page .bui-an-link:hover { text-decoration: underline; }
+body.bui-shell-page .bui-up-refresh {
+  display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px;
+  border: 1px solid #e5e8ec; border-radius: 7px; background: #fff; color: var(--b-text2); font-size: 0.72rem; cursor: pointer;
+}
+body.bui-shell-page .bui-up-refresh:hover { color: var(--b-pink-deep); border-color: rgba(251,114,153,.4); }
 
 /* ---------------- 工作台主页：只保留「头部 UP 主」一个组件 ---------------- */
 body.bui-shell-page .featured-card {
@@ -525,6 +549,8 @@ body.bui-shell-page #page-fav .bui-fav-tip-acts .btn.ghost:hover { border-color:
 }
 
 @media (max-width: 640px) {
+  body.bui-shell-page .bui-analyze-card { padding: 22px 16px 20px !important; margin-top: 14px !important; }
+  body.bui-shell-page .bui-an-search { padding: 6px 6px 6px 12px; }
   body.bui-shell-page .query-row.bui-feat-search { width: 100%; }
   body.bui-shell-page #featuredCard { padding: 16px 14px !important; }
   body.bui-shell-page #page-fav .bui-fav-vgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }

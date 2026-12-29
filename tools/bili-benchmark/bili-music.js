@@ -449,8 +449,8 @@
     if (!allCount) {
       // 空库：只保留引导文案与入口，隐藏无意义的 tab/搜索/播放控件
       box.innerHTML = '<div class="bui-m-empty bui-m-empty-solo"><span class="bui-m-empty-ico">♪</span><b>音乐库还是空的</b>'
-        + '<p>在 UP 工作台、收藏夹或近期动态的视频卡片上点「+音乐」即可添加，歌词优先读取 B 站字幕。</p>'
-        + '<button type="button" class="btn sm" data-ma="goto-work">去 UP 工作台添加</button></div>';
+        + '<p>在 UP 主解析、收藏夹或近期动态的视频卡片上点「+音乐」即可添加，歌词优先读取 B 站字幕。</p>'
+        + '<button type="button" class="btn sm" data-ma="goto-work">去头部 UP 主添加</button></div>';
       return;
     }
     var likeCount = Object.keys(lib.liked).filter(function (k) { return lib.liked[k] && lib.tracks[k]; }).length;

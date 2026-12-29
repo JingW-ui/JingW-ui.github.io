@@ -169,7 +169,8 @@
       +     '<div class="bui-up-meta">'
       +       '<div class="bui-up-name-row"><span class="bui-up-name">' + esc(name) + '</span>' + lv + official + '</div>'
       +       '<div class="bui-up-sign" title="' + esc(p.sign || '') + '">' + esc(p.sign || '这个人很神秘，什么都没有写') + '</div>'
-      +       '<div class="bui-up-uid">UID ' + esc(p.mid) + '<a href="https://space.bilibili.com/' + esc(p.mid) + '" target="_blank" rel="noopener" class="bui-up-space-link">前往 B 站主页 ↗</a></div>'
+      +       '<div class="bui-up-uid">UID ' + esc(p.mid) + '<a href="https://space.bilibili.com/' + esc(p.mid) + '" target="_blank" rel="noopener" class="bui-up-space-link">前往 B 站主页 ↗</a>'
+      +       '<button type="button" class="bui-up-refresh" id="refreshUpBtn" title="重新拉取该 UP 主最新投稿数据"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span>刷新数据</span></button></div>'
       +     '</div>'
       +   '</div>'
       +   '<div class="bui-up-inline-stats">'
@@ -247,58 +248,81 @@
     syncing = true;
     try {
       var body = document.body;
-      var isWorkTab = body.classList.contains('bui-tab-work') || !body.className.match(/bui-tab-/);
+      var hasTabClass = /(?:^|\s)bui-tab-/.test(body.className);
+      var onWork = body.classList.contains('bui-tab-work') || !hasTabClass;
+      var onAnalyze = body.classList.contains('bui-tab-analyze');
       var resEl = $('result'), lb = $('loadingBox');
-      var resVisible = !!(resEl && resEl.style.display !== 'none' && S().mid && S().profile);
-      var loadingVisible = !!(lb && lb.style.display !== 'none' && !resVisible);
+      var S_ = S();
+      var hasResult = !!(S_.mid && S_.profile);
+      var loadingVisible = !!(lb && lb.style.display !== 'none');
+      var subStandalone = !!(window.__buiSubStandalone && !hasResult);
 
-      var subStandalone = !!(window.__buiSubStandalone && !resVisible);
-      body.classList.toggle('bui-mode-detail', !!(isWorkTab && resVisible));
-      body.classList.toggle('bui-mode-loading', !!(isWorkTab && loadingVisible && !subStandalone));
-      body.classList.toggle('bui-mode-landing', !!(isWorkTab && !resVisible && !loadingVisible && !subStandalone));
-      body.classList.toggle('bui-mode-sub-standalone', !!(isWorkTab && subStandalone));
-      if (isWorkTab && subStandalone) {
-        setDisp($('buiDetailBar'), 'none');
+      body.classList.toggle('bui-mode-detail', !!(onAnalyze && hasResult));
+      body.classList.toggle('bui-mode-loading', !!(onAnalyze && loadingVisible && !hasResult));
+      body.classList.toggle('bui-mode-analyze-idle', !!(onAnalyze && !hasResult && !loadingVisible));
+      body.classList.toggle('bui-mode-landing', !!(onWork && !subStandalone));
+      body.classList.toggle('bui-mode-sub-standalone', !!((onWork || onAnalyze) && subStandalone));
+
+      if (!onWork && !onAnalyze) {
+        ['featuredCard', 'analyzeLanding', 'loadingBox', 'result', 'statusBox', 'buiUpProfileWrap', 'buiWbtTabs'].forEach(function (id) { setDisp($(id), 'none'); });
+        return;
+      }
+
+      if (subStandalone) {
+        lastMidForWbt = '';
+        setDisp($('featuredCard'), 'none');
+        setDisp($('analyzeLanding'), 'none');
         setDisp($('buiUpProfileWrap'), 'none');
         setDisp($('buiWbtTabs'), 'none');
-        setDisp($('featuredCard'), 'none');
+        setDisp($('loadingBox'), 'none');
+        setDisp($('statusBox'), 'none');
         if (resEl) resEl.style.display = '';
         BUI.switchWbtTab('sub', { scroll: false });
         return;
       }
 
-      if (!isWorkTab) {
-        setDisp($('buiDetailBar'), 'none');
+      if (onWork) {
+        // 「头部 UP 主」页签：只展示推荐列表，解析结果保留在「UP 主解析」页签
+        lastMidForWbt = '';
+        setDisp($('analyzeLanding'), 'none');
         setDisp($('buiUpProfileWrap'), 'none');
         setDisp($('buiWbtTabs'), 'none');
+        setDisp($('loadingBox'), 'none');
+        setDisp($('statusBox'), 'none');
+        if (resEl) resEl.style.display = 'none';
+        setDisp($('featuredCard'), '');
+        if ($('featGrid') && !$('featGrid').children.length && typeof window.renderFeatured === 'function') window.renderFeatured();
+        if (typeof window.renderRecent === 'function') window.renderRecent();
         return;
       }
 
-      if (resVisible) {
-        var midStr = String(S().mid);
+      // 「UP 主解析」页签：静默输入态 / 解析中 / 详情结果态
+      setDisp($('featuredCard'), 'none');
+      if (hasResult) {
+        var midStr = String(S_.mid);
         if (midStr !== lastMidForWbt) {
           lastMidForWbt = midStr;
           BUI.switchWbtTab('videos', { scroll: false });
         }
+        if (resEl) resEl.style.display = '';
         renderBuiUpHeader();
-        setDisp($('buiDetailBar'), 'flex');
         setDisp($('buiUpProfileWrap'), '');
         setDisp($('buiWbtTabs'), 'flex');
-        setDisp($('featuredCard'), 'none');
+        setDisp($('loadingBox'), 'none');
+        setDisp($('analyzeLanding'), 'none');
         BUI.switchWbtTab(curWbt, { scroll: false });
       } else if (loadingVisible) {
-        setDisp($('buiDetailBar'), 'flex');
+        setDisp($('analyzeLanding'), 'none');
         setDisp($('buiUpProfileWrap'), 'none');
         setDisp($('buiWbtTabs'), 'none');
-        setDisp($('featuredCard'), 'none');
+        if (resEl) resEl.style.display = 'none';
       } else {
         lastMidForWbt = '';
-        setDisp($('buiDetailBar'), 'none');
+        if (resEl) resEl.style.display = 'none';
         setDisp($('buiUpProfileWrap'), 'none');
         setDisp($('buiWbtTabs'), 'none');
-        setDisp($('featuredCard'), '');
-        if ($('featGrid') && !$('featGrid').children.length && typeof window.renderFeatured === 'function') window.renderFeatured();
-        if (typeof window.renderRecent === 'function') window.renderRecent();
+        setDisp($('loadingBox'), 'none');
+        setDisp($('analyzeLanding'), '');
       }
     } finally {
       syncing = false;

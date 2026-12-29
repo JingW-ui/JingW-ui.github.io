@@ -8,7 +8,7 @@
   if (!Array.isArray(packs)) packs = [];
   var packQuery = '', packHtmlMode = false;
 
-  var VALID_TABS = ['work', 'discover', 'fav', 'music', 'packs', 'subtitle', 'danmaku'];
+  var VALID_TABS = ['work', 'analyze', 'discover', 'fav', 'music', 'packs', 'subtitle', 'danmaku'];
   BUI.switchTab = function (name, opts) {
     opts = opts || {};
     if (VALID_TABS.indexOf(name) < 0) name = 'work';
@@ -25,8 +25,8 @@
       if (location.hash !== h) history.pushState({ ptab: name }, '', h);
     }
 
-    var workIds = ['featuredCard', 'loadingBox', 'result', 'statusBox', 'buiDetailBar', 'buiUpProfileWrap', 'buiWbtTabs'];
-    if (name !== 'work') {
+    var workIds = ['featuredCard', 'analyzeLanding', 'loadingBox', 'result', 'statusBox', 'buiUpProfileWrap', 'buiWbtTabs'];
+    if (name !== 'work' && name !== 'analyze') {
       workIds.forEach(function (id) { var el = document.getElementById(id); if (el) el.style.display = 'none'; });
       if (name === 'discover' && BUI.loadDiscoverTab) BUI.loadDiscoverTab();
       else if (name === 'fav' && BUI.loadFavTab) BUI.loadFavTab();
@@ -36,16 +36,10 @@
       else if (name === 'danmaku') { if (!opts.bvid && BUI.renderDanmakuLanding) BUI.renderDanmakuLanding(); }
       if (opts.scrollTop !== false) window.scrollTo({ top: 0, behavior: opts.instant ? 'auto' : 'smooth' });
     } else {
-      var lb = document.getElementById('loadingBox');
-      var loading = !!(lb && lb.style.display !== 'none');
-      var showRes = !!(state.mid && state.profile && !loading && !window.__buiForceLanding);
-      if (showRes) { $('result').style.display = ''; if (lb) lb.style.display = 'none'; }
-      else if (loading) { $('result').style.display = 'none'; if (lb) lb.style.display = ''; }
-      else { $('result').style.display = 'none'; if (lb) lb.style.display = 'none'; }
-      if (window.__buiSubStandalone) $('result').style.display = '';
+      // 「头部 UP 主」与「UP 主解析」为两个独立页签，显隐由 syncWbtMode 统一控制
       if (BUI.syncWbtMode) BUI.syncWbtMode(true);
       if (BUI.refreshWorkbenchExtras) BUI.refreshWorkbenchExtras();
-      if (opts.scrollTop) window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (opts.scrollTop) window.scrollTo({ top: 0, behavior: opts.instant ? 'auto' : 'smooth' });
     }
   };
   BUI.getCurTab = function () { return curTab; };
@@ -93,7 +87,7 @@
         + (packs.length >= 4 ? '<input class="vsearch" id="buiPackSearch" type="search" placeholder="搜索数据包标题或内容…" value="' + esc(packQuery) + '" autocomplete="off">' : '<span class="hint">保存满 4 份后开启搜索</span>') + '</div></div>';
     }
     if (!list.length) {
-      html += '<div class="bui-empty-box">' + (packs.length ? '<p>没有匹配「' + esc(packQuery) + '」的数据包。</p>' : '<p>数据包库还是空的。</p><p class="hint" style="margin-top:8px">在 UP 工作台底部「AI 借鉴数据包」点「保存到数据包库」，即可留档对比多位 UP 主。</p>') + '</div>';
+      html += '<div class="bui-empty-box">' + (packs.length ? '<p>没有匹配「' + esc(packQuery) + '」的数据包。</p>' : '<p>数据包库还是空的。</p><p class="hint" style="margin-top:8px">在 UP 主解析页底部「AI 借鉴数据包」点「保存到数据包库」，即可留档对比多位 UP 主。</p>') + '</div>';
     } else {
       html += '<div class="bui-pack-grid">' + list.map(function (p) {
         return '<div class="bui-pack-item"><div class="bui-pack-top"><div class="bui-pack-title">' + esc(p.title) + '</div>' + (p.hasSub ? '<span class="sub-tag">含字幕</span>' : '') + '</div>'
@@ -310,12 +304,12 @@
     }
   }
 
-  // 捕获阶段拦截：在别的页签输入链接解析时，先切回工作台
+  // 捕获阶段拦截：在别的页签输入链接解析时，先切回 UP 主解析页
   document.addEventListener('DOMContentLoaded', function () {
     injectPackButtons();
     var qb = $('queryBtn'), qin = $('upInput');
-    if (qb) qb.addEventListener('click', function () { BUI.switchTab('work'); }, true);
-    if (qin) qin.addEventListener('keydown', function (e) { if (e.key === 'Enter') BUI.switchTab('work'); }, true);
+    if (qb) qb.addEventListener('click', function () { BUI.switchTab('analyze', { scrollTop: false }); }, true);
+    if (qin) qin.addEventListener('keydown', function (e) { if (e.key === 'Enter') BUI.switchTab('analyze', { scrollTop: false }); }, true);
 
     // 包装 renderPack 让「数据包库」按钮始终挂载
     if (typeof window.renderPack === 'function') {
