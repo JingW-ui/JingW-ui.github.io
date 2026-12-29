@@ -163,6 +163,7 @@
     curDm = null;
     var root = $('page-danmaku');
     if (!root) return;
+    ensureDmRootBound(root);
     if (!BUI.getCurTab || BUI.getCurTab() !== 'danmaku') {
       BUI.switchTab('danmaku', { bvid: '', fromRoute: opts.fromRoute, scrollTop: false });
     }
@@ -438,16 +439,15 @@
     if (d.totalDanmaku > 0) metaParts.push('弹幕 ' + fmtNum(d.totalDanmaku) + ' 条');
     var sep = ' <span class="bui-dm-sep">·</span> ';
 
-    var html = '<div class="btp-vcard">'
+    var html = '<div class="btp-vcard bui-dm-card">'
       + '<a class="btp-vcover" href="https://www.bilibili.com/video/' + esc(d.bvid) + '" target="_blank" rel="noopener">'
       + (pic ? '<img src="' + esc(pic) + '" referrerpolicy="no-referrer" alt="" onerror="this.remove()">' : '') + '<span>' + fmtSec(d.duration) + '</span></a>'
       + '<div class="btp-vinfo"><a class="btp-vtitle" href="https://www.bilibili.com/video/' + esc(d.bvid) + '" target="_blank" rel="noopener">' + esc(d.title) + '</a>'
-      + '<div class="btp-vmeta">' + metaParts.join(sep) + '</div></div></div>'
-      + '<div class="bui-sub-toolbar">'
+      + '<div class="btp-vmeta">' + metaParts.join(sep) + '</div></div>'
+      + '<div class="bui-sub-toolbar bui-dm-toolbar">'
       + '<button type="button" class="btn ghost sm" data-dm-act="retry">↻ 重新拉取弹幕</button>'
       + (BUI.openSubtitle ? '<button type="button" class="btn ghost sm" data-dm-act="go-sub">字幕提取 →</button>' : '')
-      + '<span class="hint">按视频时长等分 ' + mt.buckets.length + ' 段 · 每段约 ' + fmtSec(mt.bucketSec) + '</span>'
-      + '</div>';
+      + '</div></div>';
     if (d.truncated) html += '<div class="bui-warn-bar" style="margin-top:10px">' + (st.cancelled ? '已手动取消，以下为已抓取的弹幕样本' : d.partial ? '部分分段拉取失败，以下为部分取样结果' : '视频较长或弹幕较多，已按上限截取部分分段/弹幕（上限 24 段 / 2.4 万条）') + '</div>';
 
     // 1. 弹幕概览（参考手机端：标题右侧导出 + 三指标）
@@ -469,7 +469,7 @@
     // 2 + 3. 弹幕词云（1:1 方形纯词云）与弹幕时间分布（平滑面积曲线）宽屏左右并排、窄屏上下堆叠
     html += '<div class="bui-dm-duo">';
     html += '<section class="bui-dm-panel bui-dm-cloud-panel">'
-      + '<div class="bui-dm-phead"><h3 class="bui-dm-ptitle">弹幕词云</h3><span class="bui-dm-hint">点击词语可复制关键词并查看出现次数</span></div>'
+      + '<div class="bui-dm-phead"><h3 class="bui-dm-ptitle">弹幕词云</h3></div>'
       + '<div class="bui-dm-cloud-box">' + BUI.wordCloudHtml(st.freq, 'danmaku') + '</div>'
       + '</section>';
 
@@ -480,14 +480,14 @@
     }
     html += '<section class="bui-dm-panel bui-dm-trend-panel">'
       + '<div class="bui-dm-phead"><h3 class="bui-dm-ptitle">弹幕时间分布</h3>'
-      + '<span class="bui-dm-hint">按视频时长等分 ' + mt.buckets.length + ' 段 · 点击节点复制该时段弹幕统计，粉色节点为密度峰值</span>'
+      + '<span class="bui-dm-hint">按 ' + mt.buckets.length + ' 段切分 · 点击节点复制统计</span>'
       + selTag
       + '</div>'
       + trendChartHtml(mt, st.bucketFilter)
       + '</section>';
     html += '</div>';
 
-    m.innerHTML = dmHeadHtml(st.bvid, '弹幕概览 · 词云 · 时间分布曲线 · 点击词语或节点可复制统计') + '<div class="btp-body">' + html + '</div>';
+    m.innerHTML = dmHeadHtml(st.bvid, '') + '<div class="btp-body">' + html + '</div>';
     scheduleDmCloudLayout(m, st);
   }
 

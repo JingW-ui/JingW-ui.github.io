@@ -168,15 +168,23 @@
   }
 
   /* ================= Worker 单例管理 ================= */
-  var worker = null, initPromise = null, currentJob = null;
+  var worker = null, initPromise = null, currentJob = null, workerReady = false;
 
   function getWorker(assets, onStatus) {
     if (worker && initPromise) return initPromise;
-    worker = new Worker('asr-worker.js');
+    worker = new Worker('asr-worker.js?v=20261229fast');
+    workerReady = false;
     initPromise = new Promise(function (resolve, reject) {
       var to = setTimeout(function () { reject(new Error('语音识别引擎初始化超时')); }, 120000);
-      worker._readyResolve = function () { clearTimeout(to); resolve(); };
-      worker.onerror = function (e) { clearTimeout(to); reject(new Error('语音识别 Worker 异常：' + (e.message || '加载失败'))); };
+      worker._readyResolve = function () { clearTimeout(to); workerReady = true; resolve(); };
+      worker._initReject = function (msg) {
+        clearTimeout(to); worker = null; initPromise = null; workerReady = false;
+        reject(new Error(msg || '语音识别引擎初始化失败'));
+      };
+      worker.onerror = function (e) {
+        clearTimeout(to); worker = null; initPromise = null; workerReady = false;
+        reject(new Error('语音识别 Worker 异常：' + (e.message || '加载失败')));
+      };
       worker.postMessage({
         type: 'init',
         modelBuf: assets.modelBuf,
@@ -188,6 +196,7 @@
       var msg = ev.data || {};
       if (msg.type === 'ready' && worker && worker._readyResolve) { worker._readyResolve(); worker._readyResolve = null; }
       else if (msg.type === 'status' && onStatus) onStatus(msg.text);
+      else if (msg.type === 'error' && !currentJob && worker && worker._initReject) { worker._initReject(msg.message); }
       else if (currentJob) {
         if (msg.type === 'progress') currentJob.onProgress(msg);
         else if (msg.type === 'done') { var j = currentJob; currentJob = null; j.resolve(msg); }
@@ -198,7 +207,7 @@
   }
 
   function killWorker() {
-    if (worker) { try { worker.terminate(); } catch (e) {} worker = null; initPromise = null; currentJob = null; }
+    if (worker) { try { worker.terminate(); } catch (e) {} worker = null; initPromise = null; currentJob = null; workerReady = false; }
   }
 
   async function fetchAssetBufs() {
@@ -399,6 +408,10 @@
     drawInline();
     try {
       var lastLoaded = 0, lastTs = Date.now(), speedBps = 0;
+      // 词表 / VAD 资源与模型读取并行；识别引擎初始化也与音频下载、解码并行，减少串行等待
+      var initAssetsPromise = !workerReady
+        ? fetchAssetBufs().then(function (a) { return { ok: true, assets: a }; }, function (e) { return { ok: false, err: e }; })
+        : Promise.resolve(null);
       var modelBuf = await loadModelBuffer(function (loaded, total, phase) {
         if (inlineAsr.seq !== mySeq) return;
         var now = Date.now(), dt = Math.max(1, now - lastTs) / 1000;
@@ -411,6 +424,17 @@
       }, inlineCtrl.signal);
       if (inlineAsr.seq !== mySeq) return;
       if (inlineCtrl.signal.aborted) throw new Error('已取消字幕提取');
+
+      var enginePromise = !workerReady
+        ? initAssetsPromise.then(function (r) {
+            if (!r.ok) throw r.err || new Error('语音识别资源加载失败');
+            if (inlineAsr.seq !== mySeq || (inlineCtrl.signal && inlineCtrl.signal.aborted)) return null;
+            var assets = r.assets;
+            assets.modelBuf = modelBuf;
+            return getWorker(assets, null).then(function () { modelBuf = null; assets.modelBuf = null; });
+          })
+        : Promise.resolve();
+      enginePromise.catch(function () { /* 统一在音频阶段之后 await 时抛出 */ });
 
       inlineAsr.stage = '正在处理视频音频';
       inlineAsr.pct = 36; drawInline();
@@ -433,12 +457,8 @@
 
       inlineAsr.stage = '正在初始化识别引擎';
       inlineAsr.pct = 50; inlineAsr.detail = ''; drawInline();
-      var assets = await fetchAssetBufs();
+      await enginePromise;
       if (inlineAsr.seq !== mySeq) return;
-      assets.modelBuf = modelBuf;
-      await getWorker(assets, null);
-      if (inlineAsr.seq !== mySeq) return;
-      modelBuf = null; assets.modelBuf = null;
       if (inlineCtrl.signal.aborted) throw new Error('已取消字幕提取');
 
       inlineAsr.stage = '正在识别语音并生成字幕';

@@ -98,7 +98,8 @@
     var sr = 16000;
     var vStream = vad.createStream();
     var segs = [];
-    var chunkSize = 4800;
+    // 一次送入 1 秒音频，减少 WASM malloc/free 与 isReady 轮询次数
+    var chunkSize = 16000;
 
     function drain() {
       while (vad.isReady(vStream)) {

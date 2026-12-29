@@ -45,6 +45,7 @@
     cur = null;
     var root = $('page-subtitle');
     if (!root) return;
+    ensureSubRootBound(root);
     if (!BUI.getCurTab || BUI.getCurTab() !== 'subtitle') {
       BUI.switchTab('subtitle', { bvid: '', fromRoute: opts.fromRoute, scrollTop: false });
     }
