@@ -85,8 +85,8 @@
 
 /* ================= 配置 ================= */
 
-// 中继服务地址（部署在阿里云函数计算，B 站 WAF 封锁 CF Workers 出口段故迁至国内）
-const WORKER_BASE = 'https://bili-subtitle-ovpdktbmmq.cn-hangzhou.fcapp.run';
+// 中继服务地址（腾讯云 EdgeOne Makers「全球可用区（不含中国大陆）」+ 自定义域名，长期免费且无需备案）
+const WORKER_BASE = 'https://bili-edge.jingweb.me';
 
 const LS_LOGIN = 'bili-sub-login-v1';
 const LS_BENCH_LOGIN = 'bili-bench-login-v1'; // 同源工具「UP 主解析」的登录态，可复用免重复扫码
@@ -147,7 +147,7 @@ function fmtAssTime(sec) {
 /* ================= Worker 请求层 ================= */
 
 function assertWorker() {
-  if (!WORKER_BASE) throw new Error('中继服务未配置：请先部署 tools/bili-subtitle/relay-aliyun 并回填 WORKER_BASE');
+  if (!WORKER_BASE) throw new Error('中继服务未配置：请先部署 tools/bili-subtitle/relay-edgeone 并回填 WORKER_BASE');
 }
 
 function cookieHeader() {

@@ -23,7 +23,7 @@
 静态页（GitHub Pages）
    │  fetch + 自定义头 x-bili-cookie
    ▼
-阿里云函数计算中继（relay-aliyun/）
+腾讯云 EdgeOne Makers 中继（relay-edgeone/）
    │  补 Referer/UA/设备指纹 · 注入 SESSDATA · WBI 签名
    ├──▶ api.bilibili.com        视频信息 / 播放器信息 / 字幕列表
    ├──▶ passport.bilibili.com   扫码登录 generate / poll
@@ -34,8 +34,9 @@
 
 **为什么需要中继**：B 站 WAF 在 IP 层封锁一切携带 `Origin` 头的跨域请求（浏览器 fetch
 必带），且字幕列表必须登录 Cookie 才返回。纯前端无法直连，需要一层自己的转发。
-Cloudflare Workers 的出口段被 B 站整体封禁（`-412 request was banned`，实测），故
-部署在阿里云函数计算——国内机房 IP 配合设备指纹引导可通过全部风控。
+Cloudflare Workers 的出口段被 B 站整体封禁（`-412 request was banned`，实测）；
+阿里云函数计算 FC 免费额度用完后按量计费，因此现役后端迁移到腾讯云 EdgeOne Makers
+免费版（全球可用区不含中国大陆，无需 ICP 备案），配合设备指纹引导可通过全部风控。
 
 **设备指纹引导**（移植自 [Bili23-Downloader](https://github.com/scott-sloan/Bili23-Downloader)）：
 冷启动时依次完成 spi 颁发 buvid3/buvid4 → murmur3 计算 buvid_fp → ExClimbWuzhi 激活 →
@@ -51,14 +52,17 @@ HMAC-SHA256 签发 bili_ticket，结果仅存实例内存。无指纹的匿名�
 仓库即 GitHub Pages 站点，`tools/bili-subtitle/` 随站点自动发布；
 `index.html` 顶部的 `WORKER_BASE` 需指向你的中继地址。
 
-### 中继（阿里云函数计算）
+### 中继（腾讯云 EdgeOne Makers）
 
-详见 [relay-aliyun/README.md](relay-aliyun/README.md)，要点：
+详见 [relay-edgeone/README.md](relay-edgeone/README.md)，要点：
 
-1. 创建 **Web 函数**（Node.js 18+），上传 ZIP，启动命令 `node server.js`，端口 9000
-2. 公网访问 URL 认证方式选「无需认证」，函数超时建议 120 秒
-3. AI 总结需要配置环境变量 `ZHIPU_API_KEY`（智谱 bigmodel.cn，GLM-4-Flash 免费）
-4. 公网地址形如 `https://<name>.<region>.fcapp.run`
+1. EdgeOne Makers 新建项目，加速区域选「全球可用区（不含中国大陆）」
+2. 将 `index.html` 与 `edge-functions/[[default]].js` 打包为路径使用 `/` 的 ZIP 上传并部署
+3. 域名管理添加自定义域名 `bili-edge.jingweb.me`（先加 TXT 验证归属权，再加 CNAME 并关闭代理为 DNS only）
+4. HTTPS 申请免费证书并自动验证
+5. 设置中配置环境变量 `ZHIPU_API_KEY`（智谱 bigmodel.cn，GLM-4-Flash 免费）后重新部署
+
+旧版阿里云函数计算实现 `relay-aliyun/` 留作参考，已由 EdgeOne 版替代。
 
 ### Cloudflare Worker 版（存档）
 
@@ -75,7 +79,11 @@ tools/bili-subtitle/
 │   ├── style.css         页面样式（B 站粉主题）
 │   ├── qrcode.min.js     二维码渲染（qrcode-generator，MIT）
 │   └── md5.min.js        WBI 签名用 MD5（blueimp-md5，MIT）
-├── relay-aliyun/         阿里云函数计算中继（现役后端）
+├── relay-edgeone/        腾讯云 EdgeOne Makers 中继（现役后端）
+│   ├── edge-functions/[[default]].js  Edge Function：透传/字幕拉取/扫码登录/AI 总结
+│   ├── index.html        说明页
+│   └── README.md         部署与配置说明
+├── relay-aliyun/         阿里云函数计算中继（旧版存档）
 │   ├── server.js         HTTP 服务：透传/字幕拉取/扫码登录/AI 总结
 │   └── README.md         部署与配置说明
 └── worker/               Cloudflare Worker 版（存档）

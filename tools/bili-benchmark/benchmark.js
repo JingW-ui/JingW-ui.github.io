@@ -2,13 +2,13 @@
 
 /* ============================================================
  * UP主解析 · B站对标分析
- * 纯静态前端：数据经 bili-subtitle 阿里云 FC 中继转发（补设备指纹 + 注入登录 Cookie）
+ * 纯静态前端：数据经 bili-subtitle 腾讯云 EdgeOne 中继转发（补设备指纹 + 注入登录 Cookie）
  * 登录凭证只保存在本浏览器 localStorage；中继只做只读转发，不落盘、不打日志
  * ============================================================ */
 
 /* ================= 配置 ================= */
 
-const WORKER_BASE = 'https://bili-subtitle-ovpdktbmmq.cn-hangzhou.fcapp.run';
+const WORKER_BASE = 'https://bili-edge.jingweb.me';
 
 const LS_LOGIN = 'bili-bench-login-v1';
 const LS_SUB_LOGIN = 'bili-sub-login-v1'; // 同源工具「B站字幕提取」的登录态，保持一致

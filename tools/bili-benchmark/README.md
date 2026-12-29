@@ -4,7 +4,7 @@
 
 在线地址：`https://jingw-ui.github.io/tools/bili-benchmark/`（自定义域名 `https://jingweb.me/tools/bili-benchmark/` 同样可用，统一展示名为 **bilibili-up-insight**）。
 
-纯静态前端 + 阿里云函数计算 FC 中继 `tools/bili-subtitle/relay-aliyun`（补设备指纹、注入登录 Cookie、透传带 Referer 的字幕与音频流、服务端拉字幕生成 AI 总结）。登录凭证只保存在本浏览器 `localStorage`，中继不落盘、不打日志。
+纯静态前端 + 腾讯云 EdgeOne Makers 中继 `tools/bili-subtitle/relay-edgeone`（补设备指纹、注入登录 Cookie、透传带 Referer 的字幕与音频流、服务端拉字幕生成 AI 总结）。登录凭证只保存在本浏览器 `localStorage`，中继不落盘、不打日志。
 
 ## 功能（自 Android 端迁移对照）
 
@@ -31,7 +31,7 @@
 ## 本地运行与中继说明
 
 - 本地开发时，用任意静态服务器以仓库根目录为根目录提供服务（例如 `http://127.0.0.1:8080/tools/bili-benchmark/`），中继 Origin 白名单已放行 `localhost` / `127.0.0.1` 端口。
-- `/bili/cdn?url=` 中继白名单：`*.hdslb.com`（字幕 JSON）与 `*.bilivideo.com`（音频流，支持透传 Range、返回 `audio/mp4` inline）。修改 `tools/bili-subtitle/relay-aliyun/server.js` 后需在阿里云 FC `bili-subtitle` 函数中同步部署 `server.js` 并重新部署。
+- `/bili/cdn?url=` 中继白名单：`*.hdslb.com`（字幕 JSON）与 `*.bilivideo.com`（音频流，支持透传 Range、返回 `audio/mp4` inline）。修改 `tools/bili-subtitle/relay-edgeone/edge-functions/[[default]].js` 后需在腾讯云 EdgeOne Makers 项目 `bili-relay` 重新打包上传并部署。
 
 ## 目录结构
 
