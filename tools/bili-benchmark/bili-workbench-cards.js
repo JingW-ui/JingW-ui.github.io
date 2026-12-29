@@ -323,6 +323,7 @@
         setDisp($('buiWbtTabs'), 'none');
         setDisp($('loadingBox'), 'none');
         setDisp($('analyzeLanding'), '');
+        if (typeof window.renderAnalyzeIdle === 'function') window.renderAnalyzeIdle();
       }
     } finally {
       syncing = false;
@@ -338,8 +339,7 @@
   function doDetailGo() {
     var v = String(($('buiDetailInput') || {}).value || '').trim();
     if (!v) return;
-    if ($('upInput')) $('upInput').value = v;
-    if (typeof window.startQuery === 'function') window.startQuery();
+    if (typeof window.startQuery === 'function') window.startQuery(v);
   }
 
   function bindAutoTabScroll(id, tabKey) {

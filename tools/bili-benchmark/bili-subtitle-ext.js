@@ -34,10 +34,11 @@
     return '<div class="btp-head">'
       + '<button type="button" class="btp-back" data-sub-act="back-work"><span class="btp-back-arrow">‹</span> 返回头部 UP 主</button>'
       + '<div class="btp-title-box"><span class="btp-title-ico">' + ico + '</span><div class="btp-title-text"><h1 class="btp-title">' + title + '</h1>' + (subText ? '<span class="btp-sub">' + esc(subText) + '</span>' : '') + '</div></div>'
-      + '<div class="btp-jump"><input type="text" id="' + (kind === 'subtitle' ? 'buiSubJumpInput' : 'buiDmJumpInput') + '" placeholder="' + ph + '" autocomplete="off" spellcheck="false">'
-      + '<button type="button" class="btn sm" data-sub-act="jump-bv" data-jump-kind="' + kind + '">' + (kind === 'subtitle' ? '提取字幕' : '分析弹幕') + '</button>'
-      + (bvid ? '<a class="btp-newwin" href="' + esc(href) + '" target="_blank" rel="noopener">新窗口打开 ↗</a>' : '')
-      + '</div></div>';
+      + (bvid ? ('<div class="btp-jump"><input type="text" id="' + (kind === 'subtitle' ? 'buiSubJumpInput' : 'buiDmJumpInput') + '" placeholder="' + ph + '" autocomplete="off" spellcheck="false">'
+        + '<button type="button" class="btn sm" data-sub-act="jump-bv" data-jump-kind="' + kind + '">' + (kind === 'subtitle' ? '提取字幕' : '分析弹幕') + '</button>'
+        + '<a class="btp-newwin" href="' + esc(href) + '" target="_blank" rel="noopener">新窗口打开 ↗</a>'
+        + '</div>') : '')
+      + '</div>';
   }
 
   BUI.renderSubtitleLanding = function (opts) {
@@ -50,16 +51,17 @@
     }
     var rec = getSubRecent();
     var html = toolHeadHtml('subtitle', '', '');
-    html += '<div class="btp-body"><div class="btp-landing">'
-      + '<div class="btp-land-input"><input type="text" id="buiSubLandInput" placeholder="粘贴 BV 号（如 BV1xx411c7mD）或 B 站视频链接" autocomplete="off" spellcheck="false">'
-      + '<button type="button" class="btn" data-sub-act="land-jump">提取字幕</button></div>';
+    html += '<div class="btp-body"><div class="btp-landing">';
     if (rec.length) {
-      html += '<div class="btp-recent-wrap"><h3>最近提取过字幕的视频</h3><div class="btp-recent-grid">' + rec.map(function (r) {
+      html += '<button type="button" class="btp-land-tip" data-top-search-focus>在顶部搜索框输入 BV 号提取新的字幕 ↑</button>';
+      html += '<div class="btp-recent-wrap"><div class="btp-recent-head"><h3>最近提取过字幕的视频</h3><span>' + rec.length + ' 条</span></div><div class="btp-recent-grid">' + rec.map(function (r) {
         var pic = picUrl(r.pic || '');
         return '<div class="btp-rcard" data-sub-open="' + esc(r.bvid) + '" role="button" tabindex="0" title="' + esc(r.title) + '">'
           + (pic ? '<img class="btp-rcard-img" loading="lazy" referrerpolicy="no-referrer" src="' + esc(pic) + '" alt="" onerror="this.style.visibility=&quot;hidden&quot;">' : '<div class="btp-rcard-img"></div>')
           + '<div class="btp-rcard-t">' + esc(r.title) + '</div></div>';
       }).join('') + '</div></div>';
+    } else {
+      html += '<div class="btp-land-empty"><button type="button" class="btp-land-empty-btn" data-top-search-focus>在顶部搜索框粘贴 BV 号或视频链接，开始提取字幕 ↑</button></div>';
     }
     html += '</div></div>';
     root.innerHTML = html;

@@ -141,10 +141,11 @@
     return '<div class="btp-head">'
       + '<button type="button" class="btp-back" data-dm-page-act="back-work">‹ 返回头部 UP 主</button>'
       + '<div class="btp-title-box"><h1 class="btp-title">弹幕分析</h1>' + (subText ? '<span class="btp-sub">' + esc(subText) + '</span>' : '') + '</div>'
-      + '<div class="btp-jump"><input type="text" id="buiDmJumpInput" placeholder="换个 BV 号 / 视频链接回车分析" autocomplete="off" spellcheck="false">'
-      + '<button type="button" class="btn sm" data-dm-page-act="jump-bv">分析弹幕</button>'
-      + (bvid ? '<a class="btp-newwin" href="' + esc(href) + '" target="_blank" rel="noopener">新窗口打开 ↗</a>' : '')
-      + '</div></div>';
+      + (bvid ? ('<div class="btp-jump"><input type="text" id="buiDmJumpInput" placeholder="换个 BV 号 / 视频链接回车分析" autocomplete="off" spellcheck="false">'
+        + '<button type="button" class="btn sm" data-dm-page-act="jump-bv">分析弹幕</button>'
+        + '<a class="btp-newwin" href="' + esc(href) + '" target="_blank" rel="noopener">新窗口打开 ↗</a>'
+        + '</div>') : '')
+      + '</div>';
   }
 
   function getDmRecent() {
@@ -168,16 +169,17 @@
     }
     var rec = getDmRecent();
     var html = dmHeadHtml('', '');
-    html += '<div class="btp-body"><div class="btp-landing">'
-      + '<div class="btp-land-input"><input type="text" id="buiDmLandInput" placeholder="粘贴 BV 号或 B 站视频链接" autocomplete="off" spellcheck="false">'
-      + '<button type="button" class="btn" data-dm-page-act="land-jump">开始分析弹幕</button></div>';
+    html += '<div class="btp-body"><div class="btp-landing">';
     if (rec.length) {
-      html += '<div class="btp-recent-wrap"><h3>最近分析过弹幕的视频</h3><div class="btp-recent-grid">' + rec.map(function (r) {
+      html += '<button type="button" class="btp-land-tip" data-top-search-focus>在顶部搜索框输入 BV 号分析新的弹幕 ↑</button>';
+      html += '<div class="btp-recent-wrap"><div class="btp-recent-head"><h3>最近分析过弹幕的视频</h3><span>' + rec.length + ' 条</span></div><div class="btp-recent-grid">' + rec.map(function (r) {
         var pic = picUrl(r.pic || '');
-        return '<div class="btp-rcard" data-dm-open="' + esc(r.bvid) + '" role="button" tabindex="0">'
+        return '<div class="btp-rcard" data-dm-open="' + esc(r.bvid) + '" role="button" tabindex="0" title="' + esc(r.title) + '">'
           + (pic ? '<img class="btp-rcard-img" loading="lazy" referrerpolicy="no-referrer" src="' + esc(pic) + '" alt="" onerror="this.style.visibility=&quot;hidden&quot;">' : '<div class="btp-rcard-img"></div>')
           + '<div class="btp-rcard-t">' + esc(r.title) + '</div></div>';
       }).join('') + '</div></div>';
+    } else {
+      html += '<div class="btp-land-empty"><button type="button" class="btp-land-empty-btn" data-top-search-focus>在顶部搜索框粘贴 BV 号或视频链接，开始分析弹幕 ↑</button></div>';
     }
     html += '</div></div>';
     root.innerHTML = html;

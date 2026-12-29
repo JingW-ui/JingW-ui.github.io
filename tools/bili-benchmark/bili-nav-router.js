@@ -1,4 +1,4 @@
-/* bilibili-up-insight · 顶栏主导航辅助路由：URL hash 前进后退/刷新直达 + 顶栏搜索框 */
+/* bilibili-up-insight · 顶栏主导航辅助路由：URL hash 前进后退/刷新直达 + 顶栏唯一搜索入口 */
 (function () {
   'use strict';
   var BUI = window.BUI || (window.BUI = {});
@@ -25,9 +25,7 @@
     }
     if (head === 'analyze') {
       if (bvid && /^\d+$/.test(bvid)) {
-        var anInp = document.getElementById('upInput');
-        if (anInp) anInp.value = 'https://space.bilibili.com/' + bvid;
-        if (typeof window.startQuery === 'function') window.startQuery();
+        if (typeof window.startQuery === 'function') window.startQuery('https://space.bilibili.com/' + bvid);
       } else {
         BUI.switchTab('analyze', { fromRoute: true, scrollTop: true, instant: true });
       }
@@ -43,50 +41,131 @@
     }
   }
 
-  // 顶栏粉色主按钮「解析 UP」：进入「UP 主解析」页签并聚焦解析输入框（若在结果态则回到静默输入）
+  /* ================= 顶栏唯一搜索入口 ================= */
+  function searchBox() { return document.querySelector('.bui-top-search'); }
+  function searchInput() { return document.getElementById('buiTopSearch'); }
+
+  function openSearchOverlay() {
+    var box = searchBox();
+    var inp = searchInput();
+    if (!inp) return;
+    if (box) box.classList.add('search-open');
+    try { inp.focus({ preventScroll: true }); } catch (e) { inp.focus(); }
+  }
+  function closeSearchOverlay(blur) {
+    var box = searchBox();
+    var inp = searchInput();
+    if (box) box.classList.remove('search-open');
+    if (blur && inp && document.activeElement === inp) {
+      try { inp.blur(); } catch (e) { /* 忽略 */ }
+    }
+  }
+  window.focusTopSearch = openSearchOverlay;
+  BUI.focusTopSearch = openSearchOverlay;
+  window.closeTopSearch = function () { closeSearchOverlay(true); };
+
+  // 切到工具页且处于静默态时，桌面端自动聚焦顶栏搜索框；移动端避免弹键盘，由用户点搜索框展开
+  BUI.maybeFocusTopSearch = function (tab) {
+    if (tab !== 'analyze' && tab !== 'subtitle' && tab !== 'danmaku') return;
+    if (window.matchMedia && window.matchMedia('(max-width: 768px)').matches) return;
+    var vis = false;
+    if (tab === 'analyze') {
+      var el = document.getElementById('analyzeLanding');
+      vis = !!(el && el.offsetParent !== null);
+    } else {
+      var landing = document.querySelector((tab === 'subtitle' ? '#page-subtitle' : '#page-danmaku') + ' .btp-landing');
+      vis = !!(landing && landing.offsetParent !== null);
+    }
+    if (vis) openSearchOverlay();
+  };
+
+  // 顶栏粉色主按钮「解析 UP」：进入「UP 主解析」页签静默态并聚焦顶栏搜索
   window.focusUpSearch = function () {
     if (typeof window.showAnalyzeIdle === 'function') window.showAnalyzeIdle({ scroll: true });
     else if (BUI.switchTab) BUI.switchTab('analyze', { scrollTop: true });
-    setTimeout(function () {
-      var upInp = document.getElementById('upInput');
-      if (upInp) {
-        try { upInp.focus({ preventScroll: true }); } catch (e) { upInp.focus(); }
-      }
-    }, 80);
+    setTimeout(function () { openSearchOverlay(); }, 100);
   };
 
   window.addEventListener('popstate', routeFromHash);
   window.addEventListener('hashchange', routeFromHash);
 
-  // 顶栏搜索框：BV/视频链接 → 独立字幕提取页；UID/主页链接 → UP 主解析页
+  // 顶栏搜索框：按当前页签切换解析目标
   function runTopSearch() {
-    var inp = document.getElementById('buiTopSearch');
+    var inp = searchInput();
     var q = inp ? inp.value.trim() : '';
     if (!q) {
-      if (typeof toast === 'function') toast('输入 BV 号直接提取字幕；输入 UP 主 UID / 主页链接解析 UP 主');
-      if (inp) inp.focus();
+      if (typeof toast === 'function') toast('在顶部搜索框输入 BV 号提取字幕，或输入 UP 主 UID / 主页链接解析');
+      openSearchOverlay();
       return;
     }
+    var tab = BUI.getCurTab ? BUI.getCurTab() : '';
     var bv = extractBv(q);
-    if (bv) {
+    if (tab === 'subtitle') {
+      if (!bv) { if (typeof toast === 'function') toast('未识别到 BV 号，请粘贴 BV 号或完整视频链接'); return; }
       BUI.openSubtitle(bv);
-      return;
+    } else if (tab === 'danmaku') {
+      if (!bv) { if (typeof toast === 'function') toast('未识别到 BV 号，请粘贴 BV 号或完整视频链接'); return; }
+      BUI.openDanmaku(bv, { force: true });
+    } else if (tab === 'analyze') {
+      if (typeof window.startQuery === 'function') window.startQuery(q);
+    } else if (bv) {
+      BUI.openSubtitle(bv);
+    } else {
+      var target = /^\d{1,16}$/.test(q) ? ('https://space.bilibili.com/' + q) : q;
+      if (typeof window.startQuery === 'function') window.startQuery(target);
     }
-    var target = /^\d{1,16}$/.test(q) ? ('https://space.bilibili.com/' + q) : q;
-    var upInp = document.getElementById('upInput');
-    if (upInp) upInp.value = target;
-    BUI.switchTab('analyze', { scrollTop: true });
-    if (typeof window.startQuery === 'function') window.startQuery();
+    if (inp) inp.value = '';
+    closeSearchOverlay(true);
+  }
+
+  function bindTopSearch() {
+    var inp = searchInput();
+    var box = searchBox();
+    if (!inp) return;
+    inp.addEventListener('focus', function () {
+      if (box) box.classList.add('search-open');
+    });
+    inp.addEventListener('blur', function () {
+      setTimeout(function () {
+        if (box && !box.contains(document.activeElement)) box.classList.remove('search-open');
+      }, 160);
+    });
+    inp.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); runTopSearch(); }
+      else if (e.key === 'Escape') { inp.value = ''; closeSearchOverlay(true); }
+    });
+    var btn = document.getElementById('buiTopSearchBtn');
+    if (btn) {
+      btn.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      btn.addEventListener('click', function (e) { e.preventDefault(); runTopSearch(); });
+    }
+    if (box) {
+      box.addEventListener('click', function (e) {
+        if (e.target === inp || (e.target.closest && e.target.closest('button'))) return;
+        openSearchOverlay();
+      });
+    }
   }
 
   document.addEventListener('click', function (e) {
-    if (e.target.closest && e.target.closest('#buiTopSearchBtn')) runTopSearch();
-  });
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter' && e.target && e.target.id === 'buiTopSearch') runTopSearch();
+    if (!e.target || !e.target.closest) return;
+    var trigger = e.target.closest('[data-top-search-focus]');
+    if (trigger) {
+      e.preventDefault();
+      openSearchOverlay();
+      return;
+    }
+    var box = searchBox();
+    if (box && box.classList.contains('search-open') && !box.contains(e.target)) {
+      closeSearchOverlay(document.activeElement === searchInput());
+    }
   });
 
-  function initRoute() { setTimeout(routeFromHash, 60); }
+  function initRoute() {
+    bindTopSearch();
+    if (BUI.updateTopSearch) BUI.updateTopSearch(BUI.getCurTab ? BUI.getCurTab() : 'work');
+    setTimeout(routeFromHash, 60);
+  }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initRoute);
   else initRoute();
 })();

@@ -8,11 +8,25 @@
   if (!Array.isArray(packs)) packs = [];
   var packQuery = '', packHtmlMode = false;
 
+  // 顶栏搜索按当前页签切换占位提示；切到工具页且处于静默态时自动聚焦（桌面端）
+  var TOP_SEARCH_PLACEHOLDER = {
+    analyze: '粘贴 UP 主主页链接 / 输入 UID 或 BV 号',
+    subtitle: '粘贴 BV 号或 B 站视频链接，提取字幕',
+    danmaku: '粘贴 BV 号或 B 站视频链接，分析弹幕',
+    _default: '搜 UP 主 / 输 UID、BV 号或链接',
+  };
+  BUI.updateTopSearch = function (tab) {
+    var inp = document.getElementById('buiTopSearch');
+    if (!inp) return;
+    inp.placeholder = TOP_SEARCH_PLACEHOLDER[tab] || TOP_SEARCH_PLACEHOLDER._default;
+  };
+
   var VALID_TABS = ['work', 'analyze', 'discover', 'fav', 'music', 'packs', 'subtitle', 'danmaku'];
   BUI.switchTab = function (name, opts) {
     opts = opts || {};
     if (VALID_TABS.indexOf(name) < 0) name = 'work';
     curTab = name;
+    if (BUI.updateTopSearch) BUI.updateTopSearch(name);
     if (name !== 'work' && BUI.closePlayerOverlay) { try { BUI.closePlayerOverlay(); } catch (e) {} }
     VALID_TABS.forEach(function (t) { document.body.classList.remove('bui-tab-' + t); });
     document.body.classList.add('bui-tab-' + name);
@@ -41,14 +55,13 @@
       if (BUI.refreshWorkbenchExtras) BUI.refreshWorkbenchExtras();
       if (opts.scrollTop) window.scrollTo({ top: 0, behavior: opts.instant ? 'auto' : 'smooth' });
     }
+    if (BUI.maybeFocusTopSearch) setTimeout(function () { BUI.maybeFocusTopSearch(name); }, 120);
   };
   BUI.getCurTab = function () { return curTab; };
 
   BUI.parseUpMid = function (mid) {
-    BUI.switchTab('work', { scrollTop: true });
-    var inp = $('upInput');
-    if (inp) inp.value = 'https://space.bilibili.com/' + mid;
-    if (typeof startQuery === 'function') startQuery();
+    BUI.switchTab('analyze', { scrollTop: true });
+    if (typeof window.startQuery === 'function') window.startQuery('https://space.bilibili.com/' + mid);
   };
 
   /* ================= 数据包库 ================= */
@@ -304,12 +317,10 @@
     }
   }
 
-  // 捕获阶段拦截：在别的页签输入链接解析时，先切回 UP 主解析页
+  // 页面内旧输入框已移除，顶栏搜索是唯一输入入口
   document.addEventListener('DOMContentLoaded', function () {
     injectPackButtons();
-    var qb = $('queryBtn'), qin = $('upInput');
-    if (qb) qb.addEventListener('click', function () { BUI.switchTab('analyze', { scrollTop: false }); }, true);
-    if (qin) qin.addEventListener('keydown', function (e) { if (e.key === 'Enter') BUI.switchTab('analyze', { scrollTop: false }); }, true);
+    if (BUI.updateTopSearch) BUI.updateTopSearch(BUI.getCurTab ? BUI.getCurTab() : 'work');
 
     // 包装 renderPack 让「数据包库」按钮始终挂载
     if (typeof window.renderPack === 'function') {
