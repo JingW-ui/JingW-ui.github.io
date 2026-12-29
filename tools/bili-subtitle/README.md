@@ -12,7 +12,7 @@
 | 链接解析 | 支持 BV 号 / av 号 / b23.tv 短链 / 带跟踪参数的完整链接，自动识别分 P（`?p=N`） |
 | 扫码登录 | 网页内展示二维码，B 站 App 扫码即登录；凭证存 localStorage，约 1 个月有效 |
 | 字幕展示 | **列表**（紧凑行 + 时间戳开关）与**文稿**（流式段落、两端对齐、每行填满）双视图切换 |
-| AI 总结 | GLM-4-FlashX 生成一句话 TL;DR、核心要点、时间轴章节与关键词 |
+| AI 总结 | GLM-4-Flash 生成一句话 TL;DR、核心要点、时间轴章节与关键词 |
 | 快速复制 | 内容容器角标一键复制（GitHub 代码块风格），所见即所得 |
 | 格式导出 | SRT / ASS / TXT / JSON，含 UTF-8 BOM 与时间格式进位修复 |
 | 历史记录 | 最近 20 条查询记录存本机，点击重查 |
@@ -29,7 +29,7 @@
    ├──▶ passport.bilibili.com   扫码登录 generate / poll
    ├──▶ *.hdslb.com             字幕 JSON
    ├──▶ b23.tv                  短链解析
-   └──▶ open.bigmodel.cn        GLM-4-FlashX（AI 总结）
+   └──▶ open.bigmodel.cn        GLM-4-Flash（AI 总结）
 ```
 
 **为什么需要中继**：B 站 WAF 在 IP 层封锁一切携带 `Origin` 头的跨域请求（浏览器 fetch
@@ -60,7 +60,7 @@ HMAC-SHA256 签发 bili_ticket，结果仅存实例内存。无指纹的匿名�
 2. 将 `index.html` 与 `edge-functions/[[default]].js` 打包为路径使用 `/` 的 ZIP 上传并部署
 3. 域名管理添加自定义域名 `bili-edge.jingweb.me`（先加 TXT 验证归属权，再加 CNAME 并关闭代理为 DNS only）
 4. HTTPS 申请免费证书并自动验证
-5. 设置中配置环境变量 `ZHIPU_API_KEY`（智谱 bigmodel.cn，GLM-4-FlashX）后重新部署
+5. 设置中配置环境变量 `ZHIPU_API_KEY`（智谱 bigmodel.cn，GLM-4-Flash 免费）后重新部署
 
 旧版阿里云函数计算实现 `relay-aliyun/` 留作参考，已由 EdgeOne 版替代。
 
