@@ -32,7 +32,6 @@
       ? '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3.5" stroke="currentColor" stroke-width="1.8"/><path d="M7 14.5h4.2M13.6 14.5h3.4M7 10h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'
       : '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d="M4 6.5h16v11H4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 10.5h8M8 14h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
     return '<div class="btp-head">'
-      + '<button type="button" class="btp-back" data-sub-act="back-work"><span class="btp-back-arrow">‹</span> 返回头部 UP 主</button>'
       + '<div class="btp-title-box"><span class="btp-title-ico">' + ico + '</span><div class="btp-title-text"><h1 class="btp-title">' + title + '</h1>' + (subText ? '<span class="btp-sub">' + esc(subText) + '</span>' : '') + '</div></div>'
       + (bvid ? ('<div class="btp-jump"><input type="text" id="' + (kind === 'subtitle' ? 'buiSubJumpInput' : 'buiDmJumpInput') + '" placeholder="' + ph + '" autocomplete="off" spellcheck="false">'
         + '<button type="button" class="btn sm" data-sub-act="jump-bv" data-jump-kind="' + kind + '">' + (kind === 'subtitle' ? '提取字幕' : '分析弹幕') + '</button>'
@@ -50,7 +49,7 @@
       BUI.switchTab('subtitle', { bvid: '', fromRoute: opts.fromRoute, scrollTop: false });
     }
     var rec = getSubRecent();
-    var html = toolHeadHtml('subtitle', '', '');
+    var html = '';
     html += '<div class="btp-body"><div class="btp-landing">';
     if (rec.length) {
       html += '<button type="button" class="btp-land-tip" data-top-search-focus>在顶部搜索框输入 BV 号提取新的字幕 ↑</button>';

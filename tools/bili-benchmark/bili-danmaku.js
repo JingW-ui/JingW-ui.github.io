@@ -139,7 +139,6 @@
   function dmHeadHtml(bvid, subText) {
     var href = '#danmaku/' + encodeURIComponent(bvid);
     return '<div class="btp-head">'
-      + '<button type="button" class="btp-back" data-dm-page-act="back-work">‹ 返回头部 UP 主</button>'
       + '<div class="btp-title-box"><h1 class="btp-title">弹幕分析</h1>' + (subText ? '<span class="btp-sub">' + esc(subText) + '</span>' : '') + '</div>'
       + (bvid ? ('<div class="btp-jump"><input type="text" id="buiDmJumpInput" placeholder="换个 BV 号 / 视频链接回车分析" autocomplete="off" spellcheck="false">'
         + '<button type="button" class="btn sm" data-dm-page-act="jump-bv">分析弹幕</button>'
@@ -168,7 +167,7 @@
       BUI.switchTab('danmaku', { bvid: '', fromRoute: opts.fromRoute, scrollTop: false });
     }
     var rec = getDmRecent();
-    var html = dmHeadHtml('', '');
+    var html = '';
     html += '<div class="btp-body"><div class="btp-landing">';
     if (rec.length) {
       html += '<button type="button" class="btp-land-tip" data-top-search-focus>在顶部搜索框输入 BV 号分析新的弹幕 ↑</button>';
