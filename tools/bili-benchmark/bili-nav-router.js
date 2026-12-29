@@ -4,8 +4,10 @@
   var BUI = window.BUI || (window.BUI = {});
 
   function extractBv(s) {
-    var m = String(s || '').trim().match(/BV[0-9A-Za-z]{10}/);
-    return m ? m[0] : '';
+    return BUI.extractBv ? BUI.extractBv(s) : '';
+  }
+  function looksLikeVideo(q) {
+    return /BV[0-9A-Za-z]{10}|(?:^|[^0-9A-Za-z])av\d+|b23\.tv\/|bilibili\.com\/video/i.test(String(q || ''));
   }
 
   function routeFromHash() {
@@ -123,7 +125,7 @@
   }
   function matchUps(q) {
     q = String(q || '').trim();
-    if (!q || extractBv(q) || /https?:\/\//i.test(q)) return [];
+    if (!q || looksLikeVideo(q) || /https?:\/\//i.test(q)) return [];
     var got = [];
     localPool().forEach(function (u) {
       var sc = scoreUp(u, q);
@@ -248,7 +250,7 @@
     stopLive();
     liveError = '';
     liveActiveQuery = q;
-    if (!q || extractBv(q) || /https?:\/\//i.test(q)) { hideSuggest(); return; }
+    if (!q || looksLikeVideo(q) || /https?:\/\//i.test(q)) { hideSuggest(); return; }
     var local = matchUps(q);
     // 纯数字：B站搜索不按 UID 片段匹配，只走本地头部/历史库模糊匹配，完整 UID 回车直达
     if (/^\d+$/.test(q)) {
@@ -359,8 +361,14 @@
       return;
     }
     var tab = BUI.getCurTab ? BUI.getCurTab() : '';
-    var bv = extractBv(q);
-    if (tab !== 'subtitle' && tab !== 'danmaku' && !bv && !/https?:\/\//i.test(q)) {
+    var looksVideo = looksLikeVideo(q);
+    var parsedVideo = null;
+    if (tab === 'subtitle' || tab === 'danmaku' || looksVideo) {
+      try { parsedVideo = await BUI.parseVideoInput(q); } catch (e) { parsedVideo = null; }
+    }
+    var bv = parsedVideo && parsedVideo.bvid ? parsedVideo.bvid : '';
+    var page = parsedVideo && parsedVideo.page ? parsedVideo.page : 0;
+    if (tab !== 'subtitle' && tab !== 'danmaku' && !bv && !looksVideo && !/https?:\/\//i.test(q)) {
       // 候选已加载（本地命中或全站结果已回来）：直接选中当前项
       if (topSugItems.length && (topSugIdx >= 0 || liveActiveQuery === q)) {
         chooseSuggestion(topSugIdx >= 0 ? topSugIdx : 0);
@@ -393,15 +401,15 @@
       }
     }
     if (tab === 'subtitle') {
-      if (!bv) { if (typeof toast === 'function') toast('未识别到 BV 号，请粘贴 BV 号或完整视频链接'); return; }
-      BUI.openSubtitle(bv);
+      if (!bv) { if (typeof toast === 'function') toast('未识别到 BV/av 号，请粘贴 BV/av 号或 B 站视频链接'); return; }
+      BUI.openSubtitle(bv, { page: page });
     } else if (tab === 'danmaku') {
-      if (!bv) { if (typeof toast === 'function') toast('未识别到 BV 号，请粘贴 BV 号或完整视频链接'); return; }
-      BUI.openDanmaku(bv, { force: true });
+      if (!bv) { if (typeof toast === 'function') toast('未识别到 BV/av 号，请粘贴 BV/av 号或 B 站视频链接'); return; }
+      BUI.openDanmaku(bv, { force: true, page: page });
     } else if (tab === 'analyze') {
-      if (typeof window.startQuery === 'function') window.startQuery(q);
+      if (typeof window.startQuery === 'function') window.startQuery(bv || q);
     } else if (bv) {
-      BUI.openSubtitle(bv);
+      BUI.openSubtitle(bv, { page: page });
     } else {
       var target = /^\d{1,16}$/.test(q) ? ('https://space.bilibili.com/' + q) : q;
       if (typeof window.startQuery === 'function') window.startQuery(target);
@@ -429,13 +437,13 @@
     inp.setAttribute('aria-controls', 'buiTopSug');
     inp.addEventListener('input', function () {
       var q = inp.value.trim();
-      if (q && !extractBv(q) && !/https?:\/\//i.test(q)) renderSuggest(q);
+      if (q && !looksLikeVideo(q) && !/https?:\/\//i.test(q)) renderSuggest(q);
       else hideSuggest();
     });
     inp.addEventListener('focus', function () {
       if (box) box.classList.add('search-open');
       var q = inp.value.trim();
-      if (q && !extractBv(q) && !/https?:\/\//i.test(q)) renderSuggest(q);
+      if (q && !looksLikeVideo(q) && !/https?:\/\//i.test(q)) renderSuggest(q);
     });
     inp.addEventListener('blur', function () {
       setTimeout(function () {
@@ -453,7 +461,7 @@
           return;
         }
         var q0 = inp.value.trim();
-        if (q0 && !extractBv(q0) && !/https?:\/\//i.test(q0)) {
+        if (q0 && !looksLikeVideo(q0) && !/https?:\/\//i.test(q0)) {
           renderSuggest(q0);
           if (topSugItems.length) { e.preventDefault(); setSugActive(e.key === 'ArrowDown' ? 0 : topSugItems.length - 1); }
         }

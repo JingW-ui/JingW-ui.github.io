@@ -56,13 +56,65 @@
       '[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n';
     return head + cues.map(function (c) {
       var from = Number(c.from) || 0, to = Math.max(from + 0.05, Number(c.to) || from + 1);
-      var text = String(c.content || '').replace(/\r?\n/g, ' ').replace(/\{/g, '(').replace(/\}/g, ')');
+      var text = String(c.content || '').replace(/\r?\n/g, '\\N').replace(/\{/g, '（').replace(/\}/g, '）');
       return 'Dialogue: 0,' + BUI.assTime(from) + ',' + BUI.assTime(to) + ',Default,,0,0,0,,' + text;
     }).join('\n');
   };
 
   BUI.safeFileName = function (s) {
-    return String(s || 'bilibili').trim().replace(/[\\/:*?"<>|\r\n]+/g, '_').replace(/\s+/g, ' ').slice(0, 80) || 'bilibili';
+    var out = String(s || 'bilibili').trim().replace(/[\\/:*?"<>|\r\n]+/g, '_').replace(/\s+/g, ' ').slice(0, 80).replace(/[.\s]+$/g, '').trim();
+    return out || 'bilibili';
+  };
+
+  /* ================= 视频输入解析（BV / av / b23 短链 / p 分 P） ================= */
+  function avToBv(aid) {
+    var XOR = 23442827791579n, MAX = 1n << 51n;
+    var ALPHA = 'FcwAPNKTMug3GV5Lj7EJnHpWsx4tb8haYeviqBz6rkCy12mUSDQX9RdoZf';
+    var MAP = [8, 7, 0, 5, 1, 3, 2, 4, 6];
+    var bv = Array(9).fill('');
+    var tmp = (MAX | BigInt(aid)) ^ XOR;
+    for (var i = 0; i < 9; i++) {
+      bv[MAP[i]] = ALPHA[Number(tmp % 58n)];
+      tmp /= 58n;
+    }
+    return 'BV1' + bv.join('');
+  }
+  function extractBvSync(s) {
+    s = String(s || '').trim();
+    var m = s.match(/[Bb][Vv][0-9A-Za-z]{10}/);
+    if (m) return 'BV' + m[0].slice(2);
+    var am = s.match(/(?:^|[^0-9A-Za-z])av(\d+)/i) || s.match(/[?&]aid=(\d+)/i);
+    if (am) return avToBv(am[1]);
+    if (/^[0-9A-Za-z]{10,16}$/.test(s)) return s;
+    return '';
+  }
+  BUI.avToBv = avToBv;
+  BUI.extractBv = extractBvSync;
+  BUI.parseVideoInput = async function (raw) {
+    var s = String(raw || '').trim();
+    if (!s) return { bvid: '', page: 0 };
+    function pageFrom(str) {
+      var m = String(str || '').match(/[?&]p=(\d+)/i);
+      return m ? Math.max(1, parseInt(m[1], 10) || 1) : 0;
+    }
+    var bvid = extractBvSync(s);
+    var page = pageFrom(s);
+    if (!bvid && /b23\.tv\//i.test(s)) {
+      var short = s.match(/https?:\/\/b23\.tv\/[0-9A-Za-z]+/i);
+      if (short) {
+        try {
+          var base = (typeof WORKER_BASE !== 'undefined' && WORKER_BASE) ? WORKER_BASE : 'https://bili-edge.jingweb.me';
+          var ctrl = new AbortController();
+          var timer = setTimeout(function () { ctrl.abort(); }, 12000);
+          var res = await fetch(base + '/resolve?url=' + encodeURIComponent(short[0]), { signal: ctrl.signal });
+          clearTimeout(timer);
+          var j = await res.json();
+          var resolved = (j && j.code === 0 && j.data && j.data.url) ? j.data.url : '';
+          if (resolved) { bvid = extractBvSync(resolved); page = pageFrom(resolved) || page; }
+        } catch (e) { /* 短链解析失败则按未识别处理 */ }
+      }
+    }
+    return { bvid: bvid || '', page: page || 0 };
   };
 
   BUI.downloadBlob = function (blob, filename) {

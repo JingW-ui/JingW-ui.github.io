@@ -479,24 +479,34 @@ function logout() {
 }
 
 async function restoreLogin() {
-  const raw = localStorage.getItem(LS_LOGIN);
-  if (!raw) return;
-  try {
-    const saved = JSON.parse(raw);
-    if (!saved.sessdata) return;
-    state.login = saved;
-    const j = await biliFetch('api', 'x/web-interface/nav', {}, {});
-    const d = j.data || {};
-    if (d.isLogin && d.uname) {
-      state.login.uname = d.uname;
-      state.login.face = d.face || '';
-      localStorage.setItem(LS_LOGIN, JSON.stringify(state.login));
-      localStorage.setItem(LS_SUB_LOGIN, JSON.stringify(state.login));
-    } else {
+  const sources = [];
+  [LS_LOGIN, LS_SUB_LOGIN].forEach(function (k) {
+    const raw = localStorage.getItem(k);
+    if (raw && sources.indexOf(raw) < 0) sources.push(raw);
+  });
+  for (const raw of sources) {
+    try {
+      const saved = JSON.parse(raw);
+      if (!saved.sessdata) continue;
+      state.login = saved;
+      const j = await biliFetch('api', 'x/web-interface/nav', {}, {});
+      const d = j.data || {};
+      if (d.isLogin && d.uname) {
+        state.login.uname = d.uname;
+        state.login.face = d.face || '';
+        localStorage.setItem(LS_LOGIN, JSON.stringify(state.login));
+        localStorage.setItem(LS_SUB_LOGIN, JSON.stringify(state.login));
+        renderBadge();
+        return;
+      }
       state.login = null;
-      localStorage.removeItem(LS_LOGIN);
+      if (localStorage.getItem(LS_LOGIN) === raw) localStorage.removeItem(LS_LOGIN);
+    } catch (e) {
+      // 网络失败时保留本地状态，不打断使用
+      if (state.login) { renderBadge(); return; }
     }
-  } catch (e) { /* 网络失败时保留本地状态，不打断使用 */ }
+  }
+  state.login = null;
   renderBadge();
 }
 
@@ -565,12 +575,16 @@ async function resolveMid(raw) {
   const urlMatch = raw.match(/https?:\/\/[^\s"'<>]+/);
   let text = urlMatch ? urlMatch[0] : raw;
 
-  if (/b23\.tv\//i.test(text)) {
-    try {
-      const r = await fetch(WORKER_BASE + '/resolve?url=' + encodeURIComponent(text));
-      const j = await r.json();
-      if (j.code === 0 && j.data && j.data.url) text = j.data.url;
-    } catch (e) { /* 继续用原串解析 */ }
+  if (/b23\.tv\//i.test(text) || /(?:^|[^0-9A-Za-z])av\d+/i.test(text)) {
+    if (window.BUI && BUI.parseVideoInput) {
+      try {
+        const pv = await BUI.parseVideoInput(text);
+        if (pv && pv.bvid) {
+          const j = await biliFetch('api', 'x/web-interface/view', { bvid: pv.bvid });
+          if (j && j.code === 0 && j.data && j.data.owner) return Number(j.data.owner.mid);
+        }
+      } catch (e) { /* 继续用原串解析 */ }
+    }
   }
   let m = /space\.bilibili\.com\/(\d+)/i.exec(text);
   if (m) return Number(m[1]);

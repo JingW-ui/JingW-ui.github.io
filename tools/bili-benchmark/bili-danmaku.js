@@ -122,10 +122,16 @@
   var curDm = null;
 
   function extractBv(s) {
-    s = String(s || '').trim();
-    var m = s.match(/BV[0-9A-Za-z]{10}/);
-    if (m) return m[0];
-    return '';
+    return BUI.extractBv ? BUI.extractBv(s) : '';
+  }
+  function openDmFromInput(raw) {
+    var p = BUI.parseVideoInput ? BUI.parseVideoInput(raw) : Promise.resolve({ bvid: extractBv(raw), page: 0 });
+    p.then(function (r) {
+      if (!r || !r.bvid) { toast('请输入有效的 BV 号、av 号或 B 站视频链接'); return; }
+      BUI.openDanmaku(r.bvid, { force: true, page: r.page || 0 });
+    }).catch(function (e) {
+      toast((e && e.message) || '视频链接解析失败，请检查后重试');
+    });
   }
 
   function buildCsv(d) {
@@ -140,7 +146,7 @@
     var href = '#danmaku/' + encodeURIComponent(bvid);
     return '<div class="btp-head">'
       + '<div class="btp-title-box"><h1 class="btp-title">弹幕分析</h1>' + (subText ? '<span class="btp-sub">' + esc(subText) + '</span>' : '') + '</div>'
-      + (bvid ? ('<div class="btp-jump"><input type="text" id="buiDmJumpInput" placeholder="换个 BV 号 / 视频链接回车分析" autocomplete="off" spellcheck="false">'
+      + (bvid ? ('<div class="btp-jump"><input type="text" id="buiDmJumpInput" placeholder="换个 BV/av 号 / 视频链接回车分析" autocomplete="off" spellcheck="false">'
         + '<button type="button" class="btn sm" data-dm-page-act="jump-bv">分析弹幕</button>'
         + '<a class="btp-newwin" href="' + esc(href) + '" target="_blank" rel="noopener">新窗口打开 ↗</a>'
         + '</div>') : '')
@@ -185,23 +191,26 @@
     root.innerHTML = html;
   };
 
-  BUI.openDanmaku = function (bvid, opts) {
-    opts = opts || {};
-    bvid = extractBv(bvid);
+  BUI.openDanmaku = async function (bvid, opts) {
+    opts = Object.assign({}, opts || {});
+    var parsed = BUI.parseVideoInput ? await BUI.parseVideoInput(bvid) : { bvid: extractBv(bvid), page: 0 };
+    bvid = parsed.bvid;
     if (!bvid) { BUI.renderDanmakuLanding(opts); return; }
+    if (!opts.page && parsed.page) opts.page = parsed.page;
+    var wantPage = Math.max(1, Number(opts.page) || 1);
     var root = $('page-danmaku');
     if (!root) return;
 
     BUI.switchTab('danmaku', { bvid: bvid, fromRoute: opts._fromRoute, scrollTop: opts.scrollTop !== false });
     ensureDmRootBound(root);
 
-    if (curDm && curDm.bvid === bvid && !opts.force) {
+    if (curDm && curDm.bvid === bvid && !opts.force && (curDm.page || 1) === wantPage) {
       if (curDm.loading) renderProgress(); else renderResult();
       return;
     }
     if (curDm) curDm.cancelled = true;
 
-    var st = { root: root, bvid: bvid, info: null, entries: [], data: null, loading: true, error: '', doneSeg: 0, totalSeg: 0, cancelled: false, bucketFilter: null, metrics: null, freq: [] };
+    var st = { root: root, bvid: bvid, page: wantPage, info: null, entries: [], data: null, loading: true, error: '', doneSeg: 0, totalSeg: 0, cancelled: false, bucketFilter: null, metrics: null, freq: [] };
     curDm = st;
     root.innerHTML = dmHeadHtml(bvid, '正在读取视频信息…') + '<div class="btp-body"><div class="bui-sub-loading"><span class="spinner"></span> 正在读取视频信息…</div></div>';
 
@@ -211,7 +220,8 @@
       try {
         st.info = await BUI.getVideoInfo(bvid);
         if (curDm !== st || st.cancelled) return;
-        var cid = st.info.cid, dur = st.info.duration || 0;
+        var pg = st.info.pages && st.info.pages[wantPage - 1];
+        var cid = (pg && pg.cid) || st.info.cid, dur = (pg && pg.duration) || st.info.duration || 0;
         if (!cid) throw new Error('视频 cid 为空');
         var estSegs = dur > 0 ? Math.min(MAX_SEGMENTS, Math.max(1, Math.ceil(dur / SEG_SECONDS))) : 1;
         st.totalSeg = estSegs;
@@ -522,9 +532,7 @@
         if (pa === 'jump-bv' || pa === 'land-jump') {
           var wrap = pageBtn.closest('.btp-jump, .btp-land-input');
           var inp = wrap ? wrap.querySelector('input') : null;
-          var bv = extractBv(inp ? inp.value : '');
-          if (!bv) { toast('请输入有效的 BV 号或 B 站视频链接'); if (inp) inp.focus(); return; }
-          BUI.openDanmaku(bv, { force: true });
+          openDmFromInput(inp ? inp.value : '');
           return;
         }
       }
@@ -535,8 +543,8 @@
       if (b) {
         var a = b.getAttribute('data-dm-act');
         if (a === 'cancel') { st.cancelled = true; }
-        else if (a === 'retry') { st.cancelled = true; setTimeout(function () { BUI.openDanmaku(st.bvid, { force: true }); }, 30); }
-        else if (a === 'go-sub') { BUI.openSubtitle(st.bvid); }
+        else if (a === 'retry') { st.cancelled = true; setTimeout(function () { BUI.openDanmaku(st.bvid, { force: true, page: st.page }); }, 30); }
+        else if (a === 'go-sub') { BUI.openSubtitle(st.bvid, { page: st.page }); }
         else if (a === 'exp-xml' && st.data) BUI.downloadText(buildXml(st.data), BUI.safeFileName(st.data.title) + '_弹幕.xml');
         else if (a === 'exp-json' && st.data) BUI.downloadText(buildJson(st.data), BUI.safeFileName(st.data.title) + '_弹幕.json');
         else if (a === 'exp-csv' && st.data) BUI.downloadText(buildCsv(st.data), BUI.safeFileName(st.data.title) + '_弹幕.csv', 'text/csv');
@@ -570,9 +578,7 @@
     root.addEventListener('keydown', function (e) {
       if (e.key !== 'Enter') return;
       if (e.target.id === 'buiDmJumpInput' || e.target.id === 'buiDmLandInput') {
-        var bv = extractBv(e.target.value);
-        if (bv) BUI.openDanmaku(bv, { force: true });
-        else toast('请输入有效的 BV 号或视频链接');
+        openDmFromInput(e.target.value);
       }
     });
   }
