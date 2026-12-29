@@ -537,28 +537,43 @@
     if (!allCount) {
       // 空库：直接展示 B 站高赞音乐推荐，供挑选加入
       loadMusicRecs();
-      var recHtml = '<div class="bui-m-rec-head"><b>音乐库还是空的</b><span>先挑几首 B 站高赞音乐加入，或从视频卡片的「+音乐」添加</span></div>';
+      var recHtml = '';
       if (musicRecState.items.length) {
-        recHtml += '<div class="bui-vcard-grid">' + musicRecState.items.map(musicRecCardHtml).join('') + '</div>';
+        recHtml += '<div class="bui-vcard-grid">' + musicRecState.items.slice(0, 15).map(musicRecCardHtml).join('') + '</div>';
       } else {
-        recHtml += '<div class="bui-m-empty"><span class="bui-m-empty-ico">♪</span><b>正在整理 B 站高赞音乐…</b><p>稍等片刻，也可以先去「头部 UP 主」挑几首喜欢的内容。</p></div>';
+        recHtml += '<div class="bui-m-empty"><span class="bui-m-empty-ico">♪</span><b>正在整理 B 站高赞音乐…</b></div>';
       }
       box.innerHTML = recHtml;
       return;
     }
     var likeCount = Object.keys(lib.liked).filter(function (k) { return lib.liked[k] && lib.tracks[k]; }).length;
-    var groups = [['all', '全部歌曲', allCount], ['liked', '喜欢的音频', likeCount], ['recent', '最近播放', lib.recent.length]];
+    var isRec = uiState.group === 'rec';
+    var groups = [['all', '全部歌曲', allCount], ['liked', '喜欢的音频', likeCount], ['recent', '最近播放', lib.recent.length], ['rec', '推荐', '']];
+    var q = uiState.q.trim().toLowerCase();
+    var recs = [];
+    if (isRec) {
+      loadMusicRecs();
+      recs = musicRecState.items.slice(0, 15).filter(function (t) {
+        return !q || (t.title + ' ' + t.owner + ' ' + t.bvid).toLowerCase().indexOf(q) >= 0;
+      });
+    }
     var html = '<div class="bui-m-head"><div class="bui-tabs bui-m-tabs">' + groups.map(function (g) {
-      return '<button type="button" class="bui-tab' + (uiState.group === g[0] ? ' active' : '') + '" data-mg="' + g[0] + '"><span>' + g[1] + '</span><em>' + g[2] + '</em></button>';
+      return '<button type="button" class="bui-tab' + (uiState.group === g[0] ? ' active' : '') + '" data-mg="' + g[0] + '"><span>' + g[1] + '</span>' + (g[2] !== '' ? '<em>' + g[2] + '</em>' : '') + '</button>';
     }).join('') + '</div>'
-      + '<input class="vsearch bui-m-search" id="buiMusicSearch" type="search" placeholder="搜索标题、UP 主或 BV 号" value="' + esc(uiState.q) + '" autocomplete="off"></div>'
-      + '<div class="bui-m-actions"><button type="button" class="btn sm bui-m-playall" data-ma="play-all"' + (list.length ? '' : ' disabled') + '>▶ 播放全部</button>'
-      + '<button type="button" class="btn ghost sm" data-ma="shuffle"' + (list.length ? '' : ' disabled') + '>随机播放</button>'
-      + '<span class="bui-m-mode">播放模式 · ' + modeLabel() + '</span></div>';
+      + '<input class="vsearch bui-m-search" id="buiMusicSearch" type="search" placeholder="' + (isRec ? '搜索推荐音乐' : '搜索标题、UP 主或 BV 号') + '" value="' + esc(uiState.q) + '" autocomplete="off"></div>';
+    if (!isRec) {
+      html += '<div class="bui-m-actions"><button type="button" class="btn sm bui-m-playall" data-ma="play-all"' + (list.length ? '' : ' disabled') + '>▶ 播放全部</button>'
+        + '<button type="button" class="btn ghost sm" data-ma="shuffle"' + (list.length ? '' : ' disabled') + '>随机播放</button>'
+        + '<span class="bui-m-mode">播放模式 · ' + modeLabel() + '</span></div>';
+    }
 
-    if (!list.length) {
+    if (isRec) {
+      if (recs.length) html += '<div class="bui-vcard-grid">' + recs.map(musicRecCardHtml).join('') + '</div>';
+      else if (!musicRecState.loaded) html += '<div class="bui-m-empty"><span class="bui-m-empty-ico">♪</span><b>正在整理 B 站高赞音乐…</b></div>';
+      else html += '<div class="bui-m-empty"><span class="bui-m-empty-ico">♪</span><b>没有匹配的推荐音乐</b></div>';
+    } else if (!list.length) {
       html += '<div class="bui-m-empty"><span class="bui-m-empty-ico">♪</span><b>' + (allCount ? '当前条件下没有曲目' : '音乐库还是空的') + '</b>'
-        + '<p>' + (allCount ? '换个分组或搜索关键词试试，也可以回到「全部歌曲」看看。' : '在「近期投稿」「合集」「收藏夹」「近期动态」的视频卡片上点「+音乐」，或在卡片「更多」里选「播放音频（歌词同步）」，即可把音频收进音乐库。歌词优先读取 B 站字幕。') + '</p></div>';
+        + '<p>' + (allCount ? '换个分组或搜索关键词试试，也可以回到「全部歌曲」看看。' : '在「近期投稿」「合集」「收藏夹」「近期动态」的视频卡片上点「+音乐」。') + '</p></div>';
     } else {
       list.forEach(hydrateTrackMeta);
       html += '<div class="bui-vcard-grid">' + list.map(musicTrackCardHtml).join('') + '</div>';
