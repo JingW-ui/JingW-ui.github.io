@@ -130,27 +130,28 @@
 
   /* ================= 设置弹窗 ================= */
   BUI.openSettings = function () {
-    var m = BUI.openModal({ title: '设置 · bilibili-up-insight', html: '<div id="buiSettingsBody"></div>' });
+    var m = BUI.openModal({ title: '设置 · bilibili-up-insight', size: 'lg', html: '<div id="buiSettingsBody"></div>' });
     function lsKb(key) { try { var s = localStorage.getItem(key) || ''; return (s.length * 2 / 1024).toFixed(1); } catch (e) { return '0'; } }
     function draw() {
       var s = BUI.settings;
       m.body.querySelector('#buiSettingsBody').innerHTML =
-        '<div class="bui-set-sec"><div class="bui-ai-h">字幕与收藏夹默认参数</div>'
+        '<div class="bui-set-grid"><div class="bui-set-col">'
+        + '<div class="bui-set-sec"><div class="bui-ai-h">默认参数</div>'
         + '<div class="bui-set-row"><span>字幕风格分析默认条数</span><select class="sel" id="buiSetDefSub">' + [10, 20, 30, 50].map(function (n) { return '<option value="' + n + '"' + (Number(s.defaultSubCount) === n ? ' selected' : '') + '>最近 ' + n + ' 条投稿</option>'; }).join('') + '</select></div>'
         + '<div class="bui-set-row"><span>收藏夹默认拉取条数</span><select class="sel" id="buiSetFavLimit">' + [20, 50, 100, 200].map(function (n) { return '<option value="' + n + '"' + (Number(s.favMaxCount) === n ? ' selected' : '') + '>' + n + ' 条</option>'; }).join('') + '</select></div></div>'
-
-        + '<div class="bui-set-sec"><div class="bui-ai-h">本浏览器缓存管理 <span class="hint">只清理分析缓存，不退出登录</span></div>'
-        + [['完整字幕与歌词缓存（含本地语音轨）', 'bui-sub-cues-v1'], ['字幕风格统计缓存', 'bili-bench-stats-cache-v1'], ['UP 主投稿解析缓存（30 分钟）', 'bili-bench-up-cache-v1'], ['AI 总结缓存', 'bui-ai-summary-v1']].map(function (r) {
-          return '<div class="bui-set-row"><span>' + r[0] + '<small>' + lsKb(r[1]) + ' KB</small></span><button type="button" class="btn ghost sm" data-cls="' + r[1] + '">清理</button></div>';
-        }).join('')
-        + '<div class="bui-set-row"><span>本地语音识别模型（IndexedDB）<small>首次下载约 228 MB</small></span><button type="button" class="btn ghost sm" data-cls="asr-model">清理模型</button></div></div>'
 
         + '<div class="bui-set-sec"><div class="bui-ai-h">相关链接</div>'
         + '<a class="bui-set-link" href="https://github.com/JingW-ui/bilibili-up-insight" target="_blank" rel="noopener noreferrer"><span class="bui-set-link-tx"><b>开源仓库</b><small>GitHub · JingW-ui/bilibili-up-insight</small></span><span class="bui-set-link-go">查看 ↗</span></a>'
         + '<a class="bui-set-link" href="https://jingw-ui.github.io/bilibili-up-insight/" target="_blank" rel="noopener noreferrer"><span class="bui-set-link-tx"><b>安卓端官网</b><small>UP主解析 Android App · 功能介绍与安装包下载</small></span><span class="bui-set-link-go">打开 ↗</span></a>'
-        + '</div>'
+        + '</div></div>'
 
-        + '<div class="bui-set-sec"><div class="bui-ai-h">关于 bilibili-up-insight</div><p class="hint">bilibili-up-insight（UP主解析）Web 版与 Android App 同源，提供 UP 主创作画像、合集/投稿拆解、字幕五视图与本地语音转字幕、弹幕分析、音频下载与音乐库、收藏夹聚合和数据包库。登录凭证与所有缓存只保存在当前浏览器，中继仅做只读转发。</p><p class="hint" style="margin-top:6px">本站为个人学习研究工具，与哔哩哔哩官方无关。</p></div>';
+        + '<div class="bui-set-col"><div class="bui-set-sec"><div class="bui-ai-h">本浏览器缓存管理 <span class="hint">只清理分析缓存，不退出登录</span></div>'
+        + [['完整字幕与歌词缓存（含本地语音轨）', 'bui-sub-cues-v1'], ['字幕风格统计缓存', 'bili-bench-stats-cache-v1'], ['UP 主投稿解析缓存（30 分钟）', 'bili-bench-up-cache-v1'], ['AI 总结缓存', 'bui-ai-summary-v1']].map(function (r) {
+          return '<div class="bui-set-row"><span>' + r[0] + '<small>' + lsKb(r[1]) + ' KB</small></span><button type="button" class="btn ghost sm" data-cls="' + r[1] + '">清理</button></div>';
+        }).join('')
+        + '<div class="bui-set-row"><span>本地语音识别模型（IndexedDB）<small>首次下载约 228 MB</small></span><button type="button" class="btn ghost sm" data-cls="asr-model">清理模型</button></div></div></div></div>'
+
+        + '<div class="bui-set-sec bui-set-grid-full"><div class="bui-ai-h">关于 bilibili-up-insight</div><p class="hint">bilibili-up-insight（UP主解析）Web 版与 Android App 同源，提供 UP 主创作画像、合集/投稿拆解、字幕五视图与本地语音转字幕、弹幕分析、音频下载与音乐库、收藏夹聚合和数据包库。登录凭证与所有缓存只保存在当前浏览器，中继仅做只读转发。</p><p class="hint" style="margin-top:6px">本站为个人学习研究工具，与哔哩哔哩官方无关。</p></div>';
 
       m.body.querySelectorAll('[data-cls]').forEach(function (b) {
         b.addEventListener('click', async function () {

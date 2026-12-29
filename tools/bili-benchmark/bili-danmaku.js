@@ -173,15 +173,7 @@
       + '<h2 class="btp-land-h">拆解一条视频的弹幕节奏与观众情绪</h2>'
       + '<p class="btp-land-desc">按视频时长分段拉取实时弹幕池（protobuf 协议本地解析），生成弹幕概览、1:1 词云与时间分布曲线，点击词语或曲线节点即可复制对应统计，支持 XML / JSON / CSV / TXT / ASS 导出。</p>'
       + '<div class="btp-land-input"><input type="text" id="buiDmLandInput" placeholder="粘贴 BV 号或 B 站视频链接" autocomplete="off" spellcheck="false">'
-      + '<button type="button" class="btn" data-dm-page-act="land-jump">开始分析弹幕</button></div>'
-      + '<div class="btp-feat-grid">'
-      + '<div class="btp-feat-card"><b>16 段弹幕时间曲线</b><span>按视频时长等分 16 段，粉红面积曲线直观看清全片弹幕起伏，点击节点可复制该时段弹幕统计</span></div>'
-      + '<div class="btp-feat-card"><b>峰值时段自动标注</b><span>自动标出最高密度时段，粉色实心节点一眼看清爆点与名场面</span></div>'
-      + '<div class="btp-feat-card"><b>1:1 弹幕词云</b><span>方形词云配粉红 + 墨黑克制配色，前两名关键词高亮，点击词语可复制并查看出现次数</span></div>'
-      + '<div class="btp-feat-card"><b>轻量分析视图</b><span>只保留概览、词云与时间分布三块核心面板，不堆叠冗长弹幕列表，阅读更清爽</span></div>'
-      + '<div class="btp-feat-card"><b>五种格式一键导出</b><span>导出 XML 弹幕池、JSON、CSV 表格、带时间 TXT 以及 ASS 悬浮字幕</span></div>'
-      + '<div class="btp-feat-card"><b>与字幕提取联动</b><span>头部一键跳到同一条视频的独立字幕页，对照文本与弹幕反应</span></div>'
-      + '</div>';
+      + '<button type="button" class="btn" data-dm-page-act="land-jump">开始分析弹幕</button></div>';
     if (rec.length) {
       html += '<div class="btp-recent-wrap"><h3>最近分析过弹幕的视频</h3><div class="btp-recent-grid">' + rec.map(function (r) {
         var pic = picUrl(r.pic || '');

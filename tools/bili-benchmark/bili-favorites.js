@@ -195,6 +195,11 @@
     if (!box) return;
     var html = '';
 
+    var manualCard = '<div class="bui-fav-manual-card"' + (st.showManual ? '' : ' hidden') + '><span class="bui-fav-man-label">公开收藏夹</span>'
+      + '<div class="bui-fav-man-field"><input class="bui-fav-man-input" id="buiFavManualId" type="text" inputmode="numeric" placeholder="输入收藏夹 ID（media_id）" autocomplete="off">'
+      + '<button type="button" class="btn" data-fact="load-manual">解析<span class="bui-fav-man-wide">收藏夹</span></button></div></div>';
+    var newWrap = '<div class="bui-fav-new-wrap"><button type="button" class="bui-fav-new-btn' + (st.showManual ? ' open' : '') + '" data-fact="toggle-manual" aria-expanded="' + (st.showManual ? 'true' : 'false') + '">' + (st.showManual ? '收起公开收藏夹解析 ▴' : '＋ 解析公开收藏夹') + '</button></div>';
+
     if (state.login) {
       html += '<div class="bui-fav-block-head"><span class="bui-fav-block-title">我的收藏夹</span>'
         + (st.folders.length ? '<span class="bui-fav-block-sub">共 ' + st.folders.length + ' 个</span>' : '')
@@ -211,14 +216,16 @@
           + '<span class="bui-fav-fc-count">' + f.mediaCount + ' 个内容</span></span>'
           + '<span class="bui-fav-fc-go">' + (on ? '已打开' : '查看') + '</span></button>';
       }).join('') + '</div>';
+      html += newWrap + manualCard;
+    } else if (st.mediaId) {
+      html += newWrap + manualCard;
     } else {
-      html += '<div class="bui-fav-login-tip">登录 B 站后可一键读取「我的收藏夹」并自动打开第一个收藏夹。<button type="button" class="btn sm" onclick="openLogin(\'收藏夹解析需要登录 B 站账号\')">扫码登录</button></div>';
+      // 未登录空态：合并成一张紧凑提示卡，不再上下堆两个居中按钮
+      html += '<div class="bui-fav-login-tip bui-fav-tip-compact"><span class="bui-fav-tip-tx">登录 B 站可读取「我的收藏夹」；也可以直接解析公开收藏夹 ID。</span>'
+        + '<span class="bui-fav-tip-acts"><button type="button" class="btn sm" onclick="openLogin(\'收藏夹解析需要登录 B 站账号\')">扫码登录</button>'
+        + '<button type="button" class="btn ghost sm" data-fact="toggle-manual" aria-expanded="' + (st.showManual ? 'true' : 'false') + '">' + (st.showManual ? '收起输入 ▴' : '解析公开收藏夹') + '</button></span></div>'
+        + manualCard;
     }
-
-    html += '<div class="bui-fav-new-wrap"><button type="button" class="bui-fav-new-btn' + (st.showManual ? ' open' : '') + '" data-fact="toggle-manual" aria-expanded="' + (st.showManual ? 'true' : 'false') + '">' + (st.showManual ? '收起公开收藏夹解析 ▴' : '＋ 解析公开收藏夹') + '</button></div>'
-      + '<div class="bui-fav-manual-card"' + (st.showManual ? '' : ' hidden') + '><span class="bui-fav-man-label">公开收藏夹</span>'
-      + '<div class="bui-fav-man-field"><input class="bui-fav-man-input" id="buiFavManualId" type="text" inputmode="numeric" placeholder="输入收藏夹 ID（media_id）" autocomplete="off">'
-      + '<button type="button" class="btn" data-fact="load-manual">解析<span class="bui-fav-man-wide">收藏夹</span></button></div></div>';
 
     if (st.mediaId) {
       html += '<div class="bui-fav-detail">'

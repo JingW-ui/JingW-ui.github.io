@@ -55,15 +55,7 @@
       + '<h2 class="btp-land-h">提取并整理任意 B 站视频字幕</h2>'
       + '<p class="btp-land-desc">粘贴 BV 号或视频链接即可自动提取字幕：有 CC / AI 字幕直接展示，没有时自动识别语音生成。支持时间轴逐句点读、文稿整理、AI 总结与风格词云分析。</p>'
       + '<div class="btp-land-input"><input type="text" id="buiSubLandInput" placeholder="粘贴 BV 号（如 BV1xx411c7mD）或 B 站视频链接" autocomplete="off" spellcheck="false">'
-      + '<button type="button" class="btn" data-sub-act="land-jump">提取字幕</button></div>'
-      + '<div class="btp-feat-grid">'
-      + '<div class="btp-feat-card"><b>一键提取字幕</b><span>自动匹配可用字幕；没有现成字幕时自动识别视频语音，不用手动选择字幕来源</span></div>'
-      + '<div class="btp-feat-card"><b>文稿整理与去口头禅</b><span>自动合并碎句、补标点分段、剔除「嗯啊那个」等独立语气词，直接当口播稿，支持沉浸式全屏阅读</span></div>'
-      + '<div class="btp-feat-card"><b>AI 总结与章节大纲</b><span>一句话总结、核心要点、可点击跳转播放的章节时间线与关键词提炼</span></div>'
-      + '<div class="btp-feat-card"><b>语速 / 密度 / 词云画像</b><span>统计平均字数、语速、字幕密度与停顿，提取高频词云把握口播风格</span></div>'
-      + '<div class="btp-feat-card"><b>音频下载与音乐库</b><span>页内直接流式下载 m4a 音轨（带进度条与取消），或一键加入音乐库歌词播放</span></div>'
-      + '<div class="btp-feat-card"><b>多格式导出</b><span>一键复制全文或文稿，导出 SRT、ASS 字幕、纯文本 TXT、带时间轴 TXT</span></div>'
-      + '</div>';
+      + '<button type="button" class="btn" data-sub-act="land-jump">提取字幕</button></div>';
     if (rec.length) {
       html += '<div class="btp-recent-wrap"><h3>最近提取过字幕的视频</h3><div class="btp-recent-grid">' + rec.map(function (r) {
         var pic = picUrl(r.pic || '');
