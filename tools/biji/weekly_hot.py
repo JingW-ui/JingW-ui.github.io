@@ -266,7 +266,7 @@ def fetch_github_author(owner: str, fallback_type: str = "User") -> dict:
 
 
 GITHUB_TECH_HINTS = [
-    "Mygo", "Node.js", "React", "Vue", "Next.js", "Tauri", "Electron", "Flutter",
+    "Mygo", "Blood", "Node.js", "React", "Vue", "Next.js", "Tauri", "Electron", "Flutter",
     "SwiftUI", "Jetpack Compose", "SQLite", "PostgreSQL", "MySQL", "Redis", "Docker",
     "Kubernetes", "Playwright", "Puppeteer", "Selenium", "MetalRT", "wgpu", "FFmpeg",
     "OpenPBR", "OCIO", "WebAssembly", "WASI", "PyTorch", "TensorFlow", "MCP",
@@ -290,24 +290,101 @@ def detect_github_tech(language: str, text: str) -> list[str]:
     return stack
 
 
-def build_auto_repo_summary(desc: str, readme: str, author: dict, language: str, owner_type: str) -> tuple[str, list[str]]:
-    clean_desc = re.sub(r"\s+", " ", desc or "").strip()
+def _has_chinese(text: str) -> bool:
+    return bool(re.search(r"[\u4e00-\u9fff]", text or ""))
+
+
+def _clean_summary_text(text: str) -> str:
+    text = re.sub(r"(?i)\bfuck\b[^。.!?！？]*[。.!?！？]?", "", text or "")
+    text = re.sub(r"[╬▔皿▕╯╰□°）︵┻━┻ノ・ω・✧]+", "", text)
+    return re.sub(r"\s+", " ", text).strip(" 。.!！?？")
+
+
+GITHUB_DESC_ZH_HINTS = [
+    (r"\bai agent\b|\bagent harness\b|\bagentic\b", "AI Agent 工具"),
+    (r"\bheadless browser\b", "无头浏览器"),
+    (r"\bbrowser\b", "浏览器"),
+    (r"\bcompiler\b", "编译器"),
+    (r"\bframework\b", "开发框架"),
+    (r"\bcommand[- ]line\b|\bcli\b", "命令行工具"),
+    (r"\blibrary\b", "开发库"),
+    (r"\btoolkit\b", "工具集"),
+    (r"\bplugin\b", "插件"),
+    (r"\bextension\b", "扩展"),
+    (r"\bdashboard\b", "数据面板"),
+    (r"\bproxy\b", "代理工具"),
+    (r"\bscrap(?:er|ing)\b", "网页抓取工具"),
+    (r"\bautomation\b", "自动化工具"),
+    (r"\bdesktop\b", "桌面应用"),
+    (r"\bmobile\b", "移动应用"),
+    (r"\bterminal\b", "终端工具"),
+    (r"\beditor\b", "编辑器"),
+    (r"\bgame\b", "游戏"),
+    (r"\bchat(?:bot)?\b", "聊天工具"),
+    (r"\bdownload(?:er)?\b", "下载工具"),
+    (r"\bmonitor(?:ing)?\b", "监控工具"),
+    (r"\bvisuali[sz]ation\b", "可视化工具"),
+    (r"\bapi\b", "API 服务"),
+    (r"\bserver\b", "服务端"),
+    (r"\bdatabase\b", "数据库"),
+    (r"\bpdf\b", "PDF 工具"),
+    (r"\bvideo\b", "视频工具"),
+    (r"\baudio\b|\bmusic\b", "音频工具"),
+    (r"\bimage\b|\bphoto\b", "图像工具"),
+    (r"\bnotes?\b", "笔记应用"),
+    (r"\bweather\b", "天气应用"),
+    (r"\btranslat(?:e|or|ion)\b", "翻译工具"),
+    (r"\btemplate\b", "项目模板"),
+    (r"\bboilerplate\b", "项目脚手架"),
+    (r"\bawesome\b|\bcollection\b", "资源合集"),
+    (r"\btutorial\b|\bguide\b|\bcourse\b", "教程项目"),
+]
+
+
+def translate_repo_desc_zh(desc: str, readme: str) -> str:
+    """Turn an English repo description/README into a short Chinese feature clause."""
+    clean_desc = _clean_summary_text(desc)
     readme_text = strip_markdown(readme or "")
-    if not clean_desc and readme_text:
-        for sentence in re.split(r"(?<=[.!?。！？])\s+", readme_text):
-            if len(sentence) >= 24:
-                clean_desc = sentence.strip()
-                break
-    stack = detect_github_tech(language, f"{clean_desc} {readme_text[:12000]}")
-    tech = "、".join(stack) if stack else "主流技术栈"
+    hay = f"{clean_desc} {readme_text[:6000]}".lower()
+
+    if clean_desc and _has_chinese(clean_desc):
+        return _clean_summary_text(clean_desc)
+
+    if "agent harness" in hay and ("gui client" in hay or "graphical client" in hay):
+        return "AI Agent 运行框架与图形客户端，可统一管理多种编程代理"
+    if "windows 11" in hay and ("window switcher" in hay or "bar, home panel" in hay):
+        return "Windows 11 桌面外壳，提供悬浮顶栏、开始菜单与窗口切换"
+    if "headless browser" in hay:
+        extra = "，兼容 Playwright、Puppeteer 与 Selenium" if "playwright" in hay else ""
+        return f"从零编写的无头浏览器，面向网页抓取与自动化{extra}"
+    if "film studio" in hay or ("path tracing" in hay and "3d modeling" in hay):
+        return "代码优先的一体化电影工作室，集成 3D 建模、路径追踪、动效、合成与剪辑"
+    if re.search(r"\bcompiler\b", clean_desc.lower()):
+        extra = "，支持直接生成机器码" if "machine code" in hay else ""
+        return f"编译器{extra}"
+
+    text = clean_desc.lower() or hay
+    features = []
+    for pattern, zh in GITHUB_DESC_ZH_HINTS:
+        if re.search(pattern, text) and zh not in features:
+            features.append(zh)
+        if len(features) >= 3:
+            break
+    if features:
+        return "，".join(features)
+    return "开源项目"
+
+
+def build_auto_repo_summary(desc: str, readme: str, author: dict, language: str, owner_type: str) -> tuple[str, list[str]]:
+    readme_text = strip_markdown(readme or "")
+    stack = detect_github_tech(language, f"{desc or ''} {readme_text[:12000]}")
+    tech = "、".join(stack) if stack else "开源技术栈"
     login = author.get("login") or "unknown"
     name = author.get("name") or login
-    kind = "团队/组织" if owner_type == "Organization" else "个人开发者"
-    who = f"{name}（@{login}，{kind}）" if name and name.lower() != login.lower() else f"@{login}（{kind}）"
-    if not clean_desc:
-        clean_desc = "项目功能详见仓库 README"
-    clean_desc = clean_desc.rstrip("。.!！?？ ")
-    summary = f"{who}的 {tech} 项目：{clean_desc}。"
+    kind = "团队" if owner_type == "Organization" else "个人开发者"
+    who = f"{name}（@{login}，{kind}）" if name and name.lower() != login.lower() else f"{kind} @{login}"
+    feature = translate_repo_desc_zh(desc, readme).strip("。.!！?？ ")
+    summary = f"{who} 使用 {tech} 开发的{feature}。"
     return summary, stack
 
 
@@ -437,12 +514,17 @@ def merge_day(payload: dict, day: dict) -> dict:
                     day["github"] = prev["github"]
                     break
     else:
-        prev_manual = {
-            it.get("name"): it for it in (old.get("github") or [])
-            if isinstance(it, dict) and it.get("summary_source") == "manual" and it.get("summary")
-        }
+        week_manual = {}
+        for day_iso in sorted(payload.get("days", {})):
+            prev_day = payload["days"].get(day_iso) or {}
+            for it in prev_day.get("github") or []:
+                if isinstance(it, dict) and it.get("summary_source") == "manual" and it.get("summary"):
+                    week_manual[it.get("name")] = it
+        for it in old.get("github") or []:
+            if isinstance(it, dict) and it.get("summary_source") == "manual" and it.get("summary"):
+                week_manual[it.get("name")] = it
         for it in day.get("github") or []:
-            prev = prev_manual.get(it.get("name"))
+            prev = week_manual.get(it.get("name"))
             if prev:
                 it["summary"] = prev["summary"]
                 it["summary_source"] = "manual"
