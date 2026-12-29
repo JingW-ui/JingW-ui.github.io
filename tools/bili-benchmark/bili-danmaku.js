@@ -448,7 +448,6 @@
       + '<button type="button" class="btn ghost sm" data-dm-act="retry">↻ 重新拉取弹幕</button>'
       + (BUI.openSubtitle ? '<button type="button" class="btn ghost sm" data-dm-act="go-sub">字幕提取 →</button>' : '')
       + '</div></div>';
-    if (d.truncated) html += '<div class="bui-warn-bar" style="margin-top:10px">' + (st.cancelled ? '已手动取消，以下为已抓取的弹幕样本' : d.partial ? '部分分段拉取失败，以下为部分取样结果' : '视频较长或弹幕较多，已按上限截取部分分段/弹幕（上限 24 段 / 2.4 万条）') + '</div>';
 
     // 1. 弹幕概览（参考手机端：标题右侧导出 + 三指标）
     html += '<section class="bui-dm-panel bui-dm-overview">'
@@ -480,7 +479,6 @@
     }
     html += '<section class="bui-dm-panel bui-dm-trend-panel">'
       + '<div class="bui-dm-phead"><h3 class="bui-dm-ptitle">弹幕时间分布</h3>'
-      + '<span class="bui-dm-hint">按 ' + mt.buckets.length + ' 段切分 · 点击节点复制统计</span>'
       + selTag
       + '</div>'
       + trendChartHtml(mt, st.bucketFilter)
