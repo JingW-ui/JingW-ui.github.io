@@ -137,36 +137,65 @@
 
   /* ================= 设置弹窗 ================= */
   BUI.openSettings = function () {
-    var m = BUI.openModal({ title: '设置 · bilibili-up-insight', size: 'lg', html: '<div id="buiSettingsBody"></div>' });
-    function lsKb(key) { try { var s = localStorage.getItem(key) || ''; return (s.length * 2 / 1024).toFixed(1); } catch (e) { return '0'; } }
+    var m = BUI.openModal({ title: '设置', html: '<div id="buiSettingsBody"></div>' });
+    m.el.classList.add('bui-set-modal');
+    var MODEL_BYTES = 239233841;
+    var CACHE_ROWS = [
+      ['完整字幕与歌词缓存（含本地语音轨）', 'bui-sub-cues-v1'],
+      ['字幕风格统计缓存', 'bili-bench-stats-cache-v1'],
+      ['UP 主投稿解析缓存（30 分钟）', 'bili-bench-up-cache-v1'],
+      ['AI 总结缓存', 'bui-ai-summary-v1']
+    ];
+    var modelCached = null;
+
+    function lsBytes(key) {
+      try { return (localStorage.getItem(key) || '').length * 2; } catch (e) { return 0; }
+    }
+    function fmtBytes(n) {
+      n = Number(n) || 0;
+      if (n <= 0) return '0 KB';
+      if (n >= 1048576) return (n / 1048576).toFixed(1) + ' MB';
+      return (n / 1024).toFixed(1) + ' KB';
+    }
     function draw() {
       var s = BUI.settings;
+      var localTotal = 0;
+      CACHE_ROWS.forEach(function (r) { localTotal += lsBytes(r[1]); });
+      var totalBytes = localTotal + (modelCached ? MODEL_BYTES : 0);
+      var modelStatus = modelCached === null
+        ? '检测中…'
+        : (modelCached ? ('已缓存 · ' + fmtBytes(MODEL_BYTES)) : '未下载 · 首次约 228 MB');
+
       m.body.querySelector('#buiSettingsBody').innerHTML =
-        '<div class="bui-set-grid"><div class="bui-set-col">'
-        + '<div class="bui-set-sec"><div class="bui-ai-h">默认参数</div>'
+        '<div class="bui-set-sec"><div class="bui-set-h">默认参数</div>'
         + '<div class="bui-set-row"><span>字幕风格分析默认条数</span><select class="sel" id="buiSetDefSub">' + [10, 20, 30, 50].map(function (n) { return '<option value="' + n + '"' + (Number(s.defaultSubCount) === n ? ' selected' : '') + '>最近 ' + n + ' 条投稿</option>'; }).join('') + '</select></div>'
         + '<div class="bui-set-row"><span>收藏夹默认拉取条数</span><select class="sel" id="buiSetFavLimit">' + [20, 50, 100, 200].map(function (n) { return '<option value="' + n + '"' + (Number(s.favMaxCount) === n ? ' selected' : '') + '>' + n + ' 条</option>'; }).join('') + '</select></div></div>'
 
-        + '<div class="bui-set-sec"><div class="bui-ai-h">相关链接</div>'
-        + '<a class="bui-set-link" href="https://github.com/JingW-ui/bilibili-up-insight" target="_blank" rel="noopener noreferrer"><span class="bui-set-link-tx"><b>开源仓库</b><small>GitHub · JingW-ui/bilibili-up-insight</small></span><span class="bui-set-link-go">查看 ↗</span></a>'
-        + '<a class="bui-set-link" href="https://jingw-ui.github.io/bilibili-up-insight/" target="_blank" rel="noopener noreferrer"><span class="bui-set-link-tx"><b>安卓端官网</b><small>UP主解析 Android App · 功能介绍与安装包下载</small></span><span class="bui-set-link-go">打开 ↗</span></a>'
-        + '</div></div>'
+        + '<div class="bui-set-sec"><div class="bui-set-h">相关链接</div>'
+        + '<a class="bui-set-link" href="https://github.com/JingW-ui/bilibili-up-insight" target="_blank" rel="noopener noreferrer"><span class="bui-set-link-tx"><b>开源仓库</b><small>GitHub · JingW-ui/bilibili-up-insight</small></span><span class="bui-set-link-go" aria-hidden="true">↗</span></a>'
+        + '<a class="bui-set-link" href="https://jingw-ui.github.io/bilibili-up-insight/" target="_blank" rel="noopener noreferrer"><span class="bui-set-link-tx"><b>安卓端官网</b><small>UP主解析 Android App · 功能介绍与安装包下载</small></span><span class="bui-set-link-go" aria-hidden="true">↗</span></a></div>'
 
-        + '<div class="bui-set-col"><div class="bui-set-sec"><div class="bui-ai-h">本浏览器缓存管理 <span class="hint">只清理分析缓存，不退出登录</span></div>'
-        + [['完整字幕与歌词缓存（含本地语音轨）', 'bui-sub-cues-v1'], ['字幕风格统计缓存', 'bili-bench-stats-cache-v1'], ['UP 主投稿解析缓存（30 分钟）', 'bili-bench-up-cache-v1'], ['AI 总结缓存', 'bui-ai-summary-v1']].map(function (r) {
-          return '<div class="bui-set-row"><span>' + r[0] + '<small>' + lsKb(r[1]) + ' KB</small></span><button type="button" class="btn ghost sm" data-cls="' + r[1] + '">清理</button></div>';
+        + '<div class="bui-set-sec"><div class="bui-set-sechead"><span class="bui-set-h">本浏览器缓存</span><span class="bui-set-note">不退出登录</span>'
+        + '<span class="bui-set-total">已占用 <b>' + fmtBytes(totalBytes) + '</b></span>'
+        + '<button type="button" class="bui-set-act" data-cls-all' + (totalBytes > 0 ? '' : ' disabled') + '>全部清理</button></div>'
+        + CACHE_ROWS.map(function (r) {
+          var bytes = lsBytes(r[1]);
+          return '<div class="bui-set-crow"><span class="bui-set-cname">' + r[0] + '</span><span class="bui-set-csize">' + fmtBytes(bytes) + '</span><button type="button" class="bui-set-act" data-cls="' + r[1] + '"' + (bytes > 0 ? '' : ' disabled') + '>清理</button></div>';
         }).join('')
-        + '<div class="bui-set-row"><span>本地语音识别模型（IndexedDB）<small>首次下载约 228 MB</small></span><button type="button" class="btn ghost sm" data-cls="asr-model">清理模型</button></div></div></div></div>'
+        + '<div class="bui-set-crow"><span class="bui-set-cname">本地语音识别模型（IndexedDB）</span><span class="bui-set-csize">' + modelStatus + '</span><button type="button" class="bui-set-act" data-cls="asr-model"' + (modelCached ? '' : ' disabled') + '>清理</button></div></div>'
 
-        + '<div class="bui-set-sec bui-set-grid-full"><div class="bui-ai-h">关于 bilibili-up-insight</div><p class="hint">bilibili-up-insight（UP主解析）Web 版与 Android App 同源，提供 UP 主创作画像、合集/投稿拆解、字幕五视图与本地语音转字幕、弹幕分析、音频下载与音乐库、收藏夹聚合和数据包库。登录凭证与所有缓存只保存在当前浏览器，中继仅做只读转发。</p><p class="hint" style="margin-top:6px">本站为个人学习研究工具，与哔哩哔哩官方无关。</p></div>';
+        + '<div class="bui-set-foot">个人学习研究工具 · 与哔哩哔哩官方无关</div>';
 
       m.body.querySelectorAll('[data-cls]').forEach(function (b) {
         b.addEventListener('click', async function () {
+          if (b.disabled) return;
           var k = b.getAttribute('data-cls');
           var yes = await BUI.confirmDialog('确认清理缓存', k === 'asr-model' ? '清理后下次提取字幕需要重新下载约 228 MB 语音识别模型，确定继续吗？' : '确定清理该项本地缓存吗？已保存的音乐库、数据包与登录状态不受影响。', '确认清理');
           if (!yes) return;
-          if (k === 'asr-model') await BUI.clearModelCache();
-          else {
+          if (k === 'asr-model') {
+            var ok = await BUI.clearModelCache();
+            if (ok) modelCached = false;
+          } else {
             localStorage.removeItem(k);
             if (k === 'bili-bench-stats-cache-v1') state.cache = {};
           }
@@ -174,11 +203,39 @@
           draw();
         });
       });
+      var allBtn = m.body.querySelector('[data-cls-all]');
+      if (allBtn) {
+        allBtn.addEventListener('click', async function () {
+          if (allBtn.disabled) return;
+          var msg = '确定清理全部本地缓存吗？' + (modelCached ? '将同时清理本地语音识别模型，下次提取字幕需重新下载约 228 MB；' : '') + '已保存的音乐库、数据包与登录状态不受影响。';
+          var yes = await BUI.confirmDialog('确认清理全部缓存', msg, '全部清理');
+          if (!yes) return;
+          CACHE_ROWS.forEach(function (r) { try { localStorage.removeItem(r[1]); } catch (e) { /* 忽略 */ } });
+          state.cache = {};
+          if (modelCached) {
+            var ok = await BUI.clearModelCache();
+            if (ok) modelCached = false;
+          }
+          toast('已清理全部缓存');
+          draw();
+        });
+      }
       var sel1 = $('buiSetDefSub'), sel2 = $('buiSetFavLimit');
       sel1.addEventListener('change', function () { BUI.settings.defaultSubCount = Number(sel1.value); BUI.saveSettings(); if (typeof resetScopeSelect === 'function') resetScopeSelect(); toast('默认字幕分析条数已保存'); });
       sel2.addEventListener('change', function () { BUI.settings.favMaxCount = Number(sel2.value); BUI.saveSettings(); toast('收藏夹默认拉取条数已保存'); });
     }
     draw();
+    if (BUI.isModelCached) {
+      BUI.isModelCached().then(function (c) {
+        modelCached = !!c;
+        if (!m.isClosed()) draw();
+      }).catch(function () {
+        modelCached = false;
+        if (!m.isClosed()) draw();
+      });
+    } else {
+      modelCached = false;
+    }
   };
 
   /* ================= 合集复制给 AI 与多选 ================= */
