@@ -6,11 +6,12 @@
  *   /bili/passport/<path>?<query> → https://passport.bilibili.com/<path>?<query>
  *   /bili/cdn?url=<enc>           → 字幕 JSON（*.hdslb.com）或音频流（*.bilivideo.com，支持 Range）
  *   /resolve?url=<enc>            → b23.tv 短链解析
- *   /ai/summary                   → POST，GLM-4-Flash 结构化总结
+ *   /ai/summary                   → POST，GLM-4-FlashX 结构化总结
  *   /debug/fp                     → 设备指纹引导状态
  *   /debug/upstream?host=         → 上游连通性调试
  *
- * 环境变量：在 EdgeOne 项目设置中配置 ZHIPU_API_KEY（智谱 GLM-4-Flash）。
+ * 环境变量：在 EdgeOne 项目设置中配置 ZHIPU_API_KEY（智谱 GLM-4-FlashX）。
+ * 可选 ZHIPU_MODEL 覆盖模型，默认 glm-4-flashx（回退可用 glm-4-flash 免费模型）。
  */
 
 const UPSTREAM_UA =
@@ -412,7 +413,7 @@ function proxyResponse(upstreamResp, origin) {
   });
 }
 
-/* ================= AI 总结（GLM-4-Flash） ================= */
+/* ================= AI 总结（GLM-4-FlashX） ================= */
 
 const aiLimit = new Map();
 const AI_H = 10, AI_D = 50, AI_GLOBAL_D = 300;
@@ -493,6 +494,7 @@ async function aiSummaryHandler(request, url, env, origin) {
 
   const key = (env && env.ZHIPU_API_KEY) || '';
   if (!key) return json({ code: -1, message: 'AI 总结未配置（缺少 ZHIPU_API_KEY）' }, 503);
+  const model = (env && env.ZHIPU_MODEL) || 'glm-4-flashx';
 
   let bodyText = '';
   try { bodyText = await request.text(); } catch (e) { return json({ code: -1, message: '请求体格式错误' }); }
@@ -569,7 +571,7 @@ async function aiSummaryHandler(request, url, env, origin) {
         'Authorization': 'Bearer ' + key,
       },
       body: JSON.stringify({
-        model: 'glm-4-flash',
+        model,
         messages: [
           { role: 'system', content: sys },
           { role: 'user', content: (isLocalTrack ? '以下是视频字幕（本地语音识别转写，可能缺少标点）：\n' : '以下是视频字幕：\n') + text },

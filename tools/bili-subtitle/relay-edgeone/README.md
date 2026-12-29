@@ -18,7 +18,7 @@ B站字幕提取工具的长期免费后端，替代 `relay-aliyun`（阿里云�
    - 归属验证 TXT：`edgeonereclaim.<子域名>` = 控制台给出的值
    - CNAME：`<子域名>` → 控制台给出的 `*.pages.dnsoe*.com`（关闭其他平台的橙色云朵代理，保持 DNS only）
 4. HTTPS 配置选择「申请免费证书 → 自动验证」。
-5. 项目设置 → 环境变量添加 `ZHIPU_API_KEY`（智谱 bigmodel.cn，GLM-4-Flash 免费）。
+5. 项目设置 → 环境变量添加 `ZHIPU_API_KEY`（智谱 bigmodel.cn，GLM-4-FlashX）后重新部署
 
 ## 路由
 
@@ -30,7 +30,7 @@ B站字幕提取工具的长期免费后端，替代 `relay-aliyun`（阿里云�
 | `/bili/passport/*` | 透传 passport.bilibili.com（扫码登录） |
 | `/bili/cdn?url=` | 字幕 JSON（`*.hdslb.com`）或音频流（`*.bilivideo.com`，支持 Range） |
 | `/resolve?url=` | b23.tv 短链解析 |
-| `/ai/summary` | POST，服务端拉字幕并调 GLM-4-Flash 生成结构化总结（本地轨支持 `cues`） |
+| `/ai/summary` | POST，服务端拉字幕并调 GLM-4-FlashX 生成结构化总结（本地轨支持 `cues`） |
 | `/debug/fp` | 设备指纹引导状态 |
 | `/debug/upstream?host=` | 上游连通性调试 |
 
