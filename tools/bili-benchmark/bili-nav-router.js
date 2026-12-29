@@ -37,6 +37,11 @@
   window.focusUpSearch = function () {
     if (BUI.switchTab) BUI.switchTab('work', { scrollTop: true });
     setTimeout(function () {
+      var topSearch = document.getElementById('buiTopSearch');
+      if (topSearch && topSearch.offsetParent !== null) {
+        try { topSearch.focus({ preventScroll: true }); } catch (e) { topSearch.focus(); }
+        return;
+      }
       var upInp = document.getElementById('upInput');
       if (upInp) {
         var r = upInp.getBoundingClientRect();

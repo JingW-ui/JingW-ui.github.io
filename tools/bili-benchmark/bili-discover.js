@@ -167,7 +167,7 @@
     var seed = seeds().find(function (s) { return String(s.mid) === up.mid; });
     if (!seed || seed.fans <= 0 || up.fans <= 0) return '粉丝增量暂缺';
     var delta = Math.max(0, up.fans - seed.fans);
-    if (delta <= 0) return '暂无新增 · 追踪中';
+    if (delta <= 0) return ''; // 无增量时不占一行，卡片更紧凑
     var days = Math.round(snapshotDays());
     return (days <= 1 ? '较快照' : '近 ' + days + ' 天') + ' +' + fmtNum(delta) + '粉';
   }
@@ -209,8 +209,9 @@
       } else {
         html += '<div class="bui-rise-grid">' + filtered.map(function (u, idx) {
           var ins = st.insights[u.mid];
-          var metricLine = fanDeltaText(u) + (ins ? ' · 日均点赞 ' + fmtNum(Math.round(ins.likePerDay)) : '');
-          if (st.metric === 'fans') metricLine = '日均涨粉约 ' + fmtNum(Math.round(fanPerDay(u))) + ' · ' + fanDeltaText(u);
+          var deltaText = fanDeltaText(u);
+          var metricLine = [deltaText, ins ? ('日均点赞 ' + fmtNum(Math.round(ins.likePerDay))) : ''].filter(Boolean).join(' · ');
+          if (st.metric === 'fans') metricLine = fanPerDay(u) > 0 ? ('日均涨粉约 ' + fmtNum(Math.round(fanPerDay(u))) + (deltaText ? ' · ' + deltaText : '')) : '';
           else if (st.metric === 'likes') metricLine = ins ? ('日均点赞 ' + fmtNum(Math.round(ins.likePerDay)) + ' · 点赞率 ' + (ins.likeRate * 100).toFixed(1) + '%') : '选「互动洞察」查看日均点赞';
           else if (st.metric === 'interactions') metricLine = ins ? ('日均互动 ' + fmtNum(Math.round(ins.interactPerDay)) + ' · 互动率 ' + (ins.interactRate * 100).toFixed(1) + '%') : '选「互动洞察」查看日均互动';
           var vHtml = st.dyn.length ? st.dyn.filter(function (d) { return d.mid === u.mid; }).slice(0, 2).map(function (d) {
@@ -227,7 +228,7 @@
             + '<div class="bui-rise-info"><div class="bui-rise-name"><span class="bui-rise-nm">' + esc(u.name) + '</span>' + (u.tag ? '<span class="sub-tag">' + esc(u.tag) + '</span>' : '') + '</div>'
             + '<div class="bui-rise-meta">' + metaBits.join(' · ') + '</div></div></div>'
             + '<div class="bui-rise-reason" title="' + esc(u.reason) + '">' + esc(u.reason) + '</div>'
-            + '<div class="bui-rise-metric' + hotCls + '">' + esc(metricLine) + (hot ? '<span class="bui-rise-hot-tag">涨粉突出</span>' : '') + '</div>'
+            + ((metricLine || hot) ? '<div class="bui-rise-metric' + hotCls + '">' + esc(metricLine) + (hot ? '<span class="bui-rise-hot-tag">涨粉突出</span>' : '') + '</div>' : '')
             + (vHtml ? '<div class="bui-rise-videos">' + vHtml + '</div>' : '')
             + '</div>';
         }).join('') + '</div>';

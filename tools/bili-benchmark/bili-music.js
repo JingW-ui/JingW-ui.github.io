@@ -446,6 +446,13 @@
     if (!box) return;
     var list = filteredTracks();
     var allCount = lib.order.filter(function (b) { return lib.tracks[b]; }).length;
+    if (!allCount) {
+      // 空库：只保留引导文案与入口，隐藏无意义的 tab/搜索/播放控件
+      box.innerHTML = '<div class="bui-m-empty bui-m-empty-solo"><span class="bui-m-empty-ico">♪</span><b>音乐库还是空的</b>'
+        + '<p>在 UP 工作台、收藏夹或近期动态的视频卡片上点「+音乐」即可添加，歌词优先读取 B 站字幕。</p>'
+        + '<button type="button" class="btn sm" data-ma="goto-work">去 UP 工作台添加</button></div>';
+      return;
+    }
     var likeCount = Object.keys(lib.liked).filter(function (k) { return lib.liked[k] && lib.tracks[k]; }).length;
     var groups = [['all', '全部歌曲', allCount], ['liked', '喜欢的音频', likeCount], ['recent', '最近播放', lib.recent.length]];
     var html = '<div class="bui-m-head"><div class="bui-tabs bui-m-tabs">' + groups.map(function (g) {
@@ -486,6 +493,7 @@
     var ma = e.target.closest('[data-ma]');
     if (ma) {
       var v = ma.getAttribute('data-ma');
+      if (v === 'goto-work') { if (BUI.switchTab) BUI.switchTab('work', { scrollTop: true }); return; }
       if (v === 'play-all' || v === 'shuffle') {
         var q = currentFilteredBvids();
         if (v === 'shuffle') { for (var i = q.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), tmp = q[i]; q[i] = q[j]; q[j] = tmp; } player.mode = 'random'; }

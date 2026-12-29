@@ -87,10 +87,13 @@
     var list = packs.filter(function (p) {
       return !packQuery || (p.title + ' ' + p.md).toLowerCase().indexOf(packQuery.toLowerCase()) >= 0;
     });
-    var html = '<div class="bui-m-toolbar"><div class="bui-act-row"><span class="count">已保存 ' + packs.length + ' 份数据包（上限 50 份，仅存本浏览器）</span>'
-      + (packs.length >= 4 ? '<input class="vsearch" id="buiPackSearch" type="search" placeholder="搜索数据包标题或内容…" value="' + esc(packQuery) + '" autocomplete="off">' : '<span class="hint">保存满 4 份后开启搜索</span>') + '</div></div>';
+    var html = '';
+    if (packs.length) {
+      html += '<div class="bui-m-toolbar"><div class="bui-act-row"><span class="count">已保存 ' + packs.length + ' / 50 份（仅存本浏览器）</span>'
+        + (packs.length >= 4 ? '<input class="vsearch" id="buiPackSearch" type="search" placeholder="搜索数据包标题或内容…" value="' + esc(packQuery) + '" autocomplete="off">' : '<span class="hint">保存满 4 份后开启搜索</span>') + '</div></div>';
+    }
     if (!list.length) {
-      html += '<div class="bui-empty-box"><p>' + (packs.length ? '没有匹配「' + esc(packQuery) + '」的数据包。' : '数据包库还是空的。') + '</p><p class="hint" style="margin-top:8px">先在工作台解析一位 UP 主（可顺便跑一次字幕风格分析），然后在底部「AI 借鉴数据包」卡片点「保存到数据包库」即可留档对比多位 UP 主。</p></div>';
+      html += '<div class="bui-empty-box">' + (packs.length ? '<p>没有匹配「' + esc(packQuery) + '」的数据包。</p>' : '<p>数据包库还是空的。</p><p class="hint" style="margin-top:8px">在 UP 工作台底部「AI 借鉴数据包」点「保存到数据包库」，即可留档对比多位 UP 主。</p>') + '</div>';
     } else {
       html += '<div class="bui-pack-grid">' + list.map(function (p) {
         return '<div class="bui-pack-item"><div class="bui-pack-top"><div class="bui-pack-title">' + esc(p.title) + '</div>' + (p.hasSub ? '<span class="sub-tag">含字幕</span>' : '') + '</div>'
