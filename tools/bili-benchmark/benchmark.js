@@ -47,6 +47,14 @@ const DM_PARAMS = {
   dm_img_inter: '{"ds":[],"wh":[0,0,0],"of":[0,0,0]}',
 };
 
+// 播放器字幕列表需要与 tools/bili-subtitle 一致的 WBI 签名 + 设备指纹参数，否则 subtitle_url 会是空串
+const PLAYER_DM_PARAMS = {
+  dm_img_list: '[]',
+  dm_img_str: 'V2ViR0wgMS4wIChPcGVuR0wgRVMgMi4wIENocm9taXVtKQ',
+  dm_cover_img_str: 'QU5HTEUgKE5WSURJQSwgTlZJRElBIEdlRm9yY2UgUlRYIDQwNjAgTGFwdG9wIEdQVSAoMHgwMDAwMjhFMCkgRGlyZWN0M0QxMSB2c181XzAgcHNfNV8wLCBEM0QxMSlHb29nbGUgSW5jLiAoTlZJRElBKQ',
+  dm_img_inter: '{"ds":[],"wh":[5231,6067,75],"of":[475,950,475]}',
+};
+
 /* ================= 状态 ================= */
 
 const state = {
@@ -496,6 +504,12 @@ async function restoreLogin() {
 
 function loadCache() {
   try { state.cache = JSON.parse(localStorage.getItem(LS_CACHE) || '{}') || {}; } catch (e) { state.cache = {}; }
+  // v2：旧版未签名 player/v2 拿到的字幕结果不可靠，清掉旧缓存重新分析
+  let cleaned = false;
+  Object.keys(state.cache).forEach(function (k) {
+    if (!state.cache[k] || state.cache[k].v !== 2) { delete state.cache[k]; cleaned = true; }
+  });
+  if (cleaned) persistCache();
 }
 
 function pruneCache() {
@@ -1594,7 +1608,7 @@ function aggregateResults(results) {
 
 function stripForCache(row) {
   return {
-    ts: Date.now(), ok: true, hasSub: row.hasSub, note: row.note || '',
+    v: 2, ts: Date.now(), ok: true, hasSub: row.hasSub, note: row.note || '',
     nCues: row.nCues || 0, totalChars: row.totalChars || 0, totalDur: row.totalDur || 0,
     gapSum: row.gapSum || 0, gapCount: row.gapCount || 0, lens: row.lens || [], buckets: row.buckets || [0, 0, 0, 0, 0, 0],
     opening: row.opening || [], avgChars: row.avgChars || 0, medianChars: row.medianChars || 0, p90Chars: row.p90Chars || 0,
@@ -1657,7 +1671,7 @@ async function runSubAnalysis() {
       row.cid = d.cid;
       row.stat = { view: d.stat.view, like: d.stat.like, coin: d.stat.coin, favorite: d.stat.favorite, share: d.stat.share, reply: d.stat.reply, danmaku: d.stat.danmaku };
 
-      const pv = await biliFetch('api', 'x/player/v2', { bvid: v.bvid, cid: d.cid });
+      const pv = await signedFetch('x/player/wbi/v2', Object.assign({ bvid: v.bvid, cid: d.cid }, PLAYER_DM_PARAMS));
       if (!pv || pv.code !== 0) {
         const code = pv && pv.code;
         if (code === -412 || code === -352 || code === -799 || code === -403) {

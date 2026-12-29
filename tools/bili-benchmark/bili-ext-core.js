@@ -173,8 +173,17 @@
     return norm;
   };
 
+  var PLAYER_PARAMS = typeof PLAYER_DM_PARAMS !== 'undefined' ? PLAYER_DM_PARAMS : {
+    dm_img_list: '[]',
+    dm_img_str: 'V2ViR0wgMS4wIChPcGVuR0wgRVMgMi4wIENocm9taXVtKQ',
+    dm_cover_img_str: 'QU5HTEUgKE5WSURJQSwgTlZJRElBIEdlRm9yY2UgUlRYIDQwNjAgTGFwdG9wIEdQVSAoMHgwMDAwMjhFMCkgRGlyZWN0M0QxMSB2c181XzAgcHNfNV8wLCBEM0QxMSlHb29nbGUgSW5jLiAoTlZJRElBKQ',
+    dm_img_inter: '{"ds":[],"wh":[5231,6067,75],"of":[475,950,475]}',
+  };
+
   BUI.getPlayerSubInfo = async function (bvid, cid) {
-    var j = await biliFetch('api', 'x/player/v2', { bvid: bvid, cid: cid });
+    // 与 tools/bili-subtitle 保持一致：播放器字幕列表必须走 WBI 签名接口并携带设备指纹参数，
+    // 未签名的 x/player/v2 会返回 subtitle_url 为空，导致 CC 字幕无法下载。
+    var j = await signedFetch('x/player/wbi/v2', Object.assign({ bvid: bvid, cid: cid }, PLAYER_PARAMS));
     if (!j || j.code !== 0) {
       var code = j && j.code;
       if (code === -412 || code === -352 || code === 412) throw new Error('B 站返回 ' + code + '（请求过于频繁，触发临时限流），请稍等 5–15 分钟再试');
@@ -187,7 +196,7 @@
         var u = String(s.subtitle_url || '');
         if (u.indexOf('//') === 0) u = 'https:' + u;
         return { lan: s.lan || '', lanDoc: s.lan_doc || s.lan || '', url: u };
-      }),
+      }).filter(function (t) { return !!t.url; }),
     };
   };
 
