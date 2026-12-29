@@ -694,7 +694,7 @@
   };
 
   BUI.videoMoreMenu = function (anchor, info) {
-    BUI.showMenu(anchor, [
+    var items = [
       { label: '▶ 播放音频（歌词同步）', onClick: function () { BUI.addToMusic(info, { autoplay: true }); } },
       { sep: true },
       { label: '⇩ 下载音频 m4a', onClick: function () { BUI.downloadAudioModal(info); } },
@@ -706,7 +706,12 @@
       { sep: true },
       { label: '在 B 站打开视频 ↗', onClick: function () { window.open('https://www.bilibili.com/video/' + encodeURIComponent(info.bvid), '_blank', 'noopener'); } },
       { label: '去「字幕提取」工具导出字幕 ↗', onClick: function () { window.open(subtitleUrl(info.bvid), '_blank', 'noopener'); } },
-    ]);
+    ];
+    if (BUI.musicLib && BUI.musicLib.tracks && BUI.musicLib.tracks[info.bvid] && BUI.removeMusicTrack) {
+      items.push({ sep: true });
+      items.push({ label: '✕ 从音乐库移出', onClick: function () { BUI.removeMusicTrack(info.bvid); } });
+    }
+    BUI.showMenu(anchor, items);
   };
 
   // 事件委托：处理所有 data-act 按钮

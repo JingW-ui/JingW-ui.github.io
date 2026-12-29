@@ -390,6 +390,8 @@
     var track = {
       bvid: info.bvid, cid: cid, title: v.title || info.title || info.bvid,
       owner: v.owner || '', cover: v.pic || info.pic || '', durationMs: (dur || 0) * 1000,
+      play: Number(v.stat && v.stat.view) || 0, dm: Number(v.stat && v.stat.danmaku) || 0, created: Number(v.pubdate) || 0,
+      metaLoaded: true,
       mediaKind: cls.kind, mediaReason: cls.reason, addedAt: (cached && cached.addedAt) || Date.now(),
     };
     if (cached) track.mediaKind = cached.mediaKind || track.mediaKind;
@@ -398,6 +400,17 @@
     saveLib();
     return track;
   }
+
+  BUI.removeMusicTrack = function (bvid) {
+    if (!bvid || !lib.tracks[bvid]) return;
+    BUI.confirmDialog('移出音乐库', '确定把《' + (lib.tracks[bvid] ? lib.tracks[bvid].title : bvid) + '》移出音乐库吗？（喜欢与最近播放记录保留）', '移出').then(function (yes) {
+      if (!yes) return;
+      lib.order = lib.order.filter(function (x) { return x !== bvid; });
+      delete lib.tracks[bvid];
+      saveLib(); renderMusicPage();
+      if (player.currentBvid === bvid) { pauseAndClear(); }
+    });
+  };
 
   BUI.addToMusic = async function (info, opts) {
     opts = opts || {};
@@ -431,16 +444,35 @@
   BUI.renderMusicPage = renderMusicPage;
 
   var MUSIC_REC_FALLBACK = [
-    { bvid: 'BV1ixQgY4EmM', title: '英雄主义【完整版】', owner: '在虚无中永存', pic: 'http://i2.hdslb.com/bfs/archive/e371d3bda539de53d1c225e140fde96411270863.jpg', duration: 128, likes: 679312, views: 14037415 },
-    { bvid: 'BV1daXrY2EPt', title: '求求你，别再刀了！B站陈奕迅《跳楼机》真.粤语版', owner: '不是词神', pic: 'http://i1.hdslb.com/bfs/archive/2527dbe79bcb80c87b311e821288d7613d0ccd8e.jpg', duration: 206, likes: 637415, views: 16337147 },
-    { bvid: 'BV1VPRAYgEPC', title: '临表涕零，不知所言', owner: '贾队长1', pic: 'http://i1.hdslb.com/bfs/archive/e3079c00a7e51ef6961444326e1842e35bb0488e.jpg', duration: 109, likes: 521130, views: 2381754 },
-    { bvid: 'BV1zKZrYAEi8', title: '20世纪美国乡村经典民谣《阳光彩虹小白马》', owner: '我太高兴了', pic: 'http://i1.hdslb.com/bfs/archive/d303383bea066823493acd7a12673bf61805f086.jpg', duration: 60, likes: 312897, views: 5702191 },
-    { bvid: 'BV15bZfY3E8B', title: '他们朝我扔泥巴 我拿泥巴种荷花.', owner: '我爱吃派大星', pic: 'http://i2.hdslb.com/bfs/archive/93c7a384378f793ac6c6c94d3ebca3966eb7aa9a.jpg', duration: 46, likes: 308930, views: 5325509 },
-    { bvid: 'BV1EWX8YWEs6', title: '【翻唱】溯reverse||地下室空灵沉浸版', owner: '洋芋坨坨公主', pic: 'http://i1.hdslb.com/bfs/archive/49b9a1196502782a894ae74075af91564b12f5e4.jpg', duration: 97, likes: 287120, views: 1632236 },
-    { bvid: 'BV1VuZ5YjECu', title: '谁懂啊！？唱着唱着本人出现了！！', owner: 'Jiaber吴伯滔', pic: 'http://i0.hdslb.com/bfs/archive/7bf894516e06229ff321cdf5a4a9e80b02baef58.jpg', duration: 158, likes: 284442, views: 3742350 },
-    { bvid: 'BV1J2ZuY1EKd', title: '你可能不认识我，但你应该听过我的歌？来认识一下不？', owner: '陈亦洺', pic: 'http://i2.hdslb.com/bfs/archive/6154ac94a5059128db81d5a96e43c617e535210e.jpg', duration: 211, likes: 261163, views: 1968616 },
+    { bvid: 'BV1ixQgY4EmM', title: '英雄主义【完整版】', owner: '在虚无中永存', pic: 'https://i2.hdslb.com/bfs/archive/e371d3bda539de53d1c225e140fde96411270863.jpg', duration: 128, likes: 679312, views: 14037455, danmaku: 36569, created: 1741914940 },
+    { bvid: 'BV1daXrY2EPt', title: '求求你，别再刀了！B站陈奕迅《跳楼机》真.粤语版', owner: '不是词神', pic: 'https://i1.hdslb.com/bfs/archive/2527dbe79bcb80c87b311e821288d7613d0ccd8e.jpg', duration: 206, likes: 637415, views: 16337157, danmaku: 5949, created: 1742560200 },
+    { bvid: 'BV1VPRAYgEPC', title: '临表涕零，不知所言', owner: '贾队长1', pic: 'https://i1.hdslb.com/bfs/archive/e3079c00a7e51ef6961444326e1842e35bb0488e.jpg', duration: 109, likes: 521130, views: 2381754, danmaku: 832, created: 1741232233 },
+    { bvid: 'BV1zKZrYAEi8', title: '20世纪美国乡村经典民谣《阳光彩虹小白马》', owner: '我太高兴了', pic: 'https://i1.hdslb.com/bfs/archive/d303383bea066823493acd7a12673bf61805f086.jpg', duration: 60, likes: 312897, views: 5702193, danmaku: 7555, created: 1743346017 },
+    { bvid: 'BV15bZfY3E8B', title: '他们朝我扔泥巴 我拿泥巴种荷花.', owner: '我爱吃派大星', pic: 'https://i2.hdslb.com/bfs/archive/93c7a384378f793ac6c6c94d3ebca3966eb7aa9a.jpg', duration: 46, likes: 308930, views: 5325517, danmaku: 25384, created: 1743553200 },
+    { bvid: 'BV1EWX8YWEs6', title: '【翻唱】溯reverse||地下室空灵沉浸版', owner: '洋芋坨坨公主', pic: 'https://i1.hdslb.com/bfs/archive/49b9a1196502782a894ae74075af91564b12f5e4.jpg', duration: 97, likes: 287120, views: 1632237, danmaku: 11558, created: 1742695500 },
+    { bvid: 'BV1VuZ5YjECu', title: '谁懂啊！？唱着唱着本人出现了！！', owner: 'Jiaber吴伯滔', pic: 'https://i0.hdslb.com/bfs/archive/7bf894516e06229ff321cdf5a4a9e80b02baef58.jpg', duration: 158, likes: 284442, views: 3742350, danmaku: 2447, created: 1743134400 },
+    { bvid: 'BV1J2ZuY1EKd', title: '你可能不认识我，但你应该听过我的歌？来认识一下不？', owner: '陈亦洺', pic: 'https://i2.hdslb.com/bfs/archive/6154ac94a5059128db81d5a96e43c617e535210e.jpg', duration: 211, likes: 261163, views: 1968617, danmaku: 12083, created: 1743060738 },
   ];
   var musicRecState = { loading: false, loaded: false, items: [] };
+  var musicMetaLoading = {};
+
+  function hydrateTrackMeta(t) {
+    if (!t || t.metaLoaded || musicMetaLoading[t.bvid]) return;
+    musicMetaLoading[t.bvid] = true;
+    BUI.getVideoInfo(t.bvid).then(function (v) {
+      if (!lib.tracks[t.bvid]) return;
+      t.play = Number(v.stat && v.stat.view) || 0;
+      t.dm = Number(v.stat && v.stat.danmaku) || 0;
+      t.created = Number(v.pubdate) || t.created || 0;
+      if (!t.cover && v.pic) t.cover = v.pic;
+      if (!t.title && v.title) t.title = v.title;
+      if (!t.durationMs && v.duration) t.durationMs = v.duration * 1000;
+      t.metaLoaded = true;
+      saveLib();
+      var pg = document.querySelector('#page-music');
+      if (pg && pg.style.display !== 'none') renderMusicPage();
+    }).catch(function () {}).then(function () { delete musicMetaLoading[t.bvid]; });
+  }
 
   function loadMusicRecs() {
     if (musicRecState.loading || musicRecState.loaded) return;
@@ -454,7 +486,7 @@
         .sort(function (a, b) { return (Number(b.stat.like) || 0) - (Number(a.stat.like) || 0); })
         .slice(0, 8)
         .map(function (v) {
-          return { bvid: v.bvid, title: v.title || v.bvid, owner: v.owner.name || '', pic: v.pic || '', duration: Number(v.duration) || 0, likes: Number(v.stat.like) || 0, views: Number(v.stat.view) || 0 };
+          return { bvid: v.bvid, title: v.title || v.bvid, owner: v.owner.name || '', pic: v.pic || '', duration: Number(v.duration) || 0, likes: Number(v.stat.like) || 0, views: Number(v.stat.view) || 0, danmaku: Number(v.stat.danmaku) || 0, created: Number(v.pubdate) || 0 };
         });
       musicRecState.items = recs.length ? recs : MUSIC_REC_FALLBACK.slice();
     }).catch(function () {
@@ -467,19 +499,16 @@
   }
 
   function musicRecCardHtml(t) {
-    var cover = picUrl(t.pic || '');
-    return '<div class="bui-m-card bui-m-recard">'
-      + '<div class="bui-m-cover bui-m-rec-cover">'
-      + (cover ? '<img loading="lazy" referrerpolicy="no-referrer" src="' + esc(cover) + '" alt="">' : '')
-      + (t.likes ? '<span class="bui-m-rec-like">♥ ' + fmtNum(t.likes) + '</span>' : '')
-      + '</div>'
-      + '<div class="bui-m-info">'
-      + '<div class="bui-m-title" title="' + esc(t.title) + '">' + esc(t.title) + '</div>'
-      + '<div class="bui-m-sub">' + esc(t.owner) + ' · ' + fmtSec(t.duration) + (t.views ? ' · 播放 ' + fmtNum(t.views) : '') + '</div>'
-      + '<div class="bui-m-acts">'
-      + '<button type="button" class="bui-chip-act primary" data-mrec-add="' + esc(t.bvid) + '">+ 加入音乐库</button>'
-      + '<a class="bui-chip-act" href="https://www.bilibili.com/video/' + esc(t.bvid) + '" target="_blank" rel="noopener">B 站打开 ↗</a>'
-      + '</div></div></div>';
+    return BUI.videoCardHtml({
+      bvid: t.bvid, title: t.title, pic: t.pic, play: t.views || 0, danmaku: t.danmaku || 0,
+      length: t.duration || 0, created: t.created || 0
+    });
+  }
+  function musicTrackCardHtml(t) {
+    return BUI.videoCardHtml({
+      bvid: t.bvid, title: t.title, pic: t.cover, play: t.play || 0, danmaku: t.dm || 0,
+      length: Math.round((t.durationMs || 0) / 1000), created: t.created || Math.floor((t.addedAt || 0) / 1000)
+    }, { musicTrack: true });
   }
 
   function filteredTracks() {
@@ -503,7 +532,7 @@
       loadMusicRecs();
       var recHtml = '<div class="bui-m-rec-head"><b>音乐库还是空的</b><span>先挑几首 B 站高赞音乐加入，或从视频卡片的「+音乐」添加</span></div>';
       if (musicRecState.items.length) {
-        recHtml += '<div class="bui-m-grid bui-m-rec-grid">' + musicRecState.items.map(musicRecCardHtml).join('') + '</div>';
+        recHtml += '<div class="bui-vcard-grid">' + musicRecState.items.map(musicRecCardHtml).join('') + '</div>';
       } else {
         recHtml += '<div class="bui-m-empty"><span class="bui-m-empty-ico">♪</span><b>正在整理 B 站高赞音乐…</b><p>稍等片刻，也可以先去「头部 UP 主」挑几首喜欢的内容。</p></div>';
       }
@@ -524,22 +553,8 @@
       html += '<div class="bui-m-empty"><span class="bui-m-empty-ico">♪</span><b>' + (allCount ? '当前条件下没有曲目' : '音乐库还是空的') + '</b>'
         + '<p>' + (allCount ? '换个分组或搜索关键词试试，也可以回到「全部歌曲」看看。' : '在「近期投稿」「合集」「收藏夹」「近期动态」的视频卡片上点「+音乐」，或在卡片「更多」里选「播放音频（歌词同步）」，即可把音频收进音乐库。歌词优先读取 B 站字幕。') + '</p></div>';
     } else {
-      html += '<div class="bui-m-grid">' + list.map(function (t) {
-        var liked = !!lib.liked[t.bvid];
-        var isCur = player.currentBvid === t.bvid;
-        return '<div class="bui-m-card' + (isCur ? ' playing' : '') + '">'
-          + '<div class="bui-m-cover" data-mplay="' + esc(t.bvid) + '" title="点击播放"><img loading="lazy" referrerpolicy="no-referrer" src="' + esc(picUrl(t.cover)) + '" alt="">'
-          + '<span class="bui-m-playmask"><i>▶</i></span>'
-          + (isCur && player.playing ? '<span class="bui-m-eq">♪</span>' : '')
-          + '<button type="button" class="bui-m-rm" data-mrm="' + esc(t.bvid) + '" title="移出音乐库" aria-label="移出音乐库">✕</button></div>'
-          + '<div class="bui-m-info"><div class="bui-m-title" data-mplay="' + esc(t.bvid) + '" title="' + esc(t.title) + '">' + esc(t.title) + '</div>'
-          + '<div class="bui-m-sub">' + esc(t.owner) + ' · ' + fmtSec(Math.round(t.durationMs / 1000)) + '</div>'
-          + (t.mediaKind === 'nonMusic' ? '<div class="bui-m-tag">非音乐确认项</div>' : '')
-          + '<div class="bui-m-acts"><button type="button" class="bui-chip-act primary" data-mplay="' + esc(t.bvid) + '">▶ 播放</button>'
-          + '<button type="button" class="bui-chip-act bui-m-like' + (liked ? ' liked' : '') + '" data-mlike="' + esc(t.bvid) + '" title="' + (liked ? '取消喜欢' : '喜欢') + '">' + (liked ? '♥' : '♡') + '<span>' + (liked ? '已喜欢' : '喜欢') + '</span></button>'
-          + '<button type="button" class="bui-chip-act" data-msub="' + esc(t.bvid) + '">文稿</button>'
-          + '<button type="button" class="bui-chip-act" data-mdl="' + esc(t.bvid) + '">导出</button></div></div></div>';
-      }).join('') + '</div>';
+      list.forEach(hydrateTrackMeta);
+      html += '<div class="bui-vcard-grid">' + list.map(musicTrackCardHtml).join('') + '</div>';
     }
     box.innerHTML = html;
   }

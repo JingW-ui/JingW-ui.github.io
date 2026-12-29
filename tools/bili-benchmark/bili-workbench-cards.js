@@ -41,8 +41,19 @@
 
     var href = 'https://www.bilibili.com/video/' + encodeURIComponent(bvid);
     var dataAttrs = ' data-bvid="' + esc(bvid) + '" data-title="' + esc(title) + '" data-pic="' + esc(pic) + '" data-dur="' + len + '"';
+    var coverOpen = opts.musicTrack
+      ? '<div class="bui-vc-cover" data-mplay="' + esc(bvid) + '" role="button" tabindex="0" title="' + esc(title) + '">'
+      : '<a class="bui-vc-cover" target="_blank" rel="noopener" href="' + href + '" title="' + esc(title) + '（打开 B 站视频）">';
+    var coverClose = opts.musicTrack ? '</div>' : '</a>';
+    var titleOpen = opts.musicTrack
+      ? '<div class="bui-vc-title" data-mplay="' + esc(bvid) + '" role="button" tabindex="0" title="' + esc(title) + '">'
+      : '<a class="bui-vc-title" target="_blank" rel="noopener" href="' + href + '" title="' + esc(title) + '">';
+    var titleClose = opts.musicTrack ? '</div>' : '</a>';
+    var musicBtn = opts.musicTrack
+      ? '<button type="button" class="bui-chip-act" data-mplay="' + esc(bvid) + '"' + dataAttrs + ' title="播放音频">+音乐</button>'
+      : '<button type="button" class="bui-chip-act" data-act="addmusic"' + dataAttrs + ' title="加入音乐库">+音乐</button>';
     return '<div class="bui-vcard">'
-      + '<a class="bui-vc-cover" target="_blank" rel="noopener" href="' + href + '" title="' + esc(title) + '（打开 B 站视频）">'
+      + coverOpen
       + (pic ? '<img loading="lazy" referrerpolicy="no-referrer" src="' + esc(pic) + '" alt="" onerror="this.style.display=\'none\'">' : '')
       + '<span class="bui-vc-hoverplay"><i>▶</i></span>'
       + badgeHtml
@@ -50,13 +61,13 @@
       +   '<span class="bui-vc-cstats">' + (play > 0 ? '<span>' + ICON_PLAY + fmtNum(play) + '</span>' : '') + (dm > 0 ? '<span>' + ICON_DM + fmtNum(dm) + '</span>' : '') + '</span>'
       +   '<span class="bui-vc-dur">' + (len > 0 ? fmtSec(len) : '') + '</span>'
       + '</span>'
-      + '</a>'
-      + '<a class="bui-vc-title" target="_blank" rel="noopener" href="' + href + '" title="' + esc(title) + '">' + esc(title) + '</a>'
+      + coverClose
+      + titleOpen + esc(title) + titleClose
       + '<div class="bui-vc-bottom">'
       +   '<span class="bui-vc-date">' + (opts.metaHtml != null ? opts.metaHtml : esc(opts.timeText || fmtDate(v.created))) + '</span>'
       +   '<span class="bui-vc-acts">'
       +     '<button type="button" class="bui-chip-act" data-act="dm"' + dataAttrs + ' title="弹幕时间分布、峰值与词云分析">弹幕</button>'
-      +     '<button type="button" class="bui-chip-act" data-act="addmusic"' + dataAttrs + ' title="加入音乐库">+音乐</button>'
+      +     musicBtn
       +     '<button type="button" class="bui-chip-act primary" data-act="sub"' + dataAttrs + ' title="查看字幕、文稿与 AI 总结">' + ICON_SUB + '字幕</button>'
       +     '<button type="button" class="bui-chip-act" data-act="more"' + dataAttrs + ' title="播放音频、下载音频与复制">更多</button>'
       +   '</span>'
