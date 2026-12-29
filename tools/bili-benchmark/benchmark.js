@@ -88,6 +88,10 @@ const state = {
   cache: {},
 };
 
+// 当前 UP 主查询序号：快速连续解析时只允许最后一次请求写入状态与渲染，避免 A 的资料/投稿混进 B 的结果
+let activeQuerySeq = 0;
+function staleQueryError() { const e = new Error('stale query'); e.stale = true; return e; }
+
 /* ================= 基础工具 ================= */
 
 function $(id) { return document.getElementById(id); }
@@ -542,8 +546,9 @@ function loadUpCacheAll() {
 
 function getUpCache(mid) {
   const hit = loadUpCacheAll()[String(mid)];
-  if (hit && hit.ts && Date.now() - hit.ts < UP_CACHE_TTL && hit.data && Array.isArray(hit.data.videos)) return hit.data;
-  return null;
+  if (!hit || !hit.ts || Date.now() - hit.ts >= UP_CACHE_TTL || !hit.data || hit.data.v !== 2 || !Array.isArray(hit.data.videos)) return null;
+  if (!hit.data.profile || String(hit.data.profile.mid) !== String(mid)) return null;
+  return hit.data;
 }
 
 function saveUpCache(mid) {
@@ -552,6 +557,7 @@ function saveUpCache(mid) {
     all[String(mid)] = {
       ts: Date.now(),
       data: {
+        v: 2,
         profile: state.profile,
         videos: state.videos,
         videoTotal: state.videoTotal,
@@ -671,14 +677,16 @@ function parseVlist(v) {
   };
 }
 
-async function fetchUpVideos(mid) {
+async function fetchUpVideos(mid, seq) {
   const nowSec = Date.now() / 1000;
   const cutoff60 = nowSec - FETCH_WINDOW_DAYS * 86400;
   let all = [], pageNum = 1, pages = 0, total = 0, reachedEnd = false, oldestCreated = 0, maxPages = FETCH_MAX_PAGES;
   const cutoff365 = nowSec - 365 * 86400;
 
   while (pageNum <= maxPages) {
+    if (seq != null && seq !== activeQuerySeq) throw staleQueryError();
     if (pageNum > 1) await sleep(FETCH_PACE_MS + Math.random() * FETCH_PACE_JITTER);
+    if (seq != null && seq !== activeQuerySeq) throw staleQueryError();
     setStatus('正在获取投稿（第 ' + pageNum + ' 页' + (all.length ? '，已 ' + all.length + ' 条' : '') + '）…', true);
     let j;
     try {
@@ -686,9 +694,11 @@ async function fetchUpVideos(mid) {
         mid: mid, pn: pageNum, ps: FETCH_PAGE_SIZE, order: 'pubdate', platform: 'web', web_location: 1550101,
       }, DM_PARAMS));
     } catch (e) {
+      if (seq != null && seq !== activeQuerySeq) throw staleQueryError();
       if (pageNum === 1) throw e;
       break;
     }
+    if (seq != null && seq !== activeQuerySeq) throw staleQueryError();
     if (!j || j.code !== 0 || !j.data) {
       if (pageNum === 1) {
         throw new Error('获取投稿列表失败：' + ((j && j.message) || ('code ' + (j && j.code))) + '（可能是风控校验失败，请稍后重试或重新登录）');
@@ -758,6 +768,9 @@ function finalizeUpRender() {
 
 async function loadUp(mid, opts) {
   opts = opts || {};
+  const seq = opts.seq != null ? opts.seq : ++activeQuerySeq;
+  const stale = function () { return seq !== activeQuerySeq; };
+  if (stale()) return;
   resetForNewUp();
   state.mid = mid;
 
@@ -777,6 +790,7 @@ async function loadUp(mid, opts) {
   // 1) 账号资料 + 粉丝数
   setStatus('正在获取 UP 主资料…', true);
   const info = await signedFetch('x/space/wbi/acc/info', Object.assign({ mid: mid, platform: 'web', web_location: 1550101 }, DM_PARAMS));
+  if (stale()) return;
   if (!info || info.code !== 0 || !info.data) {
     throw new Error('获取 UP 主资料失败：' + ((info && info.message) || ('code ' + (info && info.code))) + '。登录状态可能已失效，可尝试退出后重新扫码。');
   }
@@ -784,8 +798,10 @@ async function loadUp(mid, opts) {
   let fans = 0;
   try {
     const st = await biliFetch('api', 'x/relation/stat', { vmid: mid });
+    if (stale()) return;
     if (st && st.code === 0 && st.data) fans = Number(st.data.follower) || 0;
-  } catch (e) { /* 粉丝数失败不阻塞 */ }
+  } catch (e) { if (stale()) return; /* 粉丝数失败不阻塞 */ }
+  if (stale()) return;
   state.profile = {
     mid: mid,
     name: d.name || ('UID ' + mid),
@@ -801,7 +817,8 @@ async function loadUp(mid, opts) {
   }
 
   // 2) 投稿：连续翻页，覆盖近 60 天或达到 12 页上限
-  const vres = await fetchUpVideos(mid);
+  const vres = await fetchUpVideos(mid, seq);
+  if (stale()) return;
   state.videos = vres.videos;
   state.videoTotal = vres.total;
   state.fetchMeta = vres.fetchMeta;
@@ -811,7 +828,9 @@ async function loadUp(mid, opts) {
   try {
     let pageNum = 1, fetched = 0, total = null;
     while (pageNum <= 3) {
+      if (stale()) return;
       const j = await biliFetch('api', 'x/polymer/web-space/seasons_series_list', { mid: mid, page_num: pageNum, page_size: 20 });
+      if (stale()) return;
       if (!j || j.code !== 0 || !j.data || !j.data.items_lists) break;
       const il = j.data.items_lists;
       total = il.page && il.page.total;
@@ -836,7 +855,8 @@ async function loadUp(mid, opts) {
       pageNum++;
       await sleep(350);
     }
-  } catch (e) { /* 合集失败不影响主流程 */ }
+  } catch (e) { if (stale()) return; /* 合集失败不影响主流程 */ }
+  if (stale()) return;
 
   saveUpCache(mid);
   finalizeUpRender();
@@ -845,6 +865,7 @@ async function loadUp(mid, opts) {
 async function refreshUp() {
   if (state.sub.running) { toast('正在分析字幕，请稍候…'); return; }
   if (!state.mid) return;
+  const seq = ++activeQuerySeq;
   const backup = {
     mid: state.mid, profile: state.profile, videos: state.videos, videoTotal: state.videoTotal,
     collections: state.collections, fetchMeta: state.fetchMeta, monthStats: state.monthStats, profileStats: state.profileStats,
@@ -858,8 +879,10 @@ async function refreshUp() {
   showLoading(p ? p.face : '', p ? p.name : '');
   $('result').style.display = 'none';
   try {
-    await loadUp(state.mid, { force: true });
+    await loadUp(state.mid, { force: true, seq });
+    if (seq !== activeQuerySeq) return;
   } catch (e) {
+    if (seq !== activeQuerySeq || (e && e.stale)) return;
     resetForNewUp();
     Object.assign(state, backup);
     $('videoSearch').value = state.videoQuery || '';
@@ -2356,6 +2379,7 @@ async function startQuery(rawArg) {
     if (window.BUI && BUI.focusTopSearch) BUI.focusTopSearch();
     return;
   }
+  const seq = ++activeQuerySeq;
   state.pendingRaw = raw;
   if (window.BUI && BUI.switchTab) BUI.switchTab('analyze', { scrollTop: false });
   if (!state.login) {
@@ -2375,16 +2399,18 @@ async function startQuery(rawArg) {
   try {
     setStatus('正在识别输入…', true);
     const mid = await resolveMid(raw);
+    if (seq !== activeQuerySeq) return;
     if (!mid) throw new Error('没识别到 UP 主：请在顶部搜索框粘贴 space.bilibili.com 的主页链接、UP 主 UID，或任意 B 站视频链接');
     if (!state.loadingName) state.loadingName = '';
-    await loadUp(mid);
+    await loadUp(mid, { seq });
   } catch (e) {
+    if (seq !== activeQuerySeq || (e && e.stale)) return;
     hideLoading();
     state.loadingName = '';
     setStatus((e && e.message) || String(e), false, true);
     if (window.BUI && BUI.syncWbtMode) BUI.syncWbtMode(true);
   } finally {
-    if (btn) btn.disabled = false;
+    if (btn && seq === activeQuerySeq) btn.disabled = false;
   }
 }
 window.startQuery = startQuery;
