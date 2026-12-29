@@ -1240,6 +1240,7 @@ function renderCollections() {
   const wrap = $('collectionsCard');
   const grid = $('collGrid');
   const list = state.collections;
+  if (wrap) wrap.classList.toggle('is-empty', !list.length);
   if (!list.length) { $('collCount').textContent = '0 个'; grid.innerHTML = '<div class="empty-note">这位 UP 主没有公开的合集或系列。</div>'; return; }
   $('collCount').textContent = list.length + ' 个';
   grid.innerHTML = list.map(function (c) {
