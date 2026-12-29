@@ -452,6 +452,13 @@
     { bvid: 'BV1EWX8YWEs6', title: '【翻唱】溯reverse||地下室空灵沉浸版', owner: '洋芋坨坨公主', pic: 'https://i1.hdslb.com/bfs/archive/49b9a1196502782a894ae74075af91564b12f5e4.jpg', duration: 97, likes: 287120, views: 1632237, danmaku: 11558, created: 1742695500 },
     { bvid: 'BV1VuZ5YjECu', title: '谁懂啊！？唱着唱着本人出现了！！', owner: 'Jiaber吴伯滔', pic: 'https://i0.hdslb.com/bfs/archive/7bf894516e06229ff321cdf5a4a9e80b02baef58.jpg', duration: 158, likes: 284442, views: 3742350, danmaku: 2447, created: 1743134400 },
     { bvid: 'BV1J2ZuY1EKd', title: '你可能不认识我，但你应该听过我的歌？来认识一下不？', owner: '陈亦洺', pic: 'https://i2.hdslb.com/bfs/archive/6154ac94a5059128db81d5a96e43c617e535210e.jpg', duration: 211, likes: 261163, views: 1968617, danmaku: 12083, created: 1743060738 },
+    { bvid: 'BV1fuZ3YUEm3', title: '虽然你不认识我，但可能听过我写的歌……', owner: 'KBShinya', pic: 'https://i0.hdslb.com/bfs/archive/ccb38b70d06b445dec308d9feb73aefaa617f2aa.jpg', duration: 338, likes: 236340, views: 2475308, danmaku: 23221, created: 1743074515 },
+    { bvid: 'BV12kZwYNE8V', title: '我为苏瀑零下二十八度的冬天写了一首歌（已上线，名叫28below', owner: 'Maggie_桃', pic: 'https://i2.hdslb.com/bfs/archive/80b174c35d63b9954db67ab0d466dfb5ae270371.jpg', duration: 73, likes: 225311, views: 1364503, danmaku: 241, created: 1743225937 },
+    { bvid: 'BV1MmZ6YjEDT', title: '【洛天依原创】我是初音未来', owner: 'WOVOP', pic: 'https://i1.hdslb.com/bfs/archive/c23e3f0d0a63fa72e21d2a3fcaac006d98d2d125.jpg', duration: 136, likes: 223952, views: 4117646, danmaku: 2403, created: 1743465600 },
+    { bvid: 'BV1BMovYCE7d', title: '【黄霄雲2025宇宙无敌号巡演】——《不潮不用花钱》舞台直拍！和我一起左左右右扭扭～', owner: '黄霄雲', pic: 'https://i1.hdslb.com/bfs/archive/8ea40e630dd88b7117437f13a2455ec511907da6.jpg', duration: 182, likes: 215360, views: 2957889, danmaku: 3058, created: 1742967752 },
+    { bvid: 'BV1NDoRY2EH3', title: '如何仅30s学会三首歌曲？！（其实是整活啦！）', owner: '七十六喵', pic: 'https://i2.hdslb.com/bfs/archive/9bd5f1d5ec982eca5e1142cf54857af0fce6e852.jpg', duration: 52, likes: 212044, views: 1281746, danmaku: 469, created: 1743167472 },
+    { bvid: 'BV1V9X6YCEbh', title: '【emo歌曲合集】“前奏一响，遗憾登场”', owner: '南风未满', pic: 'https://i2.hdslb.com/bfs/archive/46b463de34d3a4203b8a16e01b52b585f63d2dde.jpg', duration: 2370, likes: 211417, views: 13890101, danmaku: 21325, created: 1742545705 },
+    { bvid: 'BV1S1oeYbEe1', title: '我们俩吉他弹唱～', owner: '屁屁猪ne', pic: 'https://i2.hdslb.com/bfs/archive/5b36127e9403fce100f38c35b8d1ff4133ce7b58.jpg', duration: 67, likes: 199127, views: 1334022, danmaku: 719, created: 1742974301 },
   ];
   var musicRecState = { loading: false, loaded: false, items: [] };
   var musicMetaLoading = {};
@@ -484,7 +491,7 @@
       var list = (j && j.data && j.data.list) || [];
       var recs = list.filter(function (v) { return v && v.bvid && v.owner && v.stat && Number(v.duration) >= 30; })
         .sort(function (a, b) { return (Number(b.stat.like) || 0) - (Number(a.stat.like) || 0); })
-        .slice(0, 8)
+        .slice(0, 15)
         .map(function (v) {
           return { bvid: v.bvid, title: v.title || v.bvid, owner: v.owner.name || '', pic: v.pic || '', duration: Number(v.duration) || 0, likes: Number(v.stat.like) || 0, views: Number(v.stat.view) || 0, danmaku: Number(v.stat.danmaku) || 0, created: Number(v.pubdate) || 0 };
         });
