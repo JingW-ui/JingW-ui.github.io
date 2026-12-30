@@ -636,6 +636,7 @@ function showLoading(face, name) {
   $('lbText').textContent = '正在获取 UP 主资料…';
   box.style.display = '';
   box.dataset.active = '1';
+  if (window.BUI && BUI.syncWbtMode) BUI.syncWbtMode(true);
 }
 
 function hideLoading() {
@@ -643,6 +644,7 @@ function hideLoading() {
   if (!box) return;
   box.style.display = 'none';
   box.dataset.active = '';
+  if (window.BUI && BUI.syncWbtMode) BUI.syncWbtMode(true);
 }
 
 function resetForNewUp() {

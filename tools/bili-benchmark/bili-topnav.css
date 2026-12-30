@@ -354,21 +354,28 @@ body.bui-shell-page #videoFilters .vfilter.active { background: var(--b-pink-sof
 }
 /* v6-detail-simple-end */
 
-/* --- 5.6 解析中状态：居中进度卡 + 详情页骨架屏 --- */
+/* --- 5.6 解析中状态：加载信息融入详情资料头左上，不单独占一行 --- */
 body.bui-shell-page.bui-mode-loading .bui-detail-refresh { display: none; }
 body.bui-shell-page .loading-box {
-  position: relative; max-width: 720px; margin: 24px auto 0; padding: 20px 24px 22px; gap: 16px;
-  border: 1px solid #e9edf2; border-radius: 16px; background: #fff;
-  box-shadow: 0 8px 28px rgba(24, 25, 28, .06); overflow: hidden;
+  position: static; flex: 1 1 auto; min-width: 0; max-width: none; margin: 0; padding: 0; gap: 14px;
+  border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow: visible; animation: none;
 }
 body.bui-shell-page .lb-avatar {
-  width: 54px; height: 54px; flex: 0 0 54px; border: 0; background: #eef1f5;
+  width: 54px; height: 54px; flex: 0 0 54px; border: 0; border-radius: 50%; object-fit: cover; background: #eef1f5;
   box-shadow: 0 0 0 1px rgba(24, 25, 28, .06);
 }
-body.bui-shell-page .lb-title { font-size: 1rem; font-weight: 800; color: var(--b-ink); }
-body.bui-shell-page .lb-text { font-size: 0.8rem; color: var(--b-text2); margin-top: 4px; }
+body.bui-shell-page .lb-body { flex: 1 1 auto; min-width: 0; }
+body.bui-shell-page .lb-title {
+  font-size: 1rem; font-weight: 800; color: var(--b-ink);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+body.bui-shell-page .lb-meta { display: flex; align-items: center; gap: 7px; margin-top: 4px; min-width: 0; }
+body.bui-shell-page .lb-text {
+  flex: 1 1 auto; min-width: 0; margin-top: 0; font-size: 0.8rem; color: var(--b-text2);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 body.bui-shell-page .loading-box .lb-spinner {
-  margin-left: auto; flex-shrink: 0; width: 20px; height: 20px; border-radius: 50%;
+  margin-left: 0; flex: 0 0 13px; width: 13px; height: 13px; border-radius: 50%;
   border: 2px solid #eef1f5; border-top-color: var(--b-pink); animation: buiLbSpin .8s linear infinite;
 }
 @keyframes buiLbSpin { to { transform: rotate(360deg); } }
@@ -382,9 +389,7 @@ body.bui-shell-page .loading-box .lb-bar::after {
 @keyframes buiLbSlide { 0% { transform: translateX(-110%); } 100% { transform: translateX(310%); } }
 
 body.bui-shell-page .bui-load-skel { display: none; }
-body.bui-shell-page.bui-mode-loading .bui-load-skel { display: block; margin-top: 16px; }
-body.bui-shell-page .bui-sk-av,
-body.bui-shell-page .bui-sk-line,
+body.bui-shell-page.bui-mode-loading .bui-load-skel { display: block; margin-top: 10px; }
 body.bui-shell-page .bui-sk-stats span,
 body.bui-shell-page .bui-sk-tabs span,
 body.bui-shell-page .bui-sk-thumb,
@@ -394,13 +399,9 @@ body.bui-shell-page .bui-sk-txt {
 }
 @keyframes buiSkShimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
 body.bui-shell-page .bui-sk-profile {
-  display: flex; align-items: center; gap: 16px; padding: 18px 22px;
-  background: #fff; border: 1px solid #e9edf2; border-radius: 14px;
+  position: relative; display: flex; align-items: center; gap: 16px; padding: 18px 22px;
+  background: #fff; border: 1px solid #e9edf2; border-radius: 14px; overflow: hidden;
 }
-body.bui-shell-page .bui-sk-av { width: 68px; height: 68px; border-radius: 50%; flex-shrink: 0; }
-body.bui-shell-page .bui-sk-info { flex: 1; min-width: 0; }
-body.bui-shell-page .bui-sk-line { display: block; height: 14px; width: 180px; border-radius: 7px; }
-body.bui-shell-page .bui-sk-line.w2 { width: 260px; max-width: 80%; height: 11px; margin-top: 10px; }
 body.bui-shell-page .bui-sk-stats { display: flex; gap: 26px; flex-shrink: 0; }
 body.bui-shell-page .bui-sk-stats span { width: 64px; height: 38px; border-radius: 8px; }
 body.bui-shell-page .bui-sk-tabs {
@@ -415,9 +416,12 @@ body.bui-shell-page .bui-sk-thumb { width: 100%; aspect-ratio: 16 / 9; border-ra
 body.bui-shell-page .bui-sk-txt { height: 13px; width: 92%; border-radius: 6px; margin-top: 10px; }
 body.bui-shell-page .bui-sk-txt.short { width: 55%; height: 11px; margin-top: 8px; }
 @media (max-width: 640px) {
-  body.bui-shell-page .loading-box { margin-top: 14px; padding: 16px 16px 18px; border-radius: 14px; }
+  body.bui-shell-page.bui-mode-loading .bui-load-skel { margin-top: 8px; }
+  body.bui-shell-page .loading-box { gap: 12px; }
+  body.bui-shell-page .lb-avatar { width: 46px; height: 46px; flex-basis: 46px; }
+  body.bui-shell-page .lb-title { font-size: 0.94rem; }
+  body.bui-shell-page .lb-text { font-size: 0.76rem; }
   body.bui-shell-page .bui-sk-profile { padding: 14px; gap: 12px; }
-  body.bui-shell-page .bui-sk-av { width: 52px; height: 52px; }
   body.bui-shell-page .bui-sk-stats { display: none; }
   body.bui-shell-page .bui-skel-grid { gap: 16px 12px; }
 }
