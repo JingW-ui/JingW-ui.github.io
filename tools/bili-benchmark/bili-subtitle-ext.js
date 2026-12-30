@@ -149,6 +149,148 @@
   function isLocalTrackLan(lan) { return String(lan || '').indexOf('local-') === 0; }
   function isLocalTrackObj(t) { return !!(t && (t.local || isLocalTrackLan(t.lan))); }
 
+  /* ================= AI 总结归一化：兼容服务端把模型 JSON 原文塞进 tldr 的情况 ================= */
+  function decodeAiJsonString(seg) {
+    try { return JSON.parse('"' + String(seg || '').replace(/\r?\n/g, '\\n') + '"'); }
+    catch (e) { return String(seg || '').replace(/\\n/g, '\n').replace(/\\"/g, '"').replace(/\\\\/g, '\\'); }
+  }
+
+  function tryParseAiJson(text) {
+    if (typeof text !== 'string') return null;
+    var t = text.replace(/^\uFEFF/, '').trim();
+    if (!t) return null;
+    t = t.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+    var list = [t];
+    var a = t.indexOf('{'), b = t.lastIndexOf('}');
+    if (a >= 0 && b > a) list.push(t.slice(a, b + 1));
+    for (var i = 0; i < list.length; i++) {
+      var s = list[i];
+      try {
+        var o = JSON.parse(s);
+        if (o && typeof o === 'object' && !Array.isArray(o)) return o;
+      } catch (e) { /* 尝试修复尾逗号 */ }
+      try {
+        var o2 = JSON.parse(s.replace(/,\s*([}\]])/g, '$1'));
+        if (o2 && typeof o2 === 'object' && !Array.isArray(o2)) return o2;
+      } catch (e2) { /* 下一个候选 */ }
+    }
+    return null;
+  }
+
+  function looseAiSummary(text) {
+    if (typeof text !== 'string' || text.indexOf('{') < 0) return null;
+    var out = {};
+    var tm = text.match(/"tldr"\s*:\s*"((?:\\.|[^"\\])*)"/);
+    if (tm) out.tldr = decodeAiJsonString(tm[1]);
+    function pickArray(key) {
+      var m = text.match(new RegExp('"' + key + '"\\s*:\\s*\\[([\\s\\S]*?)(?:\\]\\s*,\\s*"|\\]\\s*}|$)'));
+      if (!m) return [];
+      var arr = [], re = /"((?:\\.|[^"\\])*)"/g, mm;
+      while ((mm = re.exec(m[1]))) arr.push(decodeAiJsonString(mm[1]));
+      return arr;
+    }
+    var pts = pickArray('points');
+    if (pts.length) out.points = pts;
+    var kws = pickArray('keywords');
+    if (kws.length) out.keywords = kws;
+    return (out.tldr || pts.length) ? out : null;
+  }
+
+  function normalizeAiPoints(v) {
+    if (v == null) return [];
+    if (typeof v === 'string') v = v.split(/\r?\n+/);
+    if (!Array.isArray(v)) v = [v];
+    var out = [];
+    v.forEach(function (item) {
+      var txt = '';
+      if (typeof item === 'string') txt = item;
+      else if (item && typeof item === 'object') {
+        var title = item.title || '';
+        var main = item.point || item.text || item.content || item.summary || item.desc || item.description || '';
+        if (title && main && String(title).trim() !== String(main).trim()) txt = String(title).trim() + '：' + String(main).trim();
+        else txt = String(main || title || '').trim();
+        var detail = item.detail || item.explanation || '';
+        if (detail && txt.indexOf(String(detail).trim()) < 0) txt += (txt ? '：' : '') + String(detail).trim();
+      }
+      txt = String(txt || '').replace(/^\s*(?:[-*•]|\d+[.、):：])\s*/, '').trim();
+      if (txt) out.push(txt);
+    });
+    return out;
+  }
+
+  function normalizeAiChapters(v) {
+    if (v == null) return [];
+    if (!Array.isArray(v)) {
+      if (typeof v === 'object') v = Object.keys(v).map(function (k) { return { time: k, title: v[k] }; });
+      else if (typeof v === 'string') v = v.split(/\r?\n+/);
+      else v = [v];
+    }
+    var out = [];
+    v.forEach(function (item) {
+      if (typeof item === 'string') {
+        var s = item.trim();
+        if (!s) return;
+        var m = s.match(/^\[?((?:\d{1,2}:)?\d{1,2}:\d{2}(?:\.\d+)?)\]?\s*(?:[-–—|:]\s*)?(.*)$/);
+        if (m) out.push({ time: m[1], title: (m[2] || '').trim() });
+        else out.push({ time: '', title: s });
+        return;
+      }
+      if (!item || typeof item !== 'object') return;
+      var t = item.time != null ? item.time : (item.timestamp != null ? item.timestamp : (item.start != null ? item.start : (item.from != null ? item.from : (item.time_range != null ? item.time_range : item.ts))));
+      if (typeof t === 'number' || /^\d+(\.\d+)?$/.test(String(t == null ? '' : t).trim())) t = fmtSec(Number(t) || 0);
+      var title = item.title || item.name || item.content || item.text || item.summary || item.point || '';
+      title = String(title || '').trim();
+      t = String(t == null ? '' : t).trim();
+      if (title || t) out.push({ time: t, title: title });
+    });
+    return out;
+  }
+
+  function normalizeAiKeywords(v) {
+    if (v == null) return [];
+    if (typeof v === 'string') v = v.split(/[,，、;；\n]+/);
+    if (!Array.isArray(v)) v = [v];
+    var out = [];
+    v.forEach(function (k) {
+      if (k && typeof k === 'object') k = k.keyword || k.name || k.text || k.word || '';
+      k = String(k == null ? '' : k).trim();
+      if (k) out.push(k);
+    });
+    return out;
+  }
+
+  function normalizeAiSummary(raw) {
+    if (!raw) return raw;
+    var out = (typeof raw === 'string') ? { tldr: raw } : (typeof raw === 'object' ? Object.assign({}, raw) : {});
+    var keys = ['tldr', 'summary', 'content', 'text', 'output', 'answer'];
+    for (var iter = 0; iter < 4; iter++) {
+      var found = null;
+      for (var i = 0; i < keys.length; i++) {
+        var v = out[keys[i]];
+        if (typeof v === 'string' && /^\s*(?:```|\{)/.test(v)) {
+          var p = tryParseAiJson(v) || looseAiSummary(v);
+          if (p && (p.tldr || p.points || p.chapters || p.keywords)) { found = p; break; }
+        } else if (keys[i] === 'tldr' && v && typeof v === 'object' && !Array.isArray(v)) {
+          if (v.tldr || v.points || v.chapters || v.keywords) { found = v; break; }
+        }
+      }
+      if (!found) break;
+      out = Object.assign({}, out, found);
+    }
+    var tldr = out.tldr;
+    if (tldr && typeof tldr === 'object') tldr = tldr.text || tldr.content || tldr.summary || '';
+    if (!tldr || typeof tldr !== 'string') tldr = out.one_sentence || out.oneSentence || out.summary || out['一句话总结'] || '';
+    tldr = String(tldr || '').trim();
+    var points = normalizeAiPoints(out.points || out.key_points || out.keyPoints || out.highlights || out['核心要点']);
+    var chapters = normalizeAiChapters(out.chapters || out.chapter || out.timeline || out['章节时间线']);
+    var keywords = normalizeAiKeywords(out.keywords || out.tags || out['关键词']);
+    return Object.assign({}, out, { tldr: tldr, points: points, chapters: chapters, keywords: keywords });
+  }
+
+  function hasAiContent(s) {
+    return !!(s && (s.tldr || (s.points && s.points.length) || (s.chapters && s.chapters.length) || (s.keywords && s.keywords.length)));
+  }
+
   // 读取 AI 总结缓存：本地轨只缓存 GLM 结果；旧版/降级生成的 engine=local 缓存直接清理并重试 GLM
   function cachedAiSummary(bvid, lan) {
     var c = BUI.aiCacheGet(bvid, lan);
@@ -156,7 +298,7 @@
       BUI.aiCacheRemove(bvid, lan);
       return null;
     }
-    return c;
+    return c ? normalizeAiSummary(c) : c;
   }
 
   function aiNeedsLoad(st) {
@@ -343,13 +485,16 @@
           });
           var lj = null;
           try { lj = await lres.json(); } catch (e2) { lj = null; }
-          if (lj && lj.code === 0 && lj.data && lj.data.tldr) {
-            var gdata = Object.assign({ engine: 'glm' }, lj.data);
-            BUI.aiCacheSet(st.bvid, st.track.lan, gdata);
-            if (cur === st) { st.aiSummary = Object.assign({ createdAt: Date.now() }, gdata); st.aiError = ''; }
-            st.aiLoading = false;
-            if (cur === st) renderShell();
-            return;
+          if (lj && lj.code === 0 && lj.data) {
+            var lbase = (lj.data && typeof lj.data === 'object') ? lj.data : { tldr: lj.data };
+            var gdata = normalizeAiSummary(Object.assign({}, lbase, { engine: 'glm' }));
+            if (hasAiContent(gdata)) {
+              BUI.aiCacheSet(st.bvid, st.track.lan, gdata);
+              if (cur === st) { st.aiSummary = Object.assign({ createdAt: Date.now() }, gdata); st.aiError = ''; }
+              st.aiLoading = false;
+              if (cur === st) renderShell();
+              return;
+            }
           }
           fallbackReason = (lj && lj.message) || ('HTTP ' + lres.status);
           if (lres.status === 401) fallbackReason += '（请先扫码登录）';
@@ -389,8 +534,10 @@
         if (res.status === 401) msg += '（请先扫码登录）';
         throw new Error(msg);
       }
-      BUI.aiCacheSet(st.bvid, st.track.lan, j.data);
-      if (cur === st) { st.aiSummary = Object.assign({ createdAt: Date.now() }, j.data); st.aiError = ''; }
+      var normAi = normalizeAiSummary(j.data);
+      if (!hasAiContent(normAi)) throw new Error('AI 总结格式异常，请点击「重新生成」重试');
+      BUI.aiCacheSet(st.bvid, st.track.lan, normAi);
+      if (cur === st) { st.aiSummary = Object.assign({ createdAt: Date.now() }, normAi); st.aiError = ''; }
     } catch (e) {
       if (cur === st) st.aiError = (e && e.message) || String(e);
     }
@@ -399,6 +546,7 @@
   }
 
   function formatAiText(s, title) {
+    s = normalizeAiSummary(s);
     var L = [];
     if (title) { L.push(title); L.push(''); }
     if (s.tldr) { L.push('一句话总结'); L.push(s.tldr); }
@@ -847,8 +995,18 @@
     updateReaderProgress();
   }
 
+  function fmtAiTime(ts) {
+    var d = new Date(ts);
+    if (!ts || isNaN(d.getTime())) return '';
+    var pad = function (n) { return String(n).padStart(2, '0'); };
+    var now = new Date();
+    var md = pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    return d.getFullYear() === now.getFullYear() ? md : d.getFullYear() + '-' + md;
+  }
+
   function renderAiView(st) {
-    var s = st.aiSummary;
+    var s = st.aiSummary ? normalizeAiSummary(st.aiSummary) : st.aiSummary;
+    if (s) st.aiSummary = s;
     if (st.aiLoading) {
       if (isLocalTrackObj(st.track)) return '<div class="sub-panel"><div class="bui-sub-loading"><span class="spinner"></span> 正在调用 GLM 总结本地字幕（约 5–20 秒）…</div><p class="hint" style="text-align:center;margin-top:6px">首选 GLM 生成；未登录、超时或调用失败时会自动降级为浏览器本地离线摘要</p></div>';
       return '<div class="sub-panel"><div class="bui-sub-loading"><span class="spinner"></span> 正在生成 AI 总结（服务端拉取字幕并调用 GLM 模型，约 5–20 秒）…</div><p class="hint" style="text-align:center;margin-top:6px">生成后按视频与字幕轨缓存在本浏览器，重复打开不再消耗额度</p></div>';
@@ -862,7 +1020,8 @@
     var isLocalAi = s.engine === 'local';
     var isLocalTr = isLocalTrackObj(st.track);
     var aiKind = isLocalAi ? '本地字幕离线摘要' : (isLocalTr ? '本地字幕 · GLM 总结' : '');
-    var aiHint = (aiKind ? aiKind + ' · ' : '') + (s.createdAt ? '生成于 ' + new Date(s.createdAt).toLocaleString('zh-CN') : '');
+    var aiDate = fmtAiTime(s.createdAt);
+    var aiHint = (aiKind ? aiKind + ' · ' : '') + (aiDate ? '生成于 ' + aiDate : '');
     var aiNote = '';
     if (isLocalAi) {
       if (s.fallback) aiNote = '当前为本地语音识别字幕，GLM 暂不可用' + (s.fallbackReason ? '（' + s.fallbackReason + '）' : '') + '，已自动降级为浏览器本地离线摘要；可点击「重新生成」重试 GLM。';
@@ -871,9 +1030,9 @@
       aiNote = '当前为本地语音识别字幕，已由中继调用 GLM 模型生成总结；GLM 不可用时会自动降级为本地离线摘要。';
     }
     var html = '<div class="sub-panel sub-ai-panel">'
-      + '<div class="sub-panel-head"><div class="sub-panel-title">AI 总结' + (aiHint ? '<span class="sub-panel-hint">' + esc(aiHint) + '</span>' : '') + '</div>'
+      + '<div class="sub-panel-head sub-ai-head"><div class="sub-panel-title">AI 总结' + (aiHint ? '<span class="sub-panel-hint">' + esc(aiHint) + '</span>' : '') + '</div>'
       + '<div class="sub-actions"><button type="button" class="btn sm sub-btn-soft" data-sub-act="ai-copy">复制总结</button><button type="button" class="btn ghost sm" data-sub-act="ai-retry">重新生成</button></div></div>'
-      + (aiNote ? '<p class="hint" style="margin:-2px 0 10px">' + esc(aiNote) + '</p>' : '');
+      + (aiNote ? '<p class="hint sub-ai-note">' + esc(aiNote) + '</p>' : '');
     if (s.tldr) html += '<div class="bui-ai-tldr"><div class="bui-ai-label">一句话总结</div><div class="bui-ai-tldr-t">' + esc(s.tldr) + '</div></div>';
     var leftHtml = '', rightHtml = '';
     if (s.points && s.points.length) {
@@ -881,8 +1040,9 @@
     }
     if (s.chapters && s.chapters.length) {
       rightHtml = '<div class="sub-ai-card"><div class="bui-ai-h">章节时间线<span class="hint">点击章节可用音频跳转试听</span></div><div class="bui-ai-chs">' + s.chapters.map(function (c) {
-        var sec = parseDurSec(c.time);
-        return '<div class="bui-ai-ch" data-cue-from="' + sec + '"><span class="bui-ai-ch-t">' + esc(c.time) + '</span><span>' + esc(c.title) + '</span></div>';
+        var msec = String(c.time || '').match(/(\d{1,2}:\d{2}(?::\d{2})?)/);
+        var sec = parseDurSec(msec ? msec[1] : c.time);
+        return '<div class="bui-ai-ch" data-cue-from="' + sec + '"><span class="bui-ai-ch-t">' + esc(c.time || '--:--') + '</span><span>' + esc(c.title) + '</span></div>';
       }).join('') + '</div></div>';
     }
     if (leftHtml || rightHtml) {
