@@ -14,6 +14,8 @@
  * 可选 ZHIPU_MODEL 覆盖模型，默认 glm-4-flash（可切 glm-4-flashx 等付费高速模型）。
  */
 
+import { getStore } from '@edgeone/pages-blob';
+
 const UPSTREAM_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
@@ -650,6 +652,97 @@ async function aiSummaryHandler(request, url, env, origin) {
   });
 }
 
+/* ================= 访问统计（EdgeOne Blob） ================= */
+
+const STATS_STORE_NAME = 'bili-relay-stats';
+const STATS_PV_SHARDS = 8;
+let statsStore = null;
+
+function getStatsStore() {
+  if (!statsStore) {
+    statsStore = getStore({ name: STATS_STORE_NAME, consistency: 'strong' });
+  }
+  return statsStore;
+}
+
+function statsClientIp(request) {
+  const eo = request.headers.get('eo-connecting-ip') || '';
+  if (eo) return eo.trim();
+  const real = request.headers.get('x-real-ip') || '';
+  if (real) return real.trim();
+  const xff = request.headers.get('x-forwarded-for') || '';
+  if (xff) return xff.split(',')[0].trim();
+  return 'unknown';
+}
+
+async function statsVisitorKey(request) {
+  const ip = statsClientIp(request);
+  const digest = await sha256Hex('bili-relay-stats-v1:' + ip);
+  return { ip, key: 'v/' + digest.slice(0, 32) };
+}
+
+async function readVisitStats(store) {
+  store = store || getStatsStore();
+  const pvJobs = [];
+  for (let i = 0; i < STATS_PV_SHARDS; i++) pvJobs.push(store.get('pv/' + i));
+  const results = await Promise.all([
+    Promise.all(pvJobs),
+    store.list({ prefix: 'v/', consistency: 'strong' }),
+  ]);
+  const pv = results[0].reduce((sum, value) => sum + (Number(value) || 0), 0);
+  const visitors = results[1] && Array.isArray(results[1].blobs) ? results[1].blobs : [];
+  return { pv, uv: visitors.length, updatedAt: new Date().toISOString() };
+}
+
+async function recordVisitHit(request) {
+  const store = getStatsStore();
+  const visitor = await statsVisitorKey(request);
+  const shard = Math.floor(Math.random() * STATS_PV_SHARDS);
+  const pvKey = 'pv/' + shard;
+  const [existing, pvRaw] = await Promise.all([
+    store.get(visitor.key),
+    store.get(pvKey),
+  ]);
+  const writes = [store.set(pvKey, String((Number(pvRaw) || 0) + 1))];
+  if (existing === null) writes.push(store.set(visitor.key, String(Date.now())));
+  await Promise.all(writes);
+  return await readVisitStats(store);
+}
+
+async function visitStatsHandler(request, url, origin) {
+  const json = (obj, status = 200) => jsonResponse(obj, origin, status);
+  if (url.pathname === '/stats/debug') {
+    const h = request.headers;
+    const ip = statsClientIp(request);
+    return json({
+      code: 0,
+      data: {
+        headers: {
+          eo: !!h.get('eo-connecting-ip'),
+          xreal: !!h.get('x-real-ip'),
+          xff: !!h.get('x-forwarded-for'),
+          cf: !!h.get('cf-connecting-ip'),
+        },
+        ipHash: (await statsVisitorKey(request)).key.slice(2, 10),
+        ipKind: ip.indexOf(':') !== -1 ? 'ipv6' : 'ipv4',
+      },
+    });
+  }
+  try {
+    if (url.pathname === '/stats/hit') {
+      if (request.method !== 'POST') return json({ code: -1, message: 'method not allowed' }, 405);
+      return json({ code: 0, data: await recordVisitHit(request) });
+    }
+    if (url.pathname === '/stats') {
+      if (request.method !== 'GET') return json({ code: -1, message: 'method not allowed' }, 405);
+      return json({ code: 0, data: await readVisitStats() });
+    }
+  } catch (e) {
+    return json({ code: -1, message: 'stats error: ' + ((e && e.message) || String(e)) }, 500);
+  }
+  return null;
+}
+
 /* ================= HTTP 入口 ================= */
 
 export default async function onRequest(context) {
@@ -669,6 +762,10 @@ export default async function onRequest(context) {
   }
 
   try {
+    if (url.pathname === '/stats' || url.pathname === '/stats/hit' || url.pathname === '/stats/debug') {
+      return await visitStatsHandler(request, url, origin);
+    }
+
     if (url.pathname === '/ai/summary') {
       return await aiSummaryHandler(request, url, env, origin);
     }
