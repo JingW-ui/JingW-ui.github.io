@@ -283,10 +283,29 @@
     if (qt) qt.textContent = H.qrCollapsed ? '展开二维码' : '收起二维码';
 
     var list = (r.players || []).slice().sort(function (a, b) { return a.seat - b.seat; });
+    var botCount = list.filter(function (p) { return !!p.isBot; }).length;
     $('lobbyPlayers').innerHTML = list.map(function (p) {
-      return '<button type="button" class="lp-chip" data-kick-seat="' + p.seat + '" title="点击移出玩家">' +
+      return '<button type="button" class="lp-chip' + (p.isBot ? ' bot' : '') + '" data-kick-seat="' + p.seat + '" title="' + (p.isBot ? '点击移出人机' : '点击移出玩家') + '">' +
         '<b>' + p.seat + '</b>' + esc(p.name) + '<i>×</i></button>';
     }).join('');
+    var maxP = r.maxPlayers || WW.MAX_PLAYERS;
+    var addBtn = $('btnAddBot');
+    if (addBtn) addBtn.disabled = n >= maxP;
+    var fillBtn = $('btnFillBots');
+    if (fillBtn) {
+      var botTarget = Math.min(12, maxP);
+      var fillAdd = Math.max(0, botTarget - n);
+      fillBtn.classList.toggle('hidden', fillAdd <= 0);
+      fillBtn.textContent = '补到 ' + botTarget + ' 人（+' + fillAdd + '）';
+      fillBtn.disabled = fillAdd <= 0;
+    }
+    var clearBtn = $('btnClearBots');
+    if (clearBtn) clearBtn.classList.toggle('hidden', botCount <= 0);
+    var botHint = $('botHint');
+    if (botHint) {
+      botHint.classList.toggle('hidden', botCount <= 0);
+      if (botCount > 0) botHint.textContent = botCount + ' 名人机仅用于上帝排练或补位，点击人机座位可移出';
+    }
 
     var b = currentBoard();
     var boardLine = b.valid ? ('本局板子 · ' + n + ' 人：' + boardText(b.counts)) : (b.reason || '板子还没配好');
@@ -834,6 +853,13 @@
   function setBoardNotice(msg, bad) {
     H.boardNotice = msg ? { text: msg, bad: !!bad } : null;
   }
+  function renderBoardWinRules(counts) {
+    var el = $('boardWinRules');
+    if (!el || !WW.winRuleText) return;
+    var w = WW.winRuleText(counts || {});
+    el.innerHTML = '<div class="win-rule-row"><b>好人获胜</b><span>' + esc(w.good) + '</span></div>' +
+      '<div class="win-rule-row"><b>狼人获胜</b><span>' + esc(w.wolf) + '</span></div>';
+  }
   function openBoardModal() {
     var r = H.room; if (!r) return;
     var n = playerCount();
@@ -872,6 +898,7 @@
     $('btnBoardToggleZero').classList.toggle('hidden', !manual);
 
     var total = manual ? boardDraftTotal(d) : nn;
+    renderBoardWinRules(manual ? d.manual : WW.autoCounts(nn));
     var quotaEl = $('boardQuotaText');
     var subEl = $('boardQuotaSub');
     var bar = $('boardProgressBar');
@@ -1441,10 +1468,10 @@
           H.lastCount = newRoom && newRoom.players ? newRoom.players.length : 0;
           H.minimalSyncing = false; H.minimalPending = null;
           stopLobbyShuffle();
-          WWApi.action(oldRoomId, oldToken, 'reset');
+          WWApi.action(oldRoomId, oldToken, 'redirect', { roomId: newId });
           saveHostSession();
           enterMain();
-          toast('已重开房间，请让玩家重新扫码入座', 3200);
+          toast('已重开房间，玩家端会自动进入新房间', 3200);
         };
         if (newRoom) {
           WWApi.action(newId, newTok, 'updateSettings', { settings: inherit }).then(function (u) {
@@ -1707,11 +1734,31 @@
     var r = H.room; if (!r || r.status !== 'lobby') return;
     var p = (r.players || []).filter(function (x) { return x.seat === seat; })[0];
     if (!p) return;
-    if (!window.confirm('将「' + p.name + '」移出房间？')) return;
+    if (!p.isBot && !window.confirm('将「' + p.name + '」移出房间？')) return;
     vibrate();
     WWApi.action(H.roomId, H.godToken, 'kick', { seat: seat }).then(function (j) {
       if (j && j.ok) { applyRoom(j); renderAll(); toast('已移出 ' + p.name); }
       else toast('移出失败：' + errText(j || { error: 'network' }));
+    });
+  }
+  function addBots(count) {
+    var r = H.room; if (!r || r.status !== 'lobby') return;
+    vibrate();
+    WWApi.action(H.roomId, H.godToken, 'addBots', { count: count }).then(function (j) {
+      if (j && j.ok) {
+        applyRoom(j); renderAll();
+        toast('已添加 ' + (j.added || count) + ' 名人机');
+      } else toast('添加人机失败：' + errText(j || { error: 'network' }));
+    });
+  }
+  function clearBots() {
+    var r = H.room; if (!r || r.status !== 'lobby') return;
+    vibrate();
+    WWApi.action(H.roomId, H.godToken, 'clearBots', {}).then(function (j) {
+      if (j && j.ok) {
+        applyRoom(j); renderAll();
+        toast('已清空人机');
+      } else toast('清空失败：' + errText(j || { error: 'network' }));
     });
   }
   function toggleLobbyLock() {
@@ -1806,6 +1853,16 @@
     });
     var lockBtn = $('btnLockToggle');
     if (lockBtn) lockBtn.addEventListener('click', toggleLobbyLock);
+    var addBotBtn = $('btnAddBot');
+    if (addBotBtn) addBotBtn.addEventListener('click', function () { addBots(1); });
+    var fillBotsBtn = $('btnFillBots');
+    if (fillBotsBtn) fillBotsBtn.addEventListener('click', function () {
+      var r = H.room; if (!r) return;
+      var target = Math.min(12, r.maxPlayers || WW.MAX_PLAYERS);
+      addBots(Math.max(1, target - playerCount()));
+    });
+    var clearBotsBtn = $('btnClearBots');
+    if (clearBotsBtn) clearBotsBtn.addEventListener('click', clearBots);
     $('btnQrToggle').addEventListener('click', function () {
       H.qrTouched = true;
       H.qrCollapsed = !H.qrCollapsed;

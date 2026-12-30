@@ -13,7 +13,7 @@
   <link rel="manifest" href="manifest.json?v=20261227a">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
   <link rel="stylesheet" href="css/base.css?v=20261220c">
-  <link rel="stylesheet" href="css/play.css?v=20261224e">
+  <link rel="stylesheet" href="css/play.css?v=20261231a">
 </head>
 <body class="play-body">
   <header class="play-top">
@@ -55,9 +55,23 @@
   <!-- ② 等待发牌 -->
   <section id="waitScreen" class="play-screen hidden">
     <div class="wait-card panel">
-      <h2>等待发牌</h2>
-      <p class="wait-line">座位 <strong id="waitSeat">—</strong></p>
-      <p class="wait-sub" id="waitCount">0 人已入座</p>
+      <div class="wait-deck" aria-hidden="true">
+        <img src="assets/cards/back.webp" alt="">
+        <img src="assets/cards/back.webp" alt="">
+        <img src="assets/cards/back.webp" alt="">
+      </div>
+      <h2>等待上帝发牌</h2>
+      <p class="wait-sub" id="waitHint">上帝正在准备本局身份牌，请稍候</p>
+      <div class="wait-me">
+        <span class="wait-seat-chip" id="waitSeat">— 号</span>
+        <span class="wait-name" id="waitName"></span>
+      </div>
+      <div class="wait-progress">
+        <div class="wait-progress-head"><span>已入座</span><strong id="waitCount">0 人</strong></div>
+        <div class="wait-progress-track"><i id="waitProgressBar"></i></div>
+      </div>
+      <div id="waitRoster" class="wait-roster"></div>
+      <p class="wait-foot" id="waitFoot">发牌后身份牌会自动亮起 3 秒，也可随时轻触牌面查看</p>
     </div>
   </section>
 
@@ -86,12 +100,12 @@
   <div id="toast" class="toast hidden"></div>
 
   <script src="js/config.js?v=20261220c"></script>
-  <script src="js/roles.js?v=20261220c"></script>
+  <script src="js/roles.js?v=20261231a"></script>
   <script src="js/api.js?v=20261220c"></script>
   <script src="js/audio.js?v=20261220c"></script>
   <script src="js/gallery.js?v=20261220c"></script>
   <script src="js/nicknames.js?v=20261220g"></script>
-  <script src="js/play.js?v=20261224h"></script>
+  <script src="js/play.js?v=20261231a"></script>
   <script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.)/.test(location.hostname))) { addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }</script>
 </body>
 </html>

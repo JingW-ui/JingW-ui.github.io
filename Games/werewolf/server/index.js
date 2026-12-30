@@ -16,7 +16,9 @@
  *   POST /api/join     玩家加入/重连       -> { ok, playerToken, seat, roomId }
  *   POST /api/state    轮询状态（可带 v）   -> { ok, you, room } | { ok, unchanged:true, version }
  *   POST /api/action   上帝操作（token=godToken）
- *        action: updateSettings | kick | start | deal | phase | flow | mark | finish | reset
+ *        action: updateSettings | kick | addBots | clearBots | redirect | start | deal | phase | flow | mark | finish | reset
+ *        addBots / clearBots：大厅里由上帝添加/清空人机座位，用于排练或补位
+ *        redirect：旧房间被新房间取代时记录 redirectTo，玩家端轮询/加入会收到 room_moved 并自动跟随
  *
  *   flow：一步原子写入提词（phase/round/line）+ 上帝端流程记录 game + 可选出局座位 deaths。
  *         只允许上帝调用；game 仅随 GodView 下发，不会暴露给玩家。
@@ -256,6 +258,7 @@ function godView(state) {
       role: p.role || null,
       alive: p.alive !== false,
       joinedAt: p.joinedAt,
+      isBot: !!p.isBot,
     })),
   };
 }
@@ -274,7 +277,14 @@ function playerView(state, p) {
     myRole: p.role || null,
     alive: p.alive !== false,
     playerCount: (state.players || []).length,
-    players: (state.players || []).map((x) => ({ seat: x.seat, name: x.name, alive: x.alive !== false })),
+    maxPlayers: state.maxPlayers || MAX_PLAYERS,
+    locked: !!state.locked,
+    players: (state.players || []).map((x) => ({
+      seat: x.seat,
+      name: x.name,
+      alive: x.alive !== false,
+      isBot: !!x.isBot,
+    })),
     updatedAt: state.updatedAt,
   };
 }
@@ -355,6 +365,7 @@ async function apiJoin(client, body) {
   const name = cleanName(body.name);
 
   return withRoom(client, roomId, (state) => {
+    if (state.redirectTo) return { abort: true, ok: false, error: 'room_moved', roomId: state.redirectTo };
     const players = state.players || (state.players = []);
 
     // 1) 带 token 重连
@@ -400,6 +411,7 @@ async function apiState(client, params) {
   if (!row) return { ok: false, error: 'room_not_found' };
   const state = row.state;
   if (state.expireAt && Date.now() > state.expireAt) return { ok: false, error: 'room_expired' };
+  if (state.redirectTo) return { ok: false, error: 'room_moved', roomId: state.redirectTo };
 
   const seen = params.v === undefined || params.v === null || params.v === '' ? NaN : Number(params.v);
 
@@ -472,6 +484,63 @@ async function apiAction(client, body) {
         if (idx < 0) return { abort: true, ok: false, error: 'no_such_player' };
         players.splice(idx, 1);
         return { ok: true, room: godView(state) };
+      }
+
+      case 'addBots': {
+        if (state.status !== 'lobby') return { abort: true, ok: false, error: 'not_lobby' };
+        let count = Math.floor(Number(body.count) || 1);
+        if (!Number.isFinite(count) || count < 1) count = 1;
+        if (count > MAX_PLAYERS) count = MAX_PLAYERS;
+        const maxPlayers = state.maxPlayers || MAX_PLAYERS;
+        const capacity = maxPlayers - players.length;
+        if (capacity <= 0) return { abort: true, ok: false, error: 'room_full' };
+        const add = Math.min(count, capacity);
+        for (let i = 0; i < add; i++) {
+          let seat = 1;
+          while (players.some((p) => p.seat === seat)) seat++;
+          let botNo = 1;
+          while (players.some((p) => String(p.name || '').toLowerCase() === ('人机' + botNo).toLowerCase())) botNo++;
+          players.push({
+            seat,
+            name: '人机' + botNo,
+            token: '',
+            joinedAt: Date.now(),
+            role: null,
+            alive: true,
+            isBot: true,
+          });
+        }
+        players.sort((a, b) => a.seat - b.seat);
+        return { ok: true, added: add, room: godView(state) };
+      }
+
+      case 'clearBots': {
+        if (state.status !== 'lobby') return { abort: true, ok: false, error: 'not_lobby' };
+        let removed = 0;
+        for (let i = players.length - 1; i >= 0; i--) {
+          if (players[i].isBot) { players.splice(i, 1); removed++; }
+        }
+        return { ok: true, removed, room: godView(state) };
+      }
+
+      case 'redirect': {
+        const target = normRoom(body.roomId || body.to);
+        if (!target || target === state.roomId) return { abort: true, ok: false, error: 'bad_room' };
+        state.redirectTo = target;
+        state.status = 'lobby';
+        state.locked = false;
+        state.round = 0;
+        state.phase = 'lobby';
+        state.line = '';
+        state.winner = null;
+        state.board = null;
+        state.game = null;
+        state.playedAt = null;
+        for (const p of players) {
+          p.role = null;
+          p.alive = true;
+        }
+        return { ok: true, redirectTo: target };
       }
 
       case 'start':
@@ -673,7 +742,7 @@ async function handle(event, context) {
   }
 }
 
-exports.__test = { apiCreate, genRoomCandidates, parseRoomCode, normRoom, ROOM_LUCKY_POOL };
+exports.__test = { apiCreate, apiJoin, apiAction, apiState, newLobbyState, genRoomCandidates, parseRoomCode, normRoom, ROOM_LUCKY_POOL };
 
 // FC 3.0 的 Node.js 16 事件函数运行时是 callback 风格：必须以 callback(null, 结果) 结束，
 // 仅仅 return / resolve Promise 不会被运行时识别（会一直等到超时）。

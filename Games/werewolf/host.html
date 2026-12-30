@@ -13,7 +13,7 @@
   <link rel="manifest" href="manifest.json?v=20261227a">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
   <link rel="stylesheet" href="css/base.css?v=20261224g">
-  <link rel="stylesheet" href="css/host.css?v=20261231d">
+  <link rel="stylesheet" href="css/host.css?v=20261231e">
 </head>
 <body class="host-body">
   <header class="topbar">
@@ -75,6 +75,12 @@
         <span id="roomStatusText"></span>
         <button id="btnLockToggle" type="button" class="link-btn lobby-lock">锁定房间</button>
       </div>
+      <div class="lobby-bots">
+        <button id="btnAddBot" type="button" class="link-btn lobby-bot-btn">＋ 添加人机</button>
+        <button id="btnFillBots" type="button" class="link-btn lobby-bot-btn">补到 12 人</button>
+        <button id="btnClearBots" type="button" class="link-btn lobby-bot-btn hidden">清空人机</button>
+      </div>
+      <p id="botHint" class="lobby-bot-hint hidden"></p>
       <div id="lobbyPlayers" class="lobby-players"></div>
       <button id="lobbyBoardBtn" type="button" class="lobby-board lobby-board-btn">
         <span id="lobbyBoardText"></span>
@@ -144,8 +150,8 @@
         <p class="hint" style="margin:-4px 0 0;line-height:1.5">小于 8 人默认开启精简模式，8 人及以上自动关闭并恢复完整记牌；也可手动开关。</p>
         <p id="settingsError" class="form-error hidden"></p>
         <hr class="sep">
-        <button id="btnSettingsReopen" type="button" class="btn ghost block">新开房间（重新扫码）</button>
-        <p class="hint" style="margin:8px 0 0;line-height:1.5">当前房间作废，将生成新的房间号与二维码，玩家需重新扫码入座。</p>
+        <button id="btnSettingsReopen" type="button" class="btn ghost block">新开房间</button>
+        <p class="hint" style="margin:8px 0 0;line-height:1.5">当前房间作废，将生成新的房间号与二维码；已在线的玩家端会自动跟随到新房间。</p>
       </div>
       <div class="modal-foot">
         <button id="btnSettingsCancel" class="btn ghost">取消</button>
@@ -171,6 +177,7 @@
         </div>
         <div class="board-progress"><i id="boardProgressBar"></i></div>
         <div id="boardSummary" class="board-summary"></div>
+        <div id="boardWinRules" class="board-win-rules"></div>
       </div>
       <div class="board-content">
         <div class="seg board-seg" id="boardModeSeg">
@@ -211,7 +218,7 @@
         <button type="button" class="sheet-btn" data-more="restart">重新发牌</button>
         <button type="button" class="sheet-btn" data-more="finish_wolf">狼人胜利</button>
         <button type="button" class="sheet-btn" data-more="finish_good">好人胜利</button>
-        <button type="button" class="sheet-btn dim" data-more="reopen">重开房间（重新扫码）</button>
+        <button type="button" class="sheet-btn dim" data-more="reopen">重开房间</button>
         <button type="button" class="sheet-btn dim" data-more="reset">回到大厅</button>
       </div>
     </div>
@@ -225,7 +232,7 @@
         <button id="reopenClose" class="icon-btn" aria-label="关闭">✕</button>
       </div>
       <div class="modal-body">
-        <p class="hint" style="margin:0 0 12px;line-height:1.6">当前房间作废，将生成新的房间号与二维码，玩家需要重新扫码入座。</p>
+        <p class="hint" style="margin:0 0 12px;line-height:1.6">当前房间作废，将生成新的房间号与二维码；已在线的玩家端会自动跟随到新房间。</p>
         <label class="field">
           <span>新房间号（可选）</span>
           <input id="reopenRoomInput" class="input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="留空随机吉祥号">
@@ -299,13 +306,13 @@
   <div id="toast" class="toast hidden"></div>
 
   <script src="js/config.js?v=20261224g"></script>
-  <script src="js/roles.js?v=20261224g"></script>
+  <script src="js/roles.js?v=20261231a"></script>
   <script src="js/flow.js?v=20261224g"></script>
   <script src="js/api.js?v=20261230a"></script>
   <script src="js/audio.js?v=20261224j"></script>
   <script src="js/qrcode-generator.js?v=20261224g"></script>
   <script src="js/gallery.js?v=20261224g"></script>
-  <script src="js/host.js?v=20261231d"></script>
+  <script src="js/host.js?v=20261231e"></script>
   <script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.)/.test(location.hostname))) { addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }</script>
 </body>
 </html>

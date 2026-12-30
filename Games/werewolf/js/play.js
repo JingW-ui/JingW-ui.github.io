@@ -20,6 +20,7 @@
     failCount: 0,
     autoNick: true, joinTries: 0,  // 随机昵称重名时自动换一个重试
     roomLocked: false,              // 扫码带入房间号时锁定房间，只填昵称
+    following: false, movedJoinTries: 0,  // 上帝重开房间后自动跟随新房间号
   };
 
   function lsKey() { return 'ww_player_v1_' + P.roomId; }
@@ -60,7 +61,37 @@
     $('waitScreen').classList.toggle('hidden', name !== 'wait');
     $('cardScreen').classList.toggle('hidden', name !== 'card');
     document.body.classList.toggle('in-card', name === 'card');
-    updateWakeLock(name === 'card');
+    updateWakeLock(name === 'card' || name === 'wait');
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function renderWait(s, syncing) {
+    var seat = P.seat || s.seat || 0;
+    var players = (s.players || []).slice().sort(function (a, b) { return a.seat - b.seat; });
+    var count = s.playerCount || players.length || 0;
+    var maxP = s.maxPlayers || 20;
+    $('waitSeat').textContent = (seat || '-') + ' 号';
+    $('waitName').textContent = s.name || P.name || '';
+    $('waitCount').textContent = count + ' / ' + maxP + ' 人';
+    var bar = $('waitProgressBar');
+    if (bar) bar.style.width = (maxP > 0 ? Math.min(100, Math.round(count / maxP * 100)) : 0) + '%';
+    $('waitHint').textContent = syncing ? '正在同步你的身份牌…' : '上帝正在准备本局身份牌，请稍候';
+    $('waitFoot').textContent = syncing ? '请稍候，身份牌同步后会自动亮起' : '发牌后身份牌会自动亮起 3 秒，也可随时轻触牌面查看';
+    var roster = $('waitRoster');
+    if (roster) {
+      if (!players.length) {
+        roster.innerHTML = '<span class="wait-roster-empty">等待其他玩家入座…</span>';
+      } else {
+        roster.innerHTML = players.map(function (p) {
+          var me = p.seat === seat;
+          return '<span class="wait-player' + (me ? ' me' : '') + (p.isBot ? ' bot' : '') + '">' +
+            '<b>' + p.seat + '</b>' + esc(p.name) + (me ? '<em>你</em>' : '') + '</span>';
+        }).join('');
+      }
+    }
   }
   function setJoinError(msg) {
     var el = $('joinError');
@@ -70,7 +101,7 @@
   var JOIN_ERR = {
     name_required: '请先填一个昵称', bad_room: '房间号是 4 位数字', room_not_found: '房间不存在，检查一下房间号',
     room_locked: '房间已锁定，暂时不能加入了', room_started: '游戏已经开始了，无法中途加入', room_full: '房间已满员',
-    name_taken: '昵称已被占用，换一个吧',
+    name_taken: '昵称已被占用，换一个吧', room_moved: '房间已更换，请进入新房间',
     network: '网络不通，请检查网络后重试', timeout: '请求超时，请再点一次',
   };
   function joinErr(j) { return JOIN_ERR[j && j.error] || ('加入失败：' + ((j && j.error) || '未知错误')); }
@@ -128,10 +159,22 @@
         btn.disabled = false; btn.textContent = '入座';
         P.token = j.playerToken; P.seat = j.seat; P.name = name;
         P.lastRoleKey = ''; P.shownRoleKey = '';
-        P.joinTries = 0;
+        P.joinTries = 0; P.movedJoinTries = 0;
         savePlayer();
         enterRoom();
         return;
+      }
+      if (j && j.error === 'room_moved' && j.roomId && P.movedJoinTries < 3) {
+        var moved = normRoom(j.roomId);
+        if (moved && moved !== room) {
+          P.movedJoinTries++;
+          P.roomId = moved;
+          $('joinRoomInput').value = moved;
+          if ($('roomLockedCode')) $('roomLockedCode').textContent = moved;
+          btn.disabled = false; btn.textContent = '入座';
+          doJoin();
+          return;
+        }
       }
       // 随机昵称撞名：自动换一个再试（手动输入的昵称则提示）
       if (j && j.error === 'name_taken' && P.autoNick && P.joinTries < 5) {
@@ -170,6 +213,50 @@
     $('pNameText').textContent = P.name || '';
     setNet('ok');
     startPolling();
+  }
+
+  /* 上帝重开房间：旧房间返回 room_moved 后，用原昵称自动入座新房间 */
+  function followMovedRoom(newRoom) {
+    newRoom = normRoom(newRoom || '');
+    if (!newRoom || P.following || newRoom === P.roomId) return;
+    P.following = true;
+    var oldRoom = P.roomId;
+    var name = P.name || $('joinNameInput').value.trim();
+    try { localStorage.removeItem('ww_player_v1_' + oldRoom); } catch (e) {}
+    P.roomId = newRoom;
+    P.token = ''; P.seat = 0; P.version = null; P.state = null;
+    P.lastRoleKey = ''; P.shownRoleKey = ''; P.lastStatus = ''; P.lastRound = 0; P.lastPlayedAt = null;
+    P.flipped = false; P.lastDead = false; P.failCount = 0;
+    if (P.autoTimer) { clearTimeout(P.autoTimer); P.autoTimer = null; }
+    $('pRoomCode').textContent = newRoom;
+    $('joinRoomInput').value = newRoom;
+    if ($('roomLockedCode')) $('roomLockedCode').textContent = newRoom;
+    function failFollow(j) {
+      P.following = false;
+      clearSaved();
+      P.token = ''; P.seat = 0; P.state = null; P.version = null;
+      setRoomLocked(false);
+      $('joinRoomInput').value = P.roomId;
+      showScreen('join');
+      setJoinError(j && j.error === 'name_taken' ? '新房间昵称冲突，请确认昵称后重新入座' : joinErr(j));
+    }
+    WWApi.join(newRoom, name, '').then(function (j) {
+      if (j && j.ok && j.playerToken) {
+        P.following = false;
+        P.token = j.playerToken; P.seat = j.seat; P.name = name;
+        P.joinTries = 0; P.movedJoinTries = 0;
+        savePlayer();
+        enterRoom();
+        toast('房间已更换，已自动进入 ' + newRoom + ' 房间', 3200);
+        return;
+      }
+      if (j && j.error === 'room_moved' && j.roomId && normRoom(j.roomId) && normRoom(j.roomId) !== newRoom) {
+        P.following = false;
+        followMovedRoom(j.roomId);
+        return;
+      }
+      failFollow(j);
+    }, function () { failFollow({ error: 'network' }); });
   }
 
   /* ---------------- 轮询 ---------------- */
@@ -211,6 +298,8 @@
         stopPolling();
         showScreen('join');
         setJoinError('房间不存在或已过期');
+      } else if (j && j.error === 'room_moved' && j.roomId) {
+        followMovedRoom(j.roomId);
       } else {
         P.failCount++;
         setNet(j && j.error === 'timeout' ? 'warn' : 'off');
@@ -238,8 +327,7 @@
       P.flipped = false; P.lastDead = false;
       $('idCard').classList.remove('show-front', 'is-dead');
       $('deadStamp').classList.add('hidden');
-      $('waitSeat').textContent = (P.seat || s.seat || '-') + ' 号';
-      $('waitCount').textContent = (s.playerCount || 0) + ' 人已入座';
+      renderWait(s, false);
       showScreen('wait');
       return;
     }
@@ -266,8 +354,7 @@
     var role = s.myRole && window.WW && WW.ROLES[s.myRole];
     if (!role) {
       // 还没拿到牌（例如网络中途抖动），先留在等待页
-      $('waitSeat').textContent = (P.seat || s.seat || '-') + ' 号';
-      $('waitCount').textContent = (s.playerCount || 0) + ' 人已入座';
+      renderWait(s, true);
       showScreen('wait');
       return;
     }

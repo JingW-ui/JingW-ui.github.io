@@ -152,6 +152,26 @@
     return steps;
   }
 
+  /** 按当前板子构成生成双方获胜规则说明（标准屠边） */
+  function winRuleText(counts) {
+    var c = counts || {};
+    var num = function (k) { return Math.max(0, Math.floor(Number(c[k]) || 0)); };
+    var gods = num('seer') + num('witch') + num('hunter') + num('guard') + num('knight') + num('wolf_child');
+    var villagers = num('villager');
+    var good = '所有狼人阵营出局（含白狼王；狼孩子变狼后计入狼人阵营）。';
+    var wolf;
+    if (villagers > 0 && gods > 0) {
+      wolf = '屠边：所有平民（' + villagers + ' 人）出局，或所有神职/特殊（' + gods + ' 人）出局。';
+    } else if (villagers > 0) {
+      wolf = '屠边：所有平民（' + villagers + ' 人）出局即获胜（本板无神职）。';
+    } else if (gods > 0) {
+      wolf = '屠边：所有神职/特殊（' + gods + ' 人）出局即获胜（本板无平民）。';
+    } else {
+      wolf = '消灭全部好人即获胜。';
+    }
+    return { good: good, wolf: wolf };
+  }
+
   window.WW = window.WW || {};
   window.WW.ROLES = ROLES;
   window.WW.ROLE_ORDER = ORDER;
@@ -165,4 +185,5 @@
   window.WW.checkBoard = checkBoard;
   window.WW.nightSteps = nightSteps;
   window.WW.clampPlayers = clampPlayers;
+  window.WW.winRuleText = winRuleText;
 })();

@@ -52,16 +52,101 @@
 .nick-btn { flex: none; padding: 0 14px; border-radius: 8px; font-size: 13px; border-color: var(--line-2); color: var(--text); }
 
 /* 等待发牌 */
+#waitScreen { justify-content: flex-start; overflow-y: auto; padding-top: 18px; }
 .wait-card {
-  width: min(340px, 100%);
-  padding: 30px 22px;
-  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  width: min(360px, 100%);
+  margin: auto 0;
+  padding: 24px 20px 20px;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
   text-align: center;
 }
-.wait-card h2 { font-size: 16px; color: var(--text); font-weight: 500; }
-.wait-line { font-size: 13px; color: var(--muted); }
-.wait-line strong { color: var(--text); font-size: 17px; font-weight: 600; margin-left: 4px; }
-.wait-sub { font-size: 13px; color: var(--muted); }
+.wait-deck {
+  position: relative;
+  width: 116px; height: 86px;
+  margin-bottom: 8px;
+  animation: waitBreath 2.6s ease-in-out infinite;
+}
+.wait-deck img {
+  position: absolute; left: 50%; top: 4px;
+  width: 54px; aspect-ratio: 2 / 3;
+  object-fit: cover; border-radius: 7px;
+  border: 1px solid var(--line-2);
+  box-shadow: 0 7px 18px rgba(0, 0, 0, .65);
+  transform-origin: 50% 90%;
+}
+.wait-deck img:nth-child(1) { transform: translateX(-50%) translateX(-26px) rotate(-11deg); opacity: .5; }
+.wait-deck img:nth-child(2) { transform: translateX(-50%) translateX(26px) rotate(11deg); opacity: .5; }
+.wait-deck img:nth-child(3) { transform: translateX(-50%); opacity: .96; }
+@keyframes waitBreath {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+.wait-card h2 { font-size: 18px; color: var(--text); font-weight: 700; letter-spacing: .08em; }
+.wait-sub { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+.wait-me {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  max-width: 100%; margin-top: 8px;
+}
+.wait-seat-chip {
+  flex: none;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--text); color: #000;
+  font-size: 13px; font-weight: 800; line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.wait-name {
+  font-size: 16px; font-weight: 600; color: var(--text);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.wait-progress { width: 100%; margin-top: 10px; }
+.wait-progress-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 12px; color: var(--muted);
+}
+.wait-progress-head strong {
+  color: var(--text); font-size: 13px; font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.wait-progress-track {
+  height: 4px; border-radius: 999px; background: #1a1a1a; overflow: hidden;
+}
+.wait-progress-track i {
+  display: block; width: 0; height: 100%;
+  background: var(--text); border-radius: 999px;
+  transition: width .45s ease;
+}
+.wait-roster {
+  width: 100%; margin-top: 10px;
+  max-height: 138px; overflow-y: auto;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
+}
+.wait-player {
+  display: inline-flex; align-items: center; gap: 4px;
+  max-width: 100%;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #0a0a0a;
+  font-size: 12px; color: var(--muted);
+}
+.wait-player b { color: var(--dim, #777); font-weight: 500; font-variant-numeric: tabular-nums; }
+.wait-player.me { background: var(--text); border-color: var(--text); color: #000; font-weight: 700; }
+.wait-player.me b { color: #000; font-weight: 800; }
+.wait-player.bot { border-style: dashed; }
+.wait-player em {
+  font-style: normal; font-size: 10px; font-weight: 600;
+  padding: 0 4px; border-radius: 999px; background: rgba(0, 0, 0, .12);
+}
+.wait-roster-empty { font-size: 12px; color: var(--muted); }
+.wait-foot {
+  margin: 10px 0 0;
+  font-size: 11px; line-height: 1.65; color: var(--dim, #777);
+}
+@media (prefers-reduced-motion: reduce) {
+  .wait-deck { animation: none; }
+}
 
 /* 身份卡：页面只保留卡片本身，尽量放大并居中 */
 #cardScreen {
