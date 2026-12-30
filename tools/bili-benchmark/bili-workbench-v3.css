@@ -712,8 +712,8 @@ body.bui-shell-page.bui-tab-analyze #collGrid .coll-card.active .coll-title { co
 /* 画像页：KPI 去灰底卡片，改为开放数据行 */
 body.bui-shell-page.bui-tab-analyze .bui-panel-kicker { margin: 0 0 8px; font-size: 0.8rem; color: var(--b-muted); }
 body.bui-shell-page.bui-tab-analyze #profileCard { display: block; }
-body.bui-shell-page.bui-tab-analyze #profileCard .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 24px; margin-top: 0; }
-body.bui-shell-page.bui-tab-analyze #monthBody .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 24px; margin-top: 0; }
+body.bui-shell-page.bui-tab-analyze #profileCard .kpi-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0 24px; margin-top: 0; }
+body.bui-shell-page.bui-tab-analyze #monthBody .kpi-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0 24px; margin-top: 0; }
 body.bui-shell-page.bui-tab-analyze #profileCard .kpi,
 body.bui-shell-page.bui-tab-analyze #monthBody .kpi {
   background: transparent !important; border: 0; border-bottom: 1px solid #f1f3f5; border-radius: 0;
@@ -728,6 +728,23 @@ body.bui-shell-page.bui-tab-analyze .bucket-row {
   grid-template-columns: 92px 50px 1fr;
 }
 body.bui-shell-page.bui-tab-analyze .bucket-row:last-child { border-bottom: 0; }
+/* 时长分布与播放中位合并表 */
+body.bui-shell-page.bui-tab-analyze .dur-table { border-top: 1px solid #eef0f3; margin-top: 2px; }
+body.bui-shell-page.bui-tab-analyze .dur-tr {
+  display: grid; grid-template-columns: 104px minmax(0, 1fr) 156px; align-items: center; gap: 16px;
+  padding: 5px 0; border-bottom: 1px solid #f3f4f6; font-size: 0.76rem;
+}
+body.bui-shell-page.bui-tab-analyze .dur-tr:last-child { border-bottom: 0; }
+body.bui-shell-page.bui-tab-analyze .dur-head { color: var(--b-muted); font-size: 0.68rem; padding: 6px 0 5px; border-bottom: 1px solid #eef0f3; }
+body.bui-shell-page.bui-tab-analyze .dur-head span:last-child { text-align: right; }
+body.bui-shell-page.bui-tab-analyze .dur-label { color: var(--b-text2); white-space: nowrap; }
+body.bui-shell-page.bui-tab-analyze .dur-mid { display: flex; align-items: center; gap: 10px; min-width: 0; }
+body.bui-shell-page.bui-tab-analyze .dur-mid .dist-bar { flex: 1; min-width: 40px; height: 10px; border-radius: 3px; background: #f4f5f7; overflow: hidden; }
+body.bui-shell-page.bui-tab-analyze .dur-mid .dist-bar i { display: block; height: 100%; border-radius: 3px; background: rgba(251,114,153,.78); }
+body.bui-shell-page.bui-tab-analyze .dur-mid .dist-val { flex: 0 0 78px; text-align: right; color: var(--b-muted); font-size: 0.7rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+body.bui-shell-page.bui-tab-analyze .dur-med { display: flex; flex-direction: column; align-items: flex-end; text-align: right; color: var(--b-ink); font-weight: 600; font-size: 0.76rem; line-height: 1.25; white-space: nowrap; font-variant-numeric: tabular-nums; }
+body.bui-shell-page.bui-tab-analyze .dur-med small { color: var(--b-muted); font-size: 0.64rem; font-weight: 400; }
+body.bui-shell-page.bui-tab-analyze .dur-med .muted { color: var(--b-muted); font-weight: 400; }
 body.bui-shell-page.bui-tab-analyze .dist-bar { height: 12px; border-radius: 3px; background: #f4f5f7; }
 body.bui-shell-page.bui-tab-analyze .dist-bar i { border-radius: 3px; background: rgba(251,114,153,.78); }
 body.bui-shell-page.bui-tab-analyze .word-chip { background: #f5f6f8; border: 0; border-radius: 6px; color: var(--b-text2); font-weight: 500; }
@@ -744,6 +761,10 @@ body.bui-shell-page.bui-tab-analyze #packCard .sec-head h2 { color: var(--b-ink)
 body.bui-shell-page.bui-tab-analyze .pack-preview { border: 0; border-radius: 8px; background: #f6f7f9; }
 
 /* 加载态：加载信息已融入骨架屏资料头左上，不再单独占一行 */
+
+@media (max-width: 1360px) {
+  body.bui-shell-page.bui-tab-analyze #monthBody .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 24px; }
+}
 
 @media (max-width: 960px) {
   body.bui-shell-page.bui-tab-analyze .bui-an-inner { margin: 2px 0 0; max-width: none; }
@@ -787,5 +808,10 @@ body.bui-shell-page.bui-tab-analyze .pack-preview { border: 0; border-radius: 8p
   body.bui-shell-page.bui-tab-analyze .bui-vcard-grid.vcard-grid-low { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   body.bui-shell-page.bui-tab-analyze #profileCard .kpi-grid,
   body.bui-shell-page.bui-tab-analyze #monthBody .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
+  body.bui-shell-page.bui-tab-analyze #profileCard .kpi:last-child:nth-child(odd) { grid-column: 1 / -1; }
   body.bui-shell-page.bui-tab-analyze .kpi .k-val { font-size: 1.12rem; }
+  body.bui-shell-page.bui-tab-analyze .dur-tr { grid-template-columns: 72px minmax(0, 1fr) 96px; gap: 8px; font-size: 0.7rem; }
+  body.bui-shell-page.bui-tab-analyze .dur-mid { gap: 6px; }
+  body.bui-shell-page.bui-tab-analyze .dur-mid .dist-val { flex-basis: 68px; font-size: 0.64rem; }
+  body.bui-shell-page.bui-tab-analyze .dur-head { font-size: 0.64rem; }
 }

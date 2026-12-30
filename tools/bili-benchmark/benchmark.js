@@ -1202,8 +1202,8 @@ function renderProfile() {
   const p = state.profile, s = state.profileStats, ms = state.monthStats;
   if (!p || !s) return;
   const official = p.official ? '<span class="pf-badge official" title="' + esc(p.official) + '">✓ ' + esc(p.official.length > 12 ? p.official.slice(0, 12) + '…' : p.official) + '</span>' : '';
-  const meta = (ms && ms.meta) || state.fetchMeta || {};
-  const truncated = !!meta.truncated;
+  const freq = s.count30 ? (s.count30 / 30 * 7).toFixed(1) + '条/周' : '';
+  const countSub = [momDesc(ms || s), freq].filter(Boolean).join(' · ');
   const html = ''
     + '<div class="profile-top">'
     +   '<img class="pf-avatar" src="' + esc(p.face) + '" referrerpolicy="no-referrer" alt="">'
@@ -1214,26 +1214,20 @@ function renderProfile() {
     +   '</div>'
     + '</div>'
     + '<div class="kpi-grid">'
-    +   kpi('粉丝数', fmtNum(p.fans), '', 'B 站实时')
-    +   kpi('投稿总数', fmtExact(state.videoTotal), '条', '')
-    +   kpi('近 30 天投稿', String(s.count30), '条', momDesc(ms || s))
+    +   kpi('近 30 天投稿', String(s.count30), '条', countSub)
     +   kpi('近 30 天均播放', s.count30 ? fmtNum(s.avgPlay) : '—', '', s.count30 ? '基于 ' + s.count30 + ' 条投稿' : '近 30 天暂无投稿')
     +   kpi('近 30 天中位播放', s.count30 ? fmtNum(s.medianPlay) : '—', '', s.count30 ? '最高 ' + fmtNum(s.maxPlay) : '')
-    +   kpi('近 30 天爆款', String(s.hitCount), '条', '播放 ≥ 近 30 天中位数 2 倍')
+    +   kpi('近 30 天爆款', String(s.hitCount), '条', '≥ 中位数 2 倍')
     +   kpi('近 30 天互动率', s.interactRate.toFixed(1), '%', '（弹幕+评论）/ 播放')
-    +   kpi('更新频率', s.count30 ? (s.count30 / 30 * 7).toFixed(1) : '0', '条/周', s.count30 ? '近 30 天折算' : '近 30 天暂无投稿')
-    + '</div>'
-    + '<div class="basis-note">* 以上均按滚动近 30 天统计，基于已拉取 ' + fmtExact((meta.fetched || state.videos.length)) + ' 条投稿（' + (meta.pages || 1) + ' 页' + (meta.coveredDays ? '，覆盖约 ' + Math.round(meta.coveredDays) + ' 天' : '') + '）' + (truncated ? '，已达 ' + FETCH_MAX_PAGES + ' 页拉取上限，更早数据未完整覆盖' : '') + '；置顶老视频不计入 30 天窗口。顶部总播放/获赞为 B 站账号累计口径，均播放只代表近 30 天窗口。</div>';
+    + '</div>';
   $('profileCard').innerHTML = html;
 }
 
 function renderMonthCard() {
   const box = $('monthBody');
-  const countEl = $('monthCount');
   const ms = state.monthStats;
   if (!box) return;
-  if (!ms) { box.innerHTML = '<div class="empty-note">暂无投稿数据</div>'; if (countEl) countEl.textContent = ''; return; }
-  if (countEl) countEl.textContent = '近 30 天 ' + ms.count30 + ' 条';
+  if (!ms) { box.innerHTML = '<div class="empty-note">暂无投稿数据</div>'; return; }
 
   const kpiHtml = '<div class="kpi-grid">'
     + kpi('更新间隔', ms.medGap != null ? fmtDays(ms.medGap) : '—', '', ms.avgGap != null ? '中位 · 平均 ' + fmtDays(ms.avgGap) + ' · 最长断更 ' + fmtDays(ms.maxGap) : (ms.count30 === 1 ? '仅 1 条投稿，无法计算间隔' : '近 30 天暂无投稿'))
@@ -1250,19 +1244,22 @@ function renderMonthCard() {
     html += '<div class="empty-note">近 30 天没有投稿，时长分布和发布热力为空；可到下方「近期投稿」切到近 60 天或全部已拉取查看历史数据。</div>';
   } else {
     const maxB = Math.max.apply(null, ms.buckets.map(function (b) { return b.count; })) || 1;
-    const durHtml = '<div class="dist-list">' + ms.buckets.map(function (b) {
-      const w = Math.round(b.count / maxB * 100);
-      const val = b.count ? b.count + ' 条 · ' + Math.round(b.pct) + '%' : '0 条';
-      return '<div class="dist-row dur-row"><span class="dist-label">' + esc(b.label) + '</span><span class="dist-bar"><i style="width:' + w + '%"></i></span><span class="dist-val">' + esc(val) + '</span></div>';
-    }).join('') + '</div>';
-    const playHtml = '<div class="bucket-list">' + ms.buckets.map(function (b) {
-      const val = b.count ? '中位 ' + fmtNum(b.medPlay) + (b.count < 3 ? '（样本少）' : '') : '—';
-      return '<div class="bucket-row"><span>' + esc(b.label) + '</span><span class="bucket-count">' + b.count + ' 条</span><span class="bucket-val">' + esc(val) + '</span></div>';
-    }).join('') + '</div>';
-    html += '<div class="month-grid-2">'
-      + '<div><div class="month-block-title">时长分布 <span class="hint">近 30 天每条投稿的时长分档</span></div>' + durHtml + '</div>'
-      + '<div><div class="month-block-title">各时长档播放中位 <span class="hint">哪种长度更吃香</span></div>' + playHtml + '</div>'
+    const durHtml = '<div class="dur-table">'
+      + '<div class="dur-tr dur-head"><span>时长档</span><span>投稿分布</span><span>播放中位</span></div>'
+      + ms.buckets.map(function (b) {
+        const w = Math.round(b.count / maxB * 100);
+        const val = b.count ? b.count + ' 条 · ' + Math.round(b.pct) + '%' : '0 条';
+        const med = b.count
+          ? '<span class="dur-med-val">' + fmtNum(b.medPlay) + '</span>' + (b.count < 3 ? '<small>样本少</small>' : '')
+          : '<span class="dur-med-val muted">—</span>';
+        return '<div class="dur-tr">'
+          + '<span class="dur-label">' + esc(b.label) + '</span>'
+          + '<span class="dur-mid"><span class="dist-bar"><i style="width:' + w + '%"></i></span><span class="dist-val">' + esc(val) + '</span></span>'
+          + '<span class="dur-med">' + med + '</span>'
+          + '</div>';
+      }).join('')
       + '</div>';
+    html += '<div class="month-block"><div class="month-block-title">时长分布与播放中位 <span class="hint">近 30 天投稿时长分档 · 哪种长度更吃香</span></div>' + durHtml + '</div>';
   }
 
   // 30 天投稿日历
@@ -1309,13 +1306,14 @@ function renderMonthCard() {
   const wordHtml = ms.topWords.length
     ? '<div class="word-chips">' + ms.topWords.map(function (w) { return '<span class="word-chip">' + esc(w.word) + '<small>×' + w.count + '</small></span>'; }).join('') + '</div>'
     : '<div class="empty-note" style="padding:4px 0">近 30 天标题词较分散，暂无重复出现的高频词。</div>';
-  const facts = '<div class="month-facts">平均标题字数 <b>' + (ms.count30 ? ms.titleAvgLen.toFixed(1) : '—') + '</b> 字'
-    + (ms.topWeekday ? ' · 最常发布：<b>' + esc(ms.topWeekday) + '</b>（' + ms.topWeekdayN + ' 条）' : '')
-    + (ms.topSlot ? ' · 高频时段：<b>' + esc(ms.topSlot) + '</b>（' + ms.topSlotN + ' 条）' : '')
+  const facts = '<div class="month-facts">'
+    + (ms.topWeekday ? '最常发布：<b>' + esc(ms.topWeekday) + '</b>（' + ms.topWeekdayN + ' 条）' : '')
+    + (ms.topWeekday && ms.topSlot ? ' · ' : '')
+    + (ms.topSlot ? '高频时段：<b>' + esc(ms.topSlot) + '</b>（' + ms.topSlotN + ' 条）' : '')
     + '</div>';
   html += '<div class="month-grid-2">'
     + '<div><div class="month-block-title">发布时间热力 <span class="hint">周几 × 时段 · 悬停看条数</span></div><div class="heat-scroll">' + heatHtml + '</div></div>'
-    + '<div><div class="month-block-title">标题高频词 <span class="hint">近 30 天出现 ≥2 次</span></div>' + wordHtml + facts + '</div>'
+    + '<div><div class="month-block-title">标题高频词 <span class="hint">近 30 天出现 ≥2 次</span></div>' + wordHtml + ((ms.topWeekday || ms.topSlot) ? facts : '') + '</div>'
     + '</div>';
 
   // Top / 低播放
@@ -1336,11 +1334,12 @@ function renderMonthCard() {
   }
 
   const meta = ms.meta || state.fetchMeta || {};
-  let note = '* 近 30 天按滚动 30 天统计（截至 ' + fmtDate(ms.nowSec) + '），基于已拉取 ' + fmtExact(meta.fetched || state.videos.length) + ' 条投稿、' + (meta.pages || '—') + ' 页'
-    + (meta.coveredDays ? '，覆盖约 ' + Math.round(meta.coveredDays) + ' 天' : '') + '；置顶老视频不计入 30 天窗口。';
-  if (meta.truncated) note += '该 UP 主投稿量较大，已达最多 ' + FETCH_MAX_PAGES + ' 页上限，前 30 天对比可能不完整。';
+  let note = '* 滚动近 30 天口径（截至 ' + fmtDate(ms.nowSec) + '），基于已拉取 ' + fmtExact(meta.fetched || state.videos.length) + ' 条投稿、' + (meta.pages || '—') + ' 页'
+    + (meta.coveredDays ? '（覆盖约 ' + Math.round(meta.coveredDays) + ' 天）' : '')
+    + '；置顶老视频不计入，顶部总播放/获赞为账号累计口径。';
+  if (meta.truncated) note += '已达最多 ' + FETCH_MAX_PAGES + ' 页拉取上限，前 30 天对比可能不完整。';
   if (!ms.prevComplete) note += '前 30 天区间未完整覆盖，环比仅供参考。';
-  note += '点赞/投币/收藏/分享需逐条额外请求，本卡暂未计入。';
+  note += '点赞/投币/收藏/分享需逐条额外请求，暂未计入。';
   html += '<div class="month-note">' + esc(note) + '</div>';
 
   box.innerHTML = html;
