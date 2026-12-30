@@ -13,7 +13,7 @@
   <link rel="manifest" href="manifest.json?v=20261227a">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
   <link rel="stylesheet" href="css/base.css?v=20261224g">
-  <link rel="stylesheet" href="css/host.css?v=20261224g">
+  <link rel="stylesheet" href="css/host.css?v=20261231b">
 </head>
 <body class="host-body">
   <header class="topbar">
@@ -25,6 +25,7 @@
       <span id="netBadge" class="badge ok">已连接</span>
       <button id="btnGalleryTop" class="icon-btn" data-open-gallery>图鉴</button>
       <button id="btnSettingsTop" class="icon-btn hidden">设置</button>
+      <button id="btnQuickNext" class="icon-btn hidden">下一把</button>
       <button id="btnMore" class="icon-btn hidden">更多</button>
     </div>
   </header>
@@ -51,8 +52,15 @@
   <section id="lobbyScreen" class="screen hidden">
     <div class="lobby-wrap">
       <div class="lobby-qr-head">
-        <span class="lobby-eyebrow">扫码入座</span>
+        <span id="lobbyEyebrow" class="lobby-eyebrow">扫码入座</span>
         <button id="btnQrToggle" type="button" class="link-btn qr-toggle">收起</button>
+      </div>
+      <div class="shuffle-stage" aria-hidden="true">
+        <span class="scard" style="--i:0">?</span>
+        <span class="scard" style="--i:1">?</span>
+        <span class="scard" style="--i:2">?</span>
+        <span class="scard" style="--i:3">?</span>
+        <span class="scard" style="--i:4">?</span>
       </div>
       <div class="qr-box"><div id="qrTarget" class="qr-code"></div></div>
       <div class="lobby-code">
@@ -72,7 +80,7 @@
     </div>
     <div class="lobby-foot">
       <p id="startHint" class="hint"></p>
-      <button id="btnStart" class="btn big block">开始游戏</button>
+      <button id="btnStart" class="btn big block">开始发牌</button>
     </div>
   </section>
 
@@ -98,7 +106,7 @@
           <button id="btnNextGame" type="button" class="btn big">再来一局</button>
           <button id="btnReopen2" type="button" class="btn big ghost">重开房间</button>
           <button id="btnReplayWin" type="button" class="btn big ghost">播报结果</button>
-          <button id="btnReset2" type="button" class="btn big ghost dim">重置房间</button>
+          <button id="btnReset2" type="button" class="btn big ghost dim">回到大厅</button>
         </div>
       </div>
     </div>
@@ -128,7 +136,9 @@
           <label class="field"><span>称呼</span><input id="setHostName" class="input" maxlength="12"></label>
           <label class="field"><span>人数上限</span><input id="setMaxPlayers" class="input" type="number" min="2" max="20"></label>
           <label class="switch-row"><input type="checkbox" id="setLocked"><span>锁定房间</span></label>
+          <label class="switch-row"><input type="checkbox" id="setMinimal"><span>精简模式（只发牌与提词，不记牌）</span></label>
         </div>
+        <p class="hint" style="margin:-4px 0 0;line-height:1.5">小于 8 人默认开启精简模式，8 人及以上自动关闭并恢复完整记牌；也可手动开关。</p>
         <p id="settingsError" class="form-error hidden"></p>
         <hr class="sep">
         <button id="btnSettingsReopen" type="button" class="btn ghost block">新开房间（重新扫码）</button>
@@ -149,6 +159,7 @@
         <button id="moreClose" class="icon-btn" aria-label="关闭">✕</button>
       </div>
       <div class="sheet-list">
+        <button type="button" class="sheet-btn hidden" data-more="next">下一把（相同板子）</button>
         <button type="button" class="sheet-btn" data-more="flow">流程设置</button>
         <button type="button" class="sheet-btn" data-more="history">历史节点</button>
         <button type="button" class="sheet-btn" id="moreAutoNarr" data-more="autonarr">自动播报：开</button>
@@ -159,7 +170,7 @@
         <button type="button" class="sheet-btn" data-more="finish_wolf">狼人胜利</button>
         <button type="button" class="sheet-btn" data-more="finish_good">好人胜利</button>
         <button type="button" class="sheet-btn dim" data-more="reopen">重开房间（重新扫码）</button>
-        <button type="button" class="sheet-btn dim" data-more="reset">重置房间</button>
+        <button type="button" class="sheet-btn dim" data-more="reset">回到大厅</button>
       </div>
     </div>
   </div>
@@ -252,7 +263,7 @@
   <script src="js/audio.js?v=20261224j"></script>
   <script src="js/qrcode-generator.js?v=20261224g"></script>
   <script src="js/gallery.js?v=20261224g"></script>
-  <script src="js/host.js?v=20261230a"></script>
+  <script src="js/host.js?v=20261231b"></script>
   <script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.)/.test(location.hostname))) { addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }</script>
 </body>
 </html>

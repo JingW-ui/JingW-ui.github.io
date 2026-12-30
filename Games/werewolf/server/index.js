@@ -302,7 +302,7 @@ function newLobbyState(roomId, hostName) {
     winner: null,
     board: null,
     game: null,
-    settings: { auto: true, manual: null },
+    settings: { auto: true, manual: null, minimal: true, flow: null },
     playedAt: null,
     players: [],
   };
@@ -431,8 +431,18 @@ async function apiAction(client, body) {
     switch (action) {
       case 'updateSettings': {
         const s = body.settings || {};
-        const next = Object.assign({ auto: true, manual: null }, state.settings || {});
+        const next = Object.assign({ auto: true, manual: null, minimal: true, flow: null }, state.settings || {});
         if (typeof s.auto === 'boolean') next.auto = s.auto;
+        if (typeof s.minimal === 'boolean') next.minimal = s.minimal;
+        if (s.flow === null) {
+          next.flow = null;
+        } else if (s.flow && typeof s.flow === 'object' && !Array.isArray(s.flow)) {
+          const flow = {};
+          if (s.flow.order === 'guard_first' || s.flow.order === 'wolf_first') flow.order = s.flow.order;
+          if (typeof s.flow.witchSelfSave === 'boolean') flow.witchSelfSave = s.flow.witchSelfSave;
+          if (typeof s.flow.sameGuardSaveDies === 'boolean') flow.sameGuardSaveDies = s.flow.sameGuardSaveDies;
+          next.flow = flow;
+        }
         if (s.manual === null) {
           next.manual = null;
         } else if (s.manual && typeof s.manual === 'object') {

@@ -9,6 +9,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var NIGHT_VOL = 0.22;
   var DAY_VOL = 0.22;
+  var MINIMAL_THRESHOLD = 8;
 
   var H = {
     roomId: '', godToken: '',
@@ -33,6 +34,12 @@
     narrToken: 0,             // 播报序号：切步/停止后丢弃旧回调
     lastStepKey: '',          // 上一步提词 key，用于轻微淡入过渡
     progressTab: 'flow',      // 进度弹层当前页签：flow / history
+    lastCount: null,          // 上一次同步到的入座人数，用于跨 8 人阈值自动切换精简模式
+    minimalSyncing: false,
+    minimalPending: null,
+    shuffling: false,         // 回到大厅后的洗牌动画中
+    shuffleJustFinished: false,
+    shuffleTimer: null,
   };
 
   /* ---------------- 小工具 ---------------- */
@@ -74,6 +81,28 @@
   }
 
   function playerCount() { return (H.room && H.room.players) ? H.room.players.length : 0; }
+  function isMinimal(r) {
+    r = r || H.room;
+    if (!r) return false;
+    var s = r.settings || {};
+    return typeof s.minimal === 'boolean' ? s.minimal : playerCount() < MINIMAL_THRESHOLD;
+  }
+  function applySavedFlow(g, r) {
+    var f = r && r.settings && r.settings.flow;
+    if (!g || !f || typeof f !== 'object') return g;
+    if (f.order === 'guard_first' || f.order === 'wolf_first') g.rules.order = f.order;
+    if (typeof f.witchSelfSave === 'boolean') g.rules.witchSelfSave = f.witchSelfSave;
+    if (typeof f.sameGuardSaveDies === 'boolean') g.rules.sameGuardSaveDies = f.sameGuardSaveDies;
+    return g;
+  }
+  function currentFlowRules(g) {
+    if (!g || !g.rules) return null;
+    return {
+      order: g.rules.order,
+      witchSelfSave: !!g.rules.witchSelfSave,
+      sameGuardSaveDies: !!g.rules.sameGuardSaveDies,
+    };
+  }
 
   function boardText(counts) {
     var parts = [];
@@ -117,7 +146,7 @@
     var r = H.room;
     if (!r) return WWFlow.initial({});
     if (force || !r.game) {
-      r.game = WWFlow.initial(flowCounts());
+      r.game = applySavedFlow(WWFlow.initial(flowCounts()), r);
       if ((r.round || 0) > 0) r.game.round = r.round;
       H.gameFresh = true;
       return r.game;
@@ -126,9 +155,32 @@
     return r.game;
   }
 
+  /* 精简模式：沿用流程顺序与报词语，但去掉骑士决斗等记牌操作 */
+  function minimalSteps(r) {
+    var g0 = applySavedFlow(WWFlow.initial(flowCounts()), r);
+    return WWFlow.buildSteps(flowCounts(), g0, flowPlayers()).filter(function (s) { return s.action !== 'knight'; });
+  }
+
   /* 当前停在哪一句：服务端 line 就是当前提词；steps 随流程状态与顺序模板变化 */
   function currentPos() {
     var r = H.room || {};
+    var minimal = r && H.room && isMinimal(r);
+    if (minimal) {
+      var g0 = applySavedFlow(WWFlow.initial(flowCounts()), r);
+      var steps0 = minimalSteps(r);
+      var line0 = String(r.line || '').trim();
+      var idx0 = 0;
+      var matched0 = false;
+      for (var j = 0; j < steps0.length; j++) {
+        if (steps0[j].text === line0) { idx0 = j; matched0 = true; break; }
+      }
+      if (!matched0 && /^昨晚/.test(line0)) {
+        for (var k0 = 0; k0 < steps0.length; k0++) {
+          if (steps0[k0].key === 'day_break') { idx0 = k0; break; }
+        }
+      }
+      return { steps: steps0, idx: idx0, game: g0, minimal: true };
+    }
     var g = ensureGame();
     var steps = WWFlow.buildSteps(flowCounts(), g, flowPlayers());
     var line = String(r.line || '').trim();
@@ -162,13 +214,17 @@
    */
   function queueFlowSync(deaths) {
     var r = H.room; if (!r || r.status !== 'playing') return;
-    var g = ensureGame();
+    var minimal = isMinimal(r);
+    var g = minimal ? null : ensureGame();
     var pos = currentPos();
     var st = pos.steps[pos.idx];
     H.pending = ++H.stepSeq;
     H.gameFresh = false;
-    H.syncPayload = { phase: st.phase, round: r.round || 1, line: st.text, game: g };
-    if (deaths && deaths.length) H.syncPayload.deaths = deaths.slice();
+    H.syncPayload = { phase: st.phase, round: r.round || 1, line: st.text };
+    if (!minimal && g) {
+      H.syncPayload.game = g;
+      if (deaths && deaths.length) H.syncPayload.deaths = deaths.slice();
+    }
     H.syncAttempt = 0;
     H.syncFailToastShown = false;
     if (H.syncTimer) { clearTimeout(H.syncTimer); H.syncTimer = null; }
@@ -184,6 +240,8 @@
     $('playScreen').classList.toggle('hidden', lobby);
     $('btnSettingsTop').classList.toggle('hidden', !lobby);
     $('btnMore').classList.toggle('hidden', lobby);
+    var quickNext = $('btnQuickNext');
+    if (quickNext) quickNext.classList.toggle('hidden', !(r.status === 'playing' && isMinimal(r)));
     $('topRoomCode').textContent = lobby ? '' : '房间 ' + H.roomId;
     $('topRoomCode').classList.toggle('hidden', lobby);
     if (lobby) renderLobby(); else renderPlay();
@@ -196,6 +254,7 @@
   function renderLobby() {
     var r = H.room;
     var n = playerCount();
+    var minimal = isMinimal(r);
     if (n >= 10 && !H.qrTouched) H.qrCollapsed = true;
     $('roomCodeText').textContent = H.roomId;
     $('playerCountText').textContent = n + ' / ' + (r.maxPlayers || WW.MAX_PLAYERS);
@@ -206,7 +265,13 @@
       lockBtn.classList.toggle('active', !!r.locked);
     }
     var wrap = document.querySelector('.lobby-wrap');
-    if (wrap) wrap.classList.toggle('qr-collapsed', !!H.qrCollapsed);
+    if (wrap) {
+      wrap.classList.toggle('qr-collapsed', !!H.qrCollapsed);
+      wrap.classList.toggle('shuffling', !!H.shuffling);
+      wrap.classList.toggle('shuffle-done', !!H.shuffleJustFinished && !H.shuffling);
+    }
+    var eyebrow = $('lobbyEyebrow');
+    if (eyebrow) eyebrow.textContent = H.shuffling ? '正在洗牌' : '扫码入座';
     var qt = $('btnQrToggle');
     if (qt) qt.textContent = H.qrCollapsed ? '展开二维码' : '收起二维码';
 
@@ -217,12 +282,16 @@
     }).join('');
 
     var b = currentBoard();
-    $('lobbyBoardText').textContent = b.valid ? ('本局板子 · ' + n + ' 人：' + boardText(b.counts)) : '';
+    var boardLine = b.valid ? ('本局板子 · ' + n + ' 人：' + boardText(b.counts)) : '';
+    if (b.valid && n >= 2) boardLine += (minimal ? ' · 精简模式（只发牌+提词）' : ' · 完整模式（自动记牌）');
+    $('lobbyBoardText').textContent = boardLine;
     var reasons = [];
-    if (n < 2) reasons.push('至少 2 人入座');
+    if (H.shuffling) reasons.push('正在洗牌，完成后即可发牌');
+    else if (n < 2) reasons.push('至少 2 人入座');
     else if (!b.valid) reasons.push(b.reason);
-    $('btnStart').disabled = reasons.length > 0;
-    $('startHint').textContent = reasons.join('；');
+    $('btnStart').disabled = reasons.length > 0 || H.shuffling;
+    $('btnStart').textContent = H.shuffling ? '洗牌中…' : '开始发牌';
+    $('startHint').textContent = reasons.join('；') || (H.shuffleJustFinished && !H.shuffling ? '牌堆已洗好，点击「开始发牌」' : '');
   }
 
   function finishRosterHtml(r) {
@@ -260,18 +329,22 @@
     }
     $('finishActions').classList.add('hidden');
     $('cueActions').classList.remove('hidden');
+    var minimal = isMinimal(r);
     var pos = currentPos();
     var g = pos.game;
     var st = pos.steps[pos.idx];
     var night = st.phase === 'night';
     var round = r.round || 1;
-    $('stageMeta').textContent = (night ? '第 ' + round + ' 夜' : '第 ' + round + ' 天') + ' · ' + (pos.idx + 1) + ' / ' + pos.steps.length;
+    $('stageMeta').textContent = (night ? '第 ' + round + ' 夜' : '第 ' + round + ' 天') + ' · ' + (pos.idx + 1) + ' / ' + pos.steps.length + (minimal ? ' · 精简模式' : '');
+    $('flowHint').classList.toggle('hidden', minimal);
     $('flowHint').textContent = '流程设置';
     $('cueText').textContent = st.text;
-    var seatsLine = roleSeatsText(st, g, flowPlayers());
+    var seatsLine = minimal ? '' : roleSeatsText(st, g, flowPlayers());
     var metaEl = $('roleMeta');
-    metaEl.textContent = seatsLine;
-    metaEl.classList.toggle('hidden', !seatsLine);
+    metaEl.textContent = minimal ? '精简模式 · 只发牌与提词，不记牌' : seatsLine;
+    metaEl.classList.toggle('hidden', !minimal && !seatsLine);
+    if (minimal) metaEl.classList.add('cue-role-minimal');
+    else metaEl.classList.remove('cue-role-minimal');
     if (H.lastStepKey !== st.key) {
       H.lastStepKey = st.key;
       var inner = document.querySelector('.director-inner');
@@ -281,15 +354,16 @@
         inner.classList.add('step-fade');
       }
     }
-    var canPrev = pos.idx > 0 && st.key !== 'day_break' && st.key !== 'dawn_report';
+    var canPrev = !minimal && pos.idx > 0 && st.key !== 'day_break' && st.key !== 'dawn_report';
     $('btnPrev').classList.toggle('hidden', !canPrev);
-    $('btnNext').disabled = !WWFlow.stepResolved(g, st, flowPlayers());
-    var hasPanel = renderActionPanel(st, g, pos);
+    $('btnNext').disabled = !minimal && !WWFlow.stepResolved(g, st, flowPlayers());
+    var hasPanel = minimal ? false : renderActionPanel(st, g, pos);
+    if (minimal) $('actionPanel').innerHTML = '';
     $('director').classList.toggle('has-panel', hasPanel);
     $('actionPanel').classList.toggle('hidden', !hasPanel);
     updateNarrButton();
     renderAmbient();
-    if (H.gameFresh) scheduleFreshGameSync();
+    if (!minimal && H.gameFresh) scheduleFreshGameSync();
   }
 
   /* 当前步骤对应的角色座位号（标题下紧凑一行，免去反复翻全场身份） */
@@ -690,10 +764,12 @@
     if (s.manual && typeof s.manual === 'object') {
       WW.ROLE_ORDER.forEach(function (k) { manual[k] = Math.max(0, Math.floor(Number(s.manual[k]) || 0)); });
     }
-    H.draft = { mode: isManual ? 'manual' : 'auto', manual: manual, hostName: r.hostName || '上帝', maxPlayers: r.maxPlayers || WW.MAX_PLAYERS, locked: !!r.locked };
+    var minimal = typeof s.minimal === 'boolean' ? s.minimal : (n < MINIMAL_THRESHOLD);
+    H.draft = { mode: isManual ? 'manual' : 'auto', manual: manual, hostName: r.hostName || '上帝', maxPlayers: r.maxPlayers || WW.MAX_PLAYERS, locked: !!r.locked, minimal: minimal };
     $('setHostName').value = H.draft.hostName;
     $('setMaxPlayers').value = H.draft.maxPlayers;
     $('setLocked').checked = H.draft.locked;
+    $('setMinimal').checked = H.draft.minimal;
     $('settingsError').classList.add('hidden');
     H.modalOpen = true;
     $('settingsModal').classList.remove('hidden');
@@ -749,6 +825,7 @@
     var hostName = $('setHostName').value.trim() || '上帝';
     var maxPlayers = Math.floor(Number($('setMaxPlayers').value));
     var locked = $('setLocked').checked;
+    var minimal = $('setMinimal').checked;
     var err = '';
     if (!isFinite(maxPlayers) || maxPlayers < WW.MIN_PLAYERS || maxPlayers > WW.MAX_PLAYERS) err = '房间人数上限需在 ' + WW.MIN_PLAYERS + '–' + WW.MAX_PLAYERS + ' 之间';
     else if (maxPlayers < n) err = '人数上限不能小于已入座人数（' + n + '）';
@@ -763,7 +840,7 @@
       manualPayload = {};
       WW.ROLE_ORDER.forEach(function (k) { if (d.manual[k] > 0) manualPayload[k] = d.manual[k]; });
     }
-    var settings = { auto: d.mode === 'auto', manual: manualPayload, hostName: hostName, maxPlayers: maxPlayers, locked: locked };
+    var settings = { auto: d.mode === 'auto', manual: manualPayload, hostName: hostName, maxPlayers: maxPlayers, locked: locked, minimal: minimal };
     WWApi.action(H.roomId, H.godToken, 'updateSettings', { settings: settings }).then(function (j) {
       if (j && j.ok) {
         if (j.room) H.room = j.room;
@@ -779,6 +856,42 @@
   function applyRoom(j) {
     if (j && j.room) H.room = j.room;
     if (j && typeof j.version === 'number') H.version = j.version;
+    maybeAutoMinimal();
+  }
+  /* 人数跨过 8 人阈值时自动切精简：< 8 精简，>= 8 完整记牌；同区间内不覆盖手动开关 */
+  function maybeAutoMinimal() {
+    var r = H.room; if (!r) return;
+    var n = playerCount();
+    if (H.lastCount == null) { H.lastCount = n; return; }
+    if (H.lastCount === n) return;
+    var prev = H.lastCount;
+    H.lastCount = n;
+    if ((prev < MINIMAL_THRESHOLD) === (n < MINIMAL_THRESHOLD)) return;
+    var want = n < MINIMAL_THRESHOLD;
+    var cur = (r.settings && typeof r.settings.minimal === 'boolean') ? r.settings.minimal : (prev < MINIMAL_THRESHOLD);
+    if (cur === want) return;
+    r.settings = r.settings || {};
+    r.settings.minimal = want;
+    if (H.minimalSyncing) { H.minimalPending = want; return; }
+    syncMinimalToServer(want);
+  }
+  function syncMinimalToServer(want) {
+    if (!H.roomId || !H.godToken) return;
+    var roomId = H.roomId, token = H.godToken;
+    H.minimalSyncing = true;
+    WWApi.action(roomId, token, 'updateSettings', { settings: { minimal: want } }).then(function (j) {
+      H.minimalSyncing = false;
+      if (roomId === H.roomId) {
+        if (j && j.ok) {
+          applyRoom(j);
+          renderAll();
+        }
+        var p = H.minimalPending; H.minimalPending = null;
+        if (p != null && p !== want) syncMinimalToServer(p);
+      }
+    }, function () {
+      H.minimalSyncing = false;
+    });
   }
   function refreshState() {
     if (H.syncing || !H.roomId || !H.godToken) return;
@@ -810,6 +923,7 @@
   }
 
   function doStart() {
+    if (H.shuffling) { toast('正在洗牌，稍候再发牌'); return; }
     var n = playerCount(); var b = currentBoard();
     if (!b.valid || !b.roles) { toast(b.reason || '板子还没配好'); return; }
     var chk = WW.checkBoard(b.roles, n);
@@ -818,6 +932,8 @@
     WWAudio.unlock();
     action('start', { roles: chk.roles }).then(function (j) {
       if (j && j.ok) {
+        H.shuffleJustFinished = false;
+        if (isMinimal(H.room)) H.gameFresh = false;
         stopNarration();
         WWAudio.ambientStart('night_ambience', NIGHT_VOL);
         renderAmbient();
@@ -899,15 +1015,19 @@
   /* 切到某一句提词：本地立即更新（不等网络），后台整步同步给服务端（玩家手机字幕跟着变） */
   function enterStep(step, round) {
     var r = H.room; if (!r) return;
-    var g = ensureGame();
+    var minimal = isMinimal(r);
+    var g = null;
     var deaths = null;
     stopNarration();
-    // 进入「天亮了」时自动结算本夜；结算幂等，重复进入不会重复扣药/标记出局
-    if (step.key === 'day_break') {
-      var out = WWFlow.resolveDawn(g, r.players, round);
-      if (out.newlyResolved) {
-        deaths = out.deaths;
-        markLocalDead(deaths);
+    if (!minimal) {
+      g = ensureGame();
+      // 进入「天亮了」时自动结算本夜；结算幂等，重复进入不会重复扣药/标记出局
+      if (step.key === 'day_break') {
+        var out = WWFlow.resolveDawn(g, r.players, round);
+        if (out.newlyResolved) {
+          deaths = out.deaths;
+          markLocalDead(deaths);
+        }
       }
     }
     WWAudio.unlock();
@@ -929,6 +1049,16 @@
     var g = pos.game;
     var round = r.round || 1;
     var cur = pos.steps[pos.idx];
+    if (isMinimal(r)) {
+      vibrate();
+      if (dir > 0) {
+        if (pos.idx + 1 < pos.steps.length) enterStep(pos.steps[pos.idx + 1], round);
+        else enterStep(pos.steps[0], round + 1);
+      } else if (dir < 0 && pos.idx > 0) {
+        enterStep(pos.steps[pos.idx - 1], round);
+      }
+      return;
+    }
     if (dir > 0) {
       if (!WWFlow.stepResolved(g, cur, flowPlayers())) {
         toast('请先选择目标，或点击空过');
@@ -955,6 +1085,7 @@
     if (!st) return [];
     if (st.key === 'day_break') {
       var items = [{ narr: 'day_break' }];
+      if (isMinimal()) return items;
       var d = g && g.dawn && g.dawn.resolved && g.dawn.round === g.round ? g.dawn : null;
       if (d) {
         items.push({ wait: 320 });
@@ -987,7 +1118,7 @@
   }
   function startStepNarration(st) {
     var r = H.room; if (!r || r.status !== 'playing') return;
-    var g = ensureGame();
+    var g = isMinimal(r) ? applySavedFlow(WWFlow.initial(flowCounts()), r) : ensureGame();
     var items = stepNarrationItems(st, g);
     if (!items.length) return;
     WWAudio.unlock();
@@ -1023,6 +1154,7 @@
     WWAudio.unlock(); WWAudio.stopSeq(); WWAudio.ambientStop();
     action('start', { roles: roles.slice() }).then(function (j) {
       if (j && j.ok) {
+        if (isMinimal(H.room)) H.gameFresh = false;
         WWAudio.ambientStart('night_ambience', NIGHT_VOL);
         renderAmbient();
         WWAudio.seq([{ sfx: 'deal', vol: 0.85 }, { wait: 500 }, { narr: 'game_start' }]).then(function () {
@@ -1051,16 +1183,44 @@
     if (!roles) { toast('没有上一局的板子'); return; }
     var n = playerCount();
     if (roles.length !== n) { toast('人数与上局板子不符，请先重置'); return; }
-    if (!window.confirm('开始下一局？')) return;
+    /* 精简模式主打“只发牌+快速下一把”，不再二次确认；完整模式保留防误触确认 */
+    if (!isMinimal(H.room) && !window.confirm('开始下一局？')) return;
     dealAgain(roles, '下一局已开始');
   }
 
+  function stopLobbyShuffle() {
+    if (H.shuffleTimer) { clearTimeout(H.shuffleTimer); H.shuffleTimer = null; }
+    H.shuffling = false;
+    H.shuffleJustFinished = false;
+  }
+  function startLobbyShuffle() {
+    if (!H.room || H.room.status !== 'lobby') return;
+    if (H.shuffleTimer) clearTimeout(H.shuffleTimer);
+    H.shuffling = true;
+    H.shuffleJustFinished = false;
+    renderAll();
+    H.shuffleTimer = setTimeout(function () {
+      H.shuffleTimer = null;
+      H.shuffling = false;
+      if (H.room && H.room.status === 'lobby') {
+        H.shuffleJustFinished = true;
+        renderAll();
+      }
+    }, 1800);
+  }
+
   function doReset() {
-    if (!window.confirm('重置房间？')) return;
+    if (!window.confirm('回到大厅？本局身份和进度会作废。')) return;
     cancelStepSync();
     stopNarration();
     WWAudio.stopSeq(); WWAudio.ambientStop();
-    action('reset').then(function (j) { if (j && j.ok) { renderAll(); toast('已回到大厅'); } });
+    action('reset').then(function (j) {
+      if (j && j.ok) {
+        renderAll();
+        startLobbyShuffle();
+        toast('已回到大厅，正在洗牌');
+      }
+    });
   }
 
   /* 新开房间：可自定义 4 位房间号（留空随机吉祥号），创建成功后再重置旧房间，避免占号失败把旧局清掉 */
@@ -1094,7 +1254,15 @@
     }
     var btn = $('reopenConfirm'); if (btn.disabled) return;
     var oldRoomId = H.roomId, oldToken = H.godToken;
-    var name = (H.room && H.room.hostName) || $('hostNameInput').value.trim() || '上帝';
+    var oldRoom = H.room;
+    var oldSettings = (oldRoom && oldRoom.settings) || {};
+    var inherit = {
+      auto: !oldSettings.manual,
+      manual: oldSettings.manual && typeof oldSettings.manual === 'object' ? Object.assign({}, oldSettings.manual) : null,
+    };
+    var oldFlow = (oldRoom && oldRoom.game && currentFlowRules(oldRoom.game)) || oldSettings.flow || null;
+    if (oldFlow) inherit.flow = oldFlow;
+    var name = (oldRoom && oldRoom.hostName) || $('hostNameInput').value.trim() || '上帝';
     H.reopening = true;
     btn.disabled = true; btn.textContent = '正在重开…';
     stopPolling();
@@ -1112,17 +1280,33 @@
     };
     WWApi.create(name, code).then(function (j) {
       if (j && j.ok && j.roomId && j.godToken) {
-        H.reopening = false;
-        closeReopenModal();
-        WWAudio.unlock();
-        H.roomId = j.roomId; H.godToken = j.godToken; H.room = j.room;
-        H.version = typeof j.version === 'number' ? j.version : null;
-        H.failCount = 0; H.uiPoison = false; H.gameFresh = false; H.polling = false;
-        H.qrCollapsed = false; H.qrTouched = false;
-        WWApi.action(oldRoomId, oldToken, 'reset');
-        saveHostSession();
-        enterMain();
-        toast('已重开房间，请让玩家重新扫码入座', 3200);
+        var newId = j.roomId, newTok = j.godToken, newRoom = j.room;
+        var newVer = typeof j.version === 'number' ? j.version : null;
+        var finishReopen = function () {
+          H.reopening = false;
+          closeReopenModal();
+          WWAudio.unlock();
+          H.roomId = newId; H.godToken = newTok; H.room = newRoom;
+          H.version = newVer;
+          H.failCount = 0; H.uiPoison = false; H.gameFresh = false; H.polling = false;
+          H.qrCollapsed = false; H.qrTouched = false;
+          H.lastCount = newRoom && newRoom.players ? newRoom.players.length : 0;
+          H.minimalSyncing = false; H.minimalPending = null;
+          stopLobbyShuffle();
+          WWApi.action(oldRoomId, oldToken, 'reset');
+          saveHostSession();
+          enterMain();
+          toast('已重开房间，请让玩家重新扫码入座', 3200);
+        };
+        if (newRoom) {
+          WWApi.action(newId, newTok, 'updateSettings', { settings: inherit }).then(function (u) {
+            if (u && u.ok && u.room) newRoom = u.room;
+            if (u && typeof u.version === 'number') newVer = u.version;
+            finishReopen();
+          }, function () { finishReopen(); });
+        } else {
+          finishReopen();
+        }
       } else {
         fail(j);
       }
@@ -1237,15 +1421,18 @@
     $('playScreen').classList.add('hidden');
     $('btnSettingsTop').classList.add('hidden');
     $('btnMore').classList.add('hidden');
+    $('btnQuickNext').classList.add('hidden');
     $('netBadge').classList.add('hidden');
     $('topRoomCode').classList.add('hidden');
   }
   function resetToCreate() {
     stopPolling();
     cancelStepSync();
+    stopLobbyShuffle();
     try { localStorage.removeItem(LS_KEY); } catch (e) {}
     H.roomId = ''; H.godToken = ''; H.room = null; H.version = null;
     H.failCount = 0; H.uiPoison = false; H.gameFresh = false;
+    H.lastCount = null; H.minimalSyncing = false; H.minimalPending = null;
     WWAudio.stopSeq(); WWAudio.ambientStop();
     closeSettings();
     closeFlowModal();
@@ -1285,6 +1472,9 @@
         WWAudio.unlock();
         H.roomId = j.roomId; H.godToken = j.godToken; H.room = j.room;
         H.version = typeof j.version === 'number' ? j.version : null;
+        H.lastCount = H.room && H.room.players ? H.room.players.length : 0;
+        H.minimalSyncing = false; H.minimalPending = null;
+        stopLobbyShuffle();
         saveHostSession();
         enterMain();
       } else {
@@ -1355,7 +1545,7 @@
     body.innerHTML = html;
   }
   function openProgress(tab) {
-    if (!H.room || H.room.status !== 'playing') return;
+    if (!H.room || H.room.status !== 'playing' || isMinimal()) return;
     ensureGame();
     H.progressTab = tab === 'history' ? 'history' : 'flow';
     renderProgressModal();
@@ -1389,6 +1579,14 @@
   function openMore() {
     var auto = $('moreAutoNarr');
     if (auto) auto.textContent = '自动播报：' + (H.autoNarrate ? '开' : '关');
+    var minimal = !!(H.room && H.room.status === 'playing' && isMinimal());
+    var recordMore = ['flow', 'history', 'howl', 'seats', 'gallery', 'restart', 'finish_wolf', 'finish_good'];
+    var btns = document.querySelectorAll('#moreModal [data-more]');
+    for (var i = 0; i < btns.length; i++) {
+      var k = btns[i].getAttribute('data-more');
+      if (k === 'next') btns[i].classList.toggle('hidden', !minimal);
+      else if (recordMore.indexOf(k) >= 0) btns[i].classList.toggle('hidden', minimal);
+    }
     $('moreModal').classList.remove('hidden');
   }
   function closeMore() { $('moreModal').classList.add('hidden'); }
@@ -1400,7 +1598,7 @@
 
   /* ---------------- 流程设置 ---------------- */
   function openFlowModal() {
-    if (!H.room || H.room.status !== 'playing') return;
+    if (!H.room || H.room.status !== 'playing' || isMinimal()) return;
     ensureGame();
     H.uiPoison = false;
     renderFlowModal();
@@ -1430,6 +1628,17 @@
     H.uiPoison = false;
     renderAll();
     queueFlowSync();
+    persistFlowRules(g);
+  }
+  function persistFlowRules(g) {
+    var r = H.room; if (!r) return;
+    var flow = currentFlowRules(g); if (!flow) return;
+    r.settings = r.settings || {};
+    r.settings.flow = flow;
+    var roomId = H.roomId, token = H.godToken;
+    WWApi.action(roomId, token, 'updateSettings', { settings: { flow: flow } }).then(function (j) {
+      if (roomId === H.roomId && j && j.ok && typeof j.version === 'number') H.version = j.version;
+    });
   }
 
   function bindEvents() {
@@ -1454,13 +1663,14 @@
       renderLobby();
     });
     $('btnSettingsTop').addEventListener('click', function () { openSettings(null); });
+    $('btnQuickNext').addEventListener('click', doNextGame);
     $('btnMore').addEventListener('click', openMore);
     $('moreClose').addEventListener('click', closeMore);
     $('moreModal').addEventListener('click', function (ev) { if (ev.target === $('moreModal')) closeMore(); });
     $('seatsClose').addEventListener('click', closeSeats);
     $('seatsModal').addEventListener('click', function (ev) { if (ev.target === $('seatsModal')) closeSeats(); });
     $('flowHint').addEventListener('click', openFlowModal);
-    $('stageMeta').addEventListener('click', function () { openProgress('flow'); });
+    $('stageMeta').addEventListener('click', function () { if (!isMinimal()) openProgress('flow'); });
     $('progressClose').addEventListener('click', closeProgress);
     $('progressModal').addEventListener('click', function (ev) { if (ev.target === $('progressModal')) closeProgress(); });
     $('progressTabs').addEventListener('click', function (ev) {
@@ -1518,6 +1728,7 @@
       else if (k === 'howl') { WWAudio.unlock(); WWAudio.oneShot('wolf_howl', 0.7); }
       else if (k === 'gallery') { if (window.WWGallery) window.WWGallery.open(); }
       else if (k === 'restart') doRestart();
+      else if (k === 'next') doNextGame();
       else if (k === 'finish_wolf') doFinish('wolf');
       else if (k === 'finish_good') doFinish('good');
       else if (k === 'reopen') doReopen();
@@ -1556,6 +1767,9 @@
     reopenRoomInput.addEventListener('input', function () { this.value = this.value.replace(/\D/g, '').slice(0, 4); });
     reopenRoomInput.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') submitReopen(); });
     $('settingsModal').addEventListener('click', function (ev) { if (ev.target === $('settingsModal')) closeSettings(); });
+    $('setMinimal').addEventListener('change', function () {
+      if (H.draft) H.draft.minimal = !!$('setMinimal').checked;
+    });
     $('modeSeg').addEventListener('click', function (ev) {
       var b = ev.target.closest('.seg-btn'); if (!b || !H.draft) return;
       var mode = b.getAttribute('data-mode');
@@ -1595,6 +1809,9 @@
           btn.disabled = false; btn.textContent = '创建房间';
           H.roomId = saved.roomId; H.godToken = saved.godToken; H.room = j.room;
           H.version = typeof j.version === 'number' ? j.version : null;
+          H.lastCount = j.room.players ? j.room.players.length : 0;
+          H.minimalSyncing = false; H.minimalPending = null;
+          stopLobbyShuffle();
           enterMain();
         } else if (j && (j.error === 'network' || j.error === 'timeout' || j.error === 'bad_response')) {
           tries++;
