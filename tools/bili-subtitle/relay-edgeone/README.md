@@ -11,8 +11,9 @@ B站字幕提取工具的长期免费后端，替代 `relay-aliyun`（阿里云�
 ## 部署
 
 1. 腾讯云 EdgeOne Makers 新建项目，加速区域选择「全球可用区（不含中国大陆）」。
-2. 直接上传本目录（需打包为 ZIP，ZIP 内路径使用 `/`，不能包含反斜杠）：
+2. 直接上传本目录（需打包为 ZIP，ZIP 内路径使用 `/`，不能包含反斜杠；或使用已登录的 EdgeOne CLI 执行 `edgeone makers deploy . -n bili-relay -e production`）：
    - `index.html`
+   - `package.json`（安装 `@edgeone/pages-blob`，用于访问统计）
    - `edge-functions/[[default]].js`
 3. 项目「域名管理」添加自定义域名，按提示在 DNS 服务商添加：
    - 归属验证 TXT：`edgeonereclaim.<子域名>` = 控制台给出的值
@@ -33,6 +34,9 @@ B站字幕提取工具的长期免费后端，替代 `relay-aliyun`（阿里云�
 | `/ai/summary` | POST，服务端拉字幕并调 GLM-4-Flash 生成结构化总结（本地轨支持 `cues`，可用 `ZHIPU_MODEL` 覆盖模型） |
 | `/debug/fp` | 设备指纹引导状态 |
 | `/debug/upstream?host=` | 上游连通性调试 |
+| `/stats/hit` | POST，记录一次页面访问（PV 分片计数；按 `request.eo.clientIp` 哈希去重 UV，存储于 EdgeOne Blob `bili-relay-stats`） |
+| `/stats` | GET，只读返回 `{ pv, uv, updatedAt }` |
+| `/stats/debug` | 请求 IP 来源诊断（仅返回布尔标记与哈希前缀） |
 
 ## 访问控制
 
@@ -45,7 +49,14 @@ B站字幕提取工具的长期免费后端，替代 `relay-aliyun`（阿里云�
 ```
 relay-edgeone/
 ├── index.html
+├── package.json
 ├── README.md
 └── edge-functions/
     └── [[default]].js
 ```
+
+## 访问统计
+
+- 前端 `tools/bili-benchmark` 每次页面加载调用一次 `POST /stats/hit`，并在左下角显示「累计访问 · 独立访客」。
+- 存储使用 EdgeOne Blob（`@edgeone/pages-blob`），命名空间 `bili-relay-stats` 首次调用自动创建；免费版包含 1GB 存储、100 万简单操作/月、20 万复杂操作/月。
+- PV 使用 8 个分片计数器降低并发覆盖；UV 使用客户端 IP 的 SHA-256 哈希作为 key 去重，不保存明文 IP。前后端共用出口 IP 时会合并为同一访客。
