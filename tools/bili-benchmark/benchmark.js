@@ -1239,6 +1239,7 @@ function renderMonthCard() {
     + '</div>';
 
   let html = kpiHtml;
+  let durBlock = '';
 
   if (!ms.count30) {
     html += '<div class="empty-note">近 30 天没有投稿，时长分布和发布热力为空；可到下方「近期投稿」切到近 60 天或全部已拉取查看历史数据。</div>';
@@ -1259,7 +1260,7 @@ function renderMonthCard() {
           + '</div>';
       }).join('')
       + '</div>';
-    html += '<div class="month-block"><div class="month-block-title">时长分布与播放中位 <span class="hint">近 30 天投稿时长分档 · 哪种长度更吃香</span></div>' + durHtml + '</div>';
+    durBlock = '<div class="month-block"><div class="month-block-title">时长分布与播放中位 <span class="hint">近 30 天投稿时长分档 · 哪种长度更吃香</span></div>' + durHtml + '</div>';
   }
 
   // 30 天投稿日历
@@ -1279,7 +1280,7 @@ function renderMonthCard() {
   calTrack += '</div>';
   const firstCal = ms.calendar[0] ? ms.calendar[0].label : '';
   const lastCal = ms.calendar[ms.calendar.length - 1] ? ms.calendar[ms.calendar.length - 1].label : '';
-  html += '<div class="month-block"><div class="month-block-title">近 30 天投稿日历 <span class="hint">颜色越深当天投稿越多 · 悬停看标题</span></div>'
+  const calBlock = '<div class="month-block"><div class="month-block-title">近 30 天投稿日历 <span class="hint">颜色越深当天投稿越多 · 悬停看标题</span></div>'
     + '<div class="cal-scroll">' + calTrack + '<div class="cal-axis"><span>' + esc(firstCal) + '（30 天前）</span><span>20 天前</span><span>10 天前</span><span>' + esc(lastCal) + '（今天）</span></div></div></div>';
 
   // 发布热力 + 标题词
@@ -1311,9 +1312,11 @@ function renderMonthCard() {
     + (ms.topWeekday && ms.topSlot ? ' · ' : '')
     + (ms.topSlot ? '高频时段：<b>' + esc(ms.topSlot) + '</b>（' + ms.topSlotN + ' 条）' : '')
     + '</div>';
-  html += '<div class="month-grid-2">'
-    + '<div><div class="month-block-title">发布时间热力 <span class="hint">周几 × 时段 · 悬停看条数</span></div><div class="heat-scroll">' + heatHtml + '</div></div>'
-    + '<div><div class="month-block-title">标题高频词 <span class="hint">近 30 天出现 ≥2 次</span></div>' + wordHtml + ((ms.topWeekday || ms.topSlot) ? facts : '') + '</div>'
+  const heatBlock = '<div class="month-panel"><div class="month-block-title">发布时间热力 <span class="hint">周几 × 时段 · 悬停看条数</span></div><div class="heat-scroll">' + heatHtml + '</div></div>';
+  const wordBlock = '<div class="month-panel"><div class="month-block-title">标题高频词 <span class="hint">近 30 天出现 ≥2 次</span></div>' + wordHtml + ((ms.topWeekday || ms.topSlot) ? facts : '') + '</div>';
+  html += '<div class="month-dash">'
+    + '<div class="month-dash-col">' + durBlock + calBlock + '</div>'
+    + '<div class="month-dash-col">' + heatBlock + wordBlock + '</div>'
     + '</div>';
 
   // Top / 低播放

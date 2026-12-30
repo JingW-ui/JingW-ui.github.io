@@ -154,8 +154,13 @@
         }).join('') + '</div></div>'
         + (ms.lowVideos && ms.lowVideos.length
           ? ('<div class="month-block"><div class="month-block-title">近 30 天播放较低的 ' + ms.lowVideos.length + ' 条 <span class="hint">反向排查选题与标题</span></div>'
-            + '<div class="bui-vcard-grid vcard-grid-low">' + ms.lowVideos.map(function (v) {
-              return BUI.videoCardHtml(v, opts);
+            + '<div class="low-list">' + ms.lowVideos.map(function (v, i) {
+              return '<a class="low-item" target="_blank" rel="noopener" href="https://www.bilibili.com/video/' + esc(v.bvid) + '">'
+                + '<span class="low-no">' + (i + 1) + '</span>'
+                + '<span class="low-main"><span class="low-title">' + esc(v.title) + '</span>'
+                + '<span class="low-meta">' + fmtDate(v.created) + ' · 时长 ' + fmtSec(v.length) + ' · 弹幕 ' + fmtNum(v.danmaku) + ' · 评论 ' + fmtNum(v.comment) + '</span></span>'
+                + '<span class="low-val">▶ ' + fmtNum(v.play) + '</span>'
+                + '</a>';
             }).join('') + '</div></div>')
           : '')
         + '</div>';
