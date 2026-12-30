@@ -714,24 +714,38 @@ body.bui-reader-open { overflow: hidden !important; }
   .bui-reader-body p { line-height: 1.9; }
 }
 
-/* AI 总结 */
-body.bui-shell-page #page-subtitle .sub-ai-panel .bui-ai-tldr { margin-top: 0; background: #fff5f8; border: 1px solid rgba(251,114,153,.25); border-radius: 12px; padding: 14px 16px; }
-body.bui-shell-page #page-subtitle .bui-ai-label { font-size: 0.72rem; font-weight: 700; color: var(--b-pink-deep); margin-bottom: 4px; letter-spacing: .02em; }
-body.bui-shell-page #page-subtitle .bui-ai-tldr-t { font-size: 0.98rem; font-weight: 700; color: var(--b-ink); line-height: 1.65; }
-body.bui-shell-page #page-subtitle .sub-ai-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-top: 12px; align-items: start; }
+/* AI 总结：白底开放排版（去外层灰壳与粉框），左列要点+关键词，右列章节时间线 */
+body.bui-shell-page #page-subtitle .sub-ai-panel { margin-top: 0; padding: 0; background: transparent; border: 0; border-radius: 0; }
+body.bui-shell-page #page-subtitle .sub-ai-panel .sub-ai-head { margin-bottom: 12px; padding: 0 2px; }
+body.bui-shell-page #page-subtitle .sub-ai-meta { font-size: 0.74rem; font-weight: 500; color: var(--b-muted); }
+body.bui-shell-page #page-subtitle .sub-ai-panel .bui-ai-tldr { margin: 0 0 16px; padding: 0; background: transparent; border: 0; border-radius: 0; }
+body.bui-shell-page #page-subtitle .bui-ai-label { font-size: 0.74rem; font-weight: 600; color: var(--b-muted); margin-bottom: 3px; letter-spacing: .02em; }
+body.bui-shell-page #page-subtitle .bui-ai-tldr-t { font-size: 1.18rem; font-weight: 800; color: var(--b-ink); line-height: 1.55; word-break: break-word; }
+body.bui-shell-page #page-subtitle .sub-ai-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-top: 0; align-items: stretch; }
 body.bui-shell-page #page-subtitle .sub-ai-grid.single { grid-template-columns: 1fr; }
 body.bui-shell-page #page-subtitle .sub-ai-card { background: #fff; border: 1px solid #eef1f5; border-radius: 12px; padding: 12px 14px; min-width: 0; }
-body.bui-shell-page #page-subtitle .sub-ai-kw { margin-top: 12px; }
+body.bui-shell-page #page-subtitle .sub-ai-card-main { display: flex; flex-direction: column; }
+body.bui-shell-page #page-subtitle .sub-ai-card-main > .bui-ai-kw { margin-top: auto; padding-top: 14px; }
+body.bui-shell-page #page-subtitle .sub-ai-card-main > .bui-ai-kw:first-child { margin-top: 0; padding-top: 0; }
 body.bui-shell-page #page-subtitle .sub-ai-panel .bui-ai-h { font-weight: 800; font-size: 0.86rem; color: var(--b-ink); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 body.bui-shell-page #page-subtitle .bui-ai-points { margin: 0; padding: 0; list-style: none; counter-reset: ai-pt; }
-body.bui-shell-page #page-subtitle .bui-ai-points li { position: relative; counter-increment: ai-pt; padding: 0 0 0 26px; margin-bottom: 9px; font-size: 0.88rem; line-height: 1.75; color: #1f2328; }
+body.bui-shell-page #page-subtitle .bui-ai-points li { position: relative; counter-increment: ai-pt; padding: 0 0 0 22px; margin-bottom: 7px; font-size: 0.88rem; line-height: 1.7; color: #1f2328; }
 body.bui-shell-page #page-subtitle .bui-ai-points li:last-child { margin-bottom: 0; }
-body.bui-shell-page #page-subtitle .bui-ai-points li::before { content: counter(ai-pt); position: absolute; left: 0; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--b-pink-soft); color: var(--b-pink-deep); font-size: 0.68rem; font-weight: 800; display: flex; align-items: center; justify-content: center; }
-body.bui-shell-page #page-subtitle .sub-ai-card .bui-ai-chs { border: 0; border-radius: 0; overflow: visible; }
-body.bui-shell-page #page-subtitle .sub-ai-card .bui-ai-ch { padding: 8px 4px; font-size: 0.86rem; border-bottom: 1px solid #f3f5f7; gap: 10px; align-items: baseline; }
+body.bui-shell-page #page-subtitle .bui-ai-points li::before { content: counter(ai-pt) "."; position: absolute; left: 2px; top: 0; width: auto; height: auto; border-radius: 0; background: none; color: #9aa0a6; font-size: 0.86rem; font-weight: 700; font-variant-numeric: tabular-nums; display: block; }
+body.bui-shell-page #page-subtitle .sub-ai-card .bui-ai-chs { border: 0; border-radius: 0; overflow-y: auto; max-height: 320px; scrollbar-width: thin; }
+body.bui-shell-page #page-subtitle .sub-ai-card .bui-ai-ch { padding: 6px 4px; font-size: 0.84rem; border-bottom: 1px solid #f3f5f7; gap: 10px; align-items: center; }
 body.bui-shell-page #page-subtitle .sub-ai-card .bui-ai-ch:last-child { border-bottom: 0; }
 body.bui-shell-page #page-subtitle .sub-ai-card .bui-ai-ch:hover { background: #fff6f9; border-radius: 6px; }
-body.bui-shell-page #page-subtitle .sub-ai-card .bui-ai-ch-t { font-family: ui-monospace, Consolas, monospace; color: var(--b-pink-deep); font-weight: 700; font-size: 0.78rem; min-width: 50px; }
+body.bui-shell-page #page-subtitle .sub-ai-card .bui-ai-ch:focus-visible { outline: 2px solid rgba(251,114,153,.45); outline-offset: -2px; border-radius: 6px; }
+body.bui-shell-page #page-subtitle .sub-ai-card .bui-ai-ch-t { flex: 0 0 auto; font-family: ui-monospace, Consolas, monospace; color: var(--b-pink-deep); font-weight: 700; font-size: 0.78rem; min-width: 46px; }
+body.bui-shell-page #page-subtitle .bui-ai-ch-title { flex: 1 1 auto; min-width: 0; }
+body.bui-shell-page #page-subtitle .bui-ai-ch-dur { flex: 0 0 auto; min-width: 34px; text-align: right; font-size: 0.72rem; color: var(--b-muted); font-variant-numeric: tabular-nums; }
+body.bui-shell-page #page-subtitle .bui-ai-ch-play { flex: 0 0 14px; width: 14px; height: 14px; display: inline-flex; align-items: center; justify-content: center; color: var(--b-pink-deep); opacity: 0; transition: opacity .15s ease; }
+body.bui-shell-page #page-subtitle .bui-ai-ch:hover .bui-ai-ch-play,
+body.bui-shell-page #page-subtitle .bui-ai-ch:focus-visible .bui-ai-ch-play { opacity: 1; }
+@media (hover: none) {
+  body.bui-shell-page #page-subtitle .bui-ai-ch-play { opacity: .55; }
+}
 body.bui-shell-page #page-subtitle .bui-kw-chips { gap: 8px; }
 body.bui-shell-page #page-subtitle .bui-kw { background: #f6f8fa; border: 1px solid #eef1f5; color: var(--b-ink); border-radius: 100px; padding: 4px 12px; font-size: 0.78rem; font-weight: 600; }
 

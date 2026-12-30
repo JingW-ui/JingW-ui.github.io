@@ -67,7 +67,7 @@
     var status = local ? '正在用 GLM 总结本地字幕…' : '正在拉取字幕并生成总结…';
     var note = local ? '首选 GLM 生成，失败自动降级为浏览器本地离线摘要' : '生成后按视频与字幕轨缓存，重复打开不再消耗额度';
     return '<div class="sub-panel sub-ai-panel sub-ai-skel">'
-      + '<div class="sub-panel-head sub-ai-head"><div class="sub-panel-title">AI 总结<span class="sub-panel-hint bui-ai-loading-hint" role="status" aria-live="polite"><span class="spinner"></span>' + status + '</span></div></div>'
+      + '<div class="sub-panel-head sub-ai-head"><span class="sub-ai-meta bui-ai-loading-hint" role="status" aria-live="polite"><span class="spinner"></span>' + status + '</span></div>'
       + '<div class="bui-ai-tldr bui-ai-skel-tldr" aria-hidden="true"><div class="bui-ai-label">一句话总结</div>'
       + '<span class="bui-ai-sk-line w1 bui-sk-shimmer"></span><span class="bui-ai-sk-line w2 bui-sk-shimmer"></span></div>'
       + '<div class="sub-ai-grid" aria-hidden="true">'
@@ -1037,6 +1037,13 @@
     return d.getFullYear() === now.getFullYear() ? md : d.getFullYear() + '-' + md;
   }
 
+  function fmtAiDur(sec) {
+    sec = Math.max(0, Math.round(Number(sec) || 0));
+    if (sec < 60) return sec + 's';
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return m + ':' + String(s).padStart(2, '0');
+  }
+
   function renderAiView(st) {
     var s = st.aiSummary ? normalizeAiSummary(st.aiSummary) : st.aiSummary;
     if (s) st.aiSummary = s;
@@ -1062,26 +1069,40 @@
       aiNote = '当前为本地语音识别字幕，已由中继调用 GLM 模型生成总结；GLM 不可用时会自动降级为本地离线摘要。';
     }
     var html = '<div class="sub-panel sub-ai-panel">'
-      + '<div class="sub-panel-head sub-ai-head"><div class="sub-panel-title">AI 总结' + (aiHint ? '<span class="sub-panel-hint">' + esc(aiHint) + '</span>' : '') + '</div>'
+      + '<div class="sub-panel-head sub-ai-head">'
+      + (aiHint ? '<span class="sub-ai-meta">' + esc(aiHint) + '</span>' : '')
       + '<div class="sub-actions"><button type="button" class="btn sm sub-btn-soft" data-sub-act="ai-copy">复制总结</button><button type="button" class="btn ghost sm" data-sub-act="ai-retry">重新生成</button></div></div>'
       + (aiNote ? '<p class="hint sub-ai-note">' + esc(aiNote) + '</p>' : '');
     if (s.tldr) html += '<div class="bui-ai-tldr"><div class="bui-ai-label">一句话总结</div><div class="bui-ai-tldr-t">' + esc(s.tldr) + '</div></div>';
-    var leftHtml = '', rightHtml = '';
+    var leftHtml = '', rightHtml = '', leftInner = '';
     if (s.points && s.points.length) {
-      leftHtml = '<div class="sub-ai-card"><div class="bui-ai-h">核心要点</div><ol class="bui-ai-points">' + s.points.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ol></div>';
+      leftInner += '<div class="bui-ai-h">核心要点</div><ol class="bui-ai-points">' + s.points.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ol>';
     }
+    if (s.keywords && s.keywords.length) {
+      leftInner += '<div class="bui-ai-kw"><div class="bui-ai-h">关键词</div><div class="bui-kw-chips">' + s.keywords.map(function (k) { return '<span class="bui-kw">' + esc(k) + '</span>'; }).join('') + '</div></div>';
+    }
+    if (leftInner) leftHtml = '<div class="sub-ai-card sub-ai-card-main">' + leftInner + '</div>';
     if (s.chapters && s.chapters.length) {
-      rightHtml = '<div class="sub-ai-card"><div class="bui-ai-h">章节时间线<span class="hint">点击章节可用音频跳转试听</span></div><div class="bui-ai-chs">' + s.chapters.map(function (c) {
-        var msec = String(c.time || '').match(/(\d{1,2}:\d{2}(?::\d{2})?)/);
-        var sec = parseDurSec(msec ? msec[1] : c.time);
-        return '<div class="bui-ai-ch" data-cue-from="' + sec + '"><span class="bui-ai-ch-t">' + esc(c.time || '--:--') + '</span><span>' + esc(c.title) + '</span></div>';
+      var chSecs = s.chapters.map(function (c) {
+        var ms = String(c.time || '').match(/(\d{1,2}:\d{2}(?::\d{2})?)/);
+        return parseDurSec(ms ? ms[1] : c.time) || 0;
+      });
+      var totalDur = (st.info && (st.info.duration || (st.info.pages && st.info.pages[st.pageIdx] && st.info.pages[st.pageIdx].duration))) || 0;
+      if (!totalDur && st.cues && st.cues.length) totalDur = Number(st.cues[st.cues.length - 1].to) || 0;
+      rightHtml = '<div class="sub-ai-card sub-ai-card-chapter"><div class="bui-ai-h">章节时间线</div><div class="bui-ai-chs">' + s.chapters.map(function (c, i) {
+        var start = chSecs[i];
+        var next = i + 1 < chSecs.length ? chSecs[i + 1] : totalDur;
+        var dur = next > start ? next - start : 0;
+        var timeTxt = c.time || '--:--';
+        return '<div class="bui-ai-ch" data-cue-from="' + start + '" role="button" tabindex="0" title="点击从 ' + esc(timeTxt) + ' 起播放音频">'
+          + '<span class="bui-ai-ch-t">' + esc(timeTxt) + '</span>'
+          + '<span class="bui-ai-ch-title">' + esc(c.title) + '</span>'
+          + (dur ? '<span class="bui-ai-ch-dur">' + esc(fmtAiDur(dur)) + '</span>' : '')
+          + '<span class="bui-ai-ch-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span></div>';
       }).join('') + '</div></div>';
     }
     if (leftHtml || rightHtml) {
       html += '<div class="sub-ai-grid' + ((!leftHtml || !rightHtml) ? ' single' : '') + '">' + leftHtml + rightHtml + '</div>';
-    }
-    if (s.keywords && s.keywords.length) {
-      html += '<div class="sub-ai-card sub-ai-kw"><div class="bui-ai-h">关键词</div><div class="bui-kw-chips">' + s.keywords.map(function (k) { return '<span class="bui-kw">' + esc(k) + '</span>'; }).join('') + '</div></div>';
     }
     html += '</div>';
     return html;
