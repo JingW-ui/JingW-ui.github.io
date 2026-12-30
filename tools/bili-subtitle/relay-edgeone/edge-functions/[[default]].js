@@ -666,6 +666,8 @@ function getStatsStore() {
 }
 
 function statsClientIp(request) {
+  const eoIp = request.eo && request.eo.clientIp;
+  if (eoIp) return String(eoIp).trim();
   const eo = request.headers.get('eo-connecting-ip') || '';
   if (eo) return eo.trim();
   const real = request.headers.get('x-real-ip') || '';
@@ -718,6 +720,7 @@ async function visitStatsHandler(request, url, origin) {
       code: 0,
       data: {
         headers: {
+          eoProp: !!(request.eo && request.eo.clientIp),
           eo: !!h.get('eo-connecting-ip'),
           xreal: !!h.get('x-real-ip'),
           xff: !!h.get('x-forwarded-for'),
