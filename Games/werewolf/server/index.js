@@ -42,6 +42,15 @@ const ROOM_TTL_MS = 24 * 60 * 60 * 1000; // 房间 24 小时后自动视为过�
 const ROLE_KEYS = ['werewolf', 'white_wolf_king', 'seer', 'witch', 'hunter', 'guard', 'knight', 'wolf_child', 'villager'];
 const ROOM_DIGITS_MIN = 1000;
 const ROOM_DIGITS_MAX = 10000; // 4 位纯数字房间号，首位非 0，方便口头报号与手机数字键盘输入
+const ROOM_CODE_RE = /^[1-9][0-9]{3}$/;
+// 默认房间号只从吉祥号 / 年份池里挑，不做完全随机；池子被占满时再用 1/6/8/9 组成的 4 位吉祥号兜底
+const ROOM_LUCKY_POOL = [
+  '2025', '2026', '2027', '2028', '2029', '2030',
+  '1111', '6666', '8888', '9999',
+  '1118', '1188', '1666', '1668', '1688', '1818', '1888', '1998', '1999',
+  '6668', '6688', '6868', '6886', '6888', '8168', '8686', '8666', '8866', '8886', '8899',
+  '9888', '9889', '9898', '9966', '9988', '9998',
+];
 
 const Long = TableStore.Long;
 
@@ -168,8 +177,28 @@ function randToken() {
   return crypto.randomBytes(18).toString('base64url');
 }
 
-function genRoomId() {
-  return String(crypto.randomInt(ROOM_DIGITS_MIN, ROOM_DIGITS_MAX));
+function genRoomCandidates() {
+  const seen = {};
+  const out = [];
+  function push(code) {
+    if (!ROOM_CODE_RE.test(code) || seen[code]) return;
+    seen[code] = true;
+    out.push(code);
+  }
+  shuffle(ROOM_LUCKY_POOL).forEach(push);
+  // 兜底：仅由 1/6/8/9 组成的 4 位吉祥号（不引入 0/2/3/4/5/7）
+  const luckyDigits = ['1', '6', '8', '9'];
+  const extras = [];
+  for (const a of luckyDigits) for (const b of luckyDigits) for (const c of luckyDigits) for (const d of luckyDigits) {
+    extras.push(a + b + c + d);
+  }
+  shuffle(extras).forEach(push);
+  return out;
+}
+
+function parseRoomCode(v) {
+  const s = String(v == null ? '' : v).trim();
+  return ROOM_CODE_RE.test(s) ? s : '';
 }
 
 function normRoom(v) {
@@ -254,38 +283,66 @@ function playerView(state, p) {
 /* API handlers                                                        */
 /* ------------------------------------------------------------------ */
 
+function newLobbyState(roomId, hostName) {
+  const now = Date.now();
+  return {
+    roomId,
+    createdAt: now,
+    updatedAt: now,
+    expireAt: now + ROOM_TTL_MS,
+    version: 1,
+    godToken: randToken(),
+    hostName,
+    maxPlayers: MAX_PLAYERS,
+    locked: false,
+    status: 'lobby',
+    round: 0,
+    phase: 'lobby',
+    line: '',
+    winner: null,
+    board: null,
+    game: null,
+    settings: { auto: true, manual: null },
+    playedAt: null,
+    players: [],
+  };
+}
+
+async function tryCreateRoom(client, state) {
+  try {
+    await putRoom(client, state, null);
+    return true;
+  } catch (e) {
+    if (!isConditionFail(e)) throw e;
+    // 钥匙已存在：如果只是 24h 过期的旧房间，允许覆盖复用，避免吉祥号池被过期数据永久占满
+    const existing = await readRoom(client, state.roomId);
+    if (existing && existing.state && existing.state.expireAt && Date.now() > existing.state.expireAt) {
+      try {
+        await putRoom(client, state, existing.version);
+        return true;
+      } catch (e2) {
+        if (!isConditionFail(e2)) throw e2;
+      }
+    }
+    return false;
+  }
+}
+
 async function apiCreate(client, body, context) {
+  body = body || {};
   const hostName = cleanName(body.hostName) || '上帝';
-  for (let i = 0; i < 20; i++) {
-    const roomId = genRoomId();
-    const now = Date.now();
-    const state = {
-      roomId,
-      createdAt: now,
-      updatedAt: now,
-      expireAt: now + ROOM_TTL_MS,
-      version: 1,
-      godToken: randToken(),
-      hostName,
-      maxPlayers: MAX_PLAYERS,
-      locked: false,
-      status: 'lobby',
-      round: 0,
-      phase: 'lobby',
-      line: '',
-      winner: null,
-      board: null,
-      game: null,
-      settings: { auto: true, manual: null },
-      playedAt: null,
-      players: [],
-    };
-    try {
-      await putRoom(client, state, null);
+  const customRaw = body.room == null ? '' : String(body.room).trim();
+  if (customRaw) {
+    const customId = parseRoomCode(customRaw);
+    if (!customId) return { ok: false, error: 'bad_room_code' };
+    const state = newLobbyState(customId, hostName);
+    if (!(await tryCreateRoom(client, state))) return { ok: false, error: 'room_exists' };
+    return { ok: true, roomId: customId, godToken: state.godToken, room: godView(state) };
+  }
+  for (const roomId of genRoomCandidates()) {
+    const state = newLobbyState(roomId, hostName);
+    if (await tryCreateRoom(client, state)) {
       return { ok: true, roomId, godToken: state.godToken, room: godView(state) };
-    } catch (e) {
-      if (isConditionFail(e)) continue; // 房间号撞了，换一个
-      throw e;
     }
   }
   return { ok: false, error: 'create_failed' };
@@ -605,6 +662,8 @@ async function handle(event, context) {
     return resp(500, { ok: false, error: 'internal_error', message: String((e && e.message) || e).slice(0, 200) });
   }
 }
+
+exports.__test = { apiCreate, genRoomCandidates, parseRoomCode, normRoom, ROOM_LUCKY_POOL };
 
 // FC 3.0 的 Node.js 16 事件函数运行时是 callback 风格：必须以 callback(null, 结果) 结束，
 // 仅仅 return / resolve Promise 不会被运行时识别（会一直等到超时）。

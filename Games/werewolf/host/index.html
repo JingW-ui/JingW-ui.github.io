@@ -37,6 +37,11 @@
         <span>称呼</span>
         <input id="hostNameInput" class="input" maxlength="12" placeholder="上帝" value="上帝">
       </label>
+      <label class="field">
+        <span>房间号（可选）</span>
+        <input id="roomCodeInput" class="input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="留空随机吉祥号">
+      </label>
+      <p class="hint" style="margin:-8px 0 0;line-height:1.5">4 位数字，留空随机使用 2026、2027、6666、8888 等吉祥号</p>
       <button id="btnCreate" class="btn big block">创建房间</button>
       <p id="createError" class="form-error hidden"></p>
     </div>
@@ -159,6 +164,29 @@
     </div>
   </div>
 
+  <!-- 新开房间 -->
+  <div id="reopenModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>新开房间</h2>
+        <button id="reopenClose" class="icon-btn" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="hint" style="margin:0 0 12px;line-height:1.6">当前房间作废，将生成新的房间号与二维码，玩家需要重新扫码入座。</p>
+        <label class="field">
+          <span>新房间号（可选）</span>
+          <input id="reopenRoomInput" class="input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="留空随机吉祥号">
+        </label>
+        <p class="hint" style="margin:8px 0 0;line-height:1.5">4 位数字，留空随机使用 2026、2027、6666、8888 等吉祥号；想沿用当前房间号请用「回到大厅」。</p>
+        <p id="reopenError" class="form-error hidden"></p>
+      </div>
+      <div class="modal-foot">
+        <button id="reopenCancel" type="button" class="btn ghost">取消</button>
+        <button id="reopenConfirm" type="button" class="btn">新开房间</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 全场身份 -->
   <div id="seatsModal" class="modal hidden">
     <div class="modal-card">
@@ -220,11 +248,11 @@
   <script src="js/config.js?v=20261224g"></script>
   <script src="js/roles.js?v=20261224g"></script>
   <script src="js/flow.js?v=20261224g"></script>
-  <script src="js/api.js?v=20261224g"></script>
+  <script src="js/api.js?v=20261230a"></script>
   <script src="js/audio.js?v=20261224j"></script>
   <script src="js/qrcode-generator.js?v=20261224g"></script>
   <script src="js/gallery.js?v=20261224g"></script>
-  <script src="js/host.js?v=20261227b"></script>
+  <script src="js/host.js?v=20261230a"></script>
   <script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.)/.test(location.hostname))) { addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }</script>
 </body>
 </html>

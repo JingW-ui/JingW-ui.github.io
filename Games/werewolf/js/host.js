@@ -61,6 +61,8 @@
   }
   var ERR = {
     forbidden: '无权限（房间凭证失效）', room_not_found: '房间不存在或已过期', room_expired: '房间已过期',
+    bad_room_code: '房间号需为 4 位数字（首位不能为 0）', room_exists: '这个房间号正在使用，换一个试试',
+    create_failed: '暂时没有可用房间号，请稍后再试',
     not_lobby: '现在不在大厅阶段', not_playing: '现在不在游戏阶段', no_such_player: '没有这个座位',
     roles_count_mismatch: '角色数 ≠ 玩家数', unknown_role: '有未知角色', bad_roles: '角色配置不对',
     not_enough_players: '人数不足', bad_max_players: '人数上限不合法', max_players_too_small: '存在超出新上限的玩家',
@@ -1061,43 +1063,70 @@
     action('reset').then(function (j) { if (j && j.ok) { renderAll(); toast('已回到大厅'); } });
   }
 
-  /* 重开房间：结束旧房间（清掉旧身份）并创建全新房间，回到带二维码的大厅，玩家重新扫码入座 */
+  /* 新开房间：可自定义 4 位房间号（留空随机吉祥号），创建成功后再重置旧房间，避免占号失败把旧局清掉 */
+  function closeReopenModal() {
+    $('reopenModal').classList.add('hidden');
+  }
   function doReopen() {
     if (!H.room || H.reopening) return;
-    if (!window.confirm('重开房间？\n将创建新房间并生成新二维码，当前房间作废，玩家需要重新扫码入座。')) return;
+    closeSettings();
+    $('moreModal').classList.add('hidden');
+    $('reopenRoomInput').value = '';
+    $('reopenError').classList.add('hidden');
+    var b = $('reopenConfirm'); b.disabled = false; b.textContent = '新开房间';
+    $('reopenModal').classList.remove('hidden');
+    setTimeout(function () { try { $('reopenRoomInput').focus(); } catch (e) {} }, 60);
+  }
+  function submitReopen() {
+    if (!H.room || H.reopening) return;
+    var code = $('reopenRoomInput').value.trim();
+    var errEl = $('reopenError');
+    errEl.classList.add('hidden');
+    if (code && !/^[1-9][0-9]{3}$/.test(code)) {
+      errEl.textContent = '房间号需为 4 位数字（首位不能为 0）';
+      errEl.classList.remove('hidden');
+      return;
+    }
+    if (code && code === H.roomId) {
+      errEl.textContent = '新房间号不能和当前房间号相同；想沿用房间号请用「回到大厅」';
+      errEl.classList.remove('hidden');
+      return;
+    }
+    var btn = $('reopenConfirm'); if (btn.disabled) return;
     var oldRoomId = H.roomId, oldToken = H.godToken;
     var name = (H.room && H.room.hostName) || $('hostNameInput').value.trim() || '上帝';
     H.reopening = true;
+    btn.disabled = true; btn.textContent = '正在重开…';
     stopPolling();
     cancelStepSync();
     stopNarration();
-    H.failCount = 0; H.uiPoison = false; H.gameFresh = false; H.polling = false;
     WWAudio.stopSeq(); WWAudio.ambientStop();
-    closeSettings(); closeFlowModal(); closeSeats(); closeProgress();
-    $('moreModal').classList.add('hidden');
-    toast('正在重开房间…', 4000);
-    var finish = function (j) {
+    closeFlowModal(); closeSeats(); closeProgress();
+    var fail = function (j) {
       H.reopening = false;
+      btn.disabled = false; btn.textContent = '新开房间';
+      if (!H.room) { closeReopenModal(); toast('重开失败：' + errText(j || { error: 'network' }), 3600); return; }
+      errEl.textContent = '重开失败：' + errText(j || { error: 'network' });
+      errEl.classList.remove('hidden');
+      startPolling();
+    };
+    WWApi.create(name, code).then(function (j) {
       if (j && j.ok && j.roomId && j.godToken) {
+        H.reopening = false;
+        closeReopenModal();
         WWAudio.unlock();
         H.roomId = j.roomId; H.godToken = j.godToken; H.room = j.room;
         H.version = typeof j.version === 'number' ? j.version : null;
         H.failCount = 0; H.uiPoison = false; H.gameFresh = false; H.polling = false;
         H.qrCollapsed = false; H.qrTouched = false;
+        WWApi.action(oldRoomId, oldToken, 'reset');
         saveHostSession();
         enterMain();
         toast('已重开房间，请让玩家重新扫码入座', 3200);
       } else {
-        toast('重开失败：' + errText(j || { error: 'network' }), 3600);
-        if (H.room) startPolling();
+        fail(j);
       }
-    };
-    // 旧房间先重置，避免旧玩家手机继续显示上一局身份；失败不影响新房间创建
-    WWApi.action(oldRoomId, oldToken, 'reset').then(function () {
-      return WWApi.create(name);
-    }, function () {
-      return WWApi.create(name);
-    }).then(finish, function () { finish(null); });
+    }, function () { fail(null); });
   }
 
   function doFinish(winner) {
@@ -1220,8 +1249,11 @@
     WWAudio.stopSeq(); WWAudio.ambientStop();
     closeSettings();
     closeFlowModal();
+    closeReopenModal();
     $('moreModal').classList.add('hidden');
     $('seatsModal').classList.add('hidden');
+    $('roomCodeInput').value = '';
+    $('createError').classList.add('hidden');
     showCreate();
   }
   function saveHostSession() {
@@ -1238,9 +1270,16 @@
     var btn = $('btnCreate');
     if (btn.disabled) return;
     var name = $('hostNameInput').value.trim() || '上帝';
+    var code = ($('roomCodeInput').value || '').trim();
+    var errEl = $('createError');
+    errEl.classList.add('hidden');
+    if (code && !/^[1-9][0-9]{3}$/.test(code)) {
+      errEl.textContent = '房间号需为 4 位数字（首位不能为 0）';
+      errEl.classList.remove('hidden');
+      return;
+    }
     btn.disabled = true; btn.textContent = '创建中…';
-    $('createError').classList.add('hidden');
-    WWApi.create(name).then(function (j) {
+    WWApi.create(name, code).then(function (j) {
       btn.disabled = false; btn.textContent = '创建房间';
       if (j && j.ok && j.roomId && j.godToken) {
         WWAudio.unlock();
@@ -1395,7 +1434,10 @@
 
   function bindEvents() {
     $('btnCreate').addEventListener('click', doCreate);
-    $('hostNameInput').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') doCreate(); });
+    $('hostNameInput').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); $('roomCodeInput').focus(); } });
+    var roomCodeInput = $('roomCodeInput');
+    roomCodeInput.addEventListener('input', function () { this.value = this.value.replace(/\D/g, '').slice(0, 4); });
+    roomCodeInput.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') doCreate(); });
     $('btnStart').addEventListener('click', doStart);
     $('btnCopyLink').addEventListener('click', copyLink);
     $('btnCopyCode').addEventListener('click', copyCode);
@@ -1506,6 +1548,13 @@
     $('btnSettingsCancel').addEventListener('click', closeSettings);
     $('btnSettingsSave').addEventListener('click', saveSettings);
     $('btnSettingsReopen').addEventListener('click', doReopen);
+    $('reopenClose').addEventListener('click', closeReopenModal);
+    $('reopenCancel').addEventListener('click', closeReopenModal);
+    $('reopenConfirm').addEventListener('click', submitReopen);
+    $('reopenModal').addEventListener('click', function (ev) { if (ev.target === $('reopenModal')) closeReopenModal(); });
+    var reopenRoomInput = $('reopenRoomInput');
+    reopenRoomInput.addEventListener('input', function () { this.value = this.value.replace(/\D/g, '').slice(0, 4); });
+    reopenRoomInput.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') submitReopen(); });
     $('settingsModal').addEventListener('click', function (ev) { if (ev.target === $('settingsModal')) closeSettings(); });
     $('modeSeg').addEventListener('click', function (ev) {
       var b = ev.target.closest('.seg-btn'); if (!b || !H.draft) return;

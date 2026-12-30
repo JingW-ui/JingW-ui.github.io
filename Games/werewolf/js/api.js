@@ -41,7 +41,7 @@ window.WWApi = (function () {
 
   return {
     post: post,
-    create: function (hostName) { return post('/api/create', { hostName: hostName || '' }); },
+    create: function (hostName, room) { return post('/api/create', { hostName: hostName || '', room: room || '' }); },
     join: function (room, name, token) { return post('/api/join', { room: room, name: name || '', token: token || '' }); },
     state: function (room, token, v) {
       var b = { room: room, token: token };

@@ -8,7 +8,7 @@
 
 ## 0. 约定
 
-- 房间号 `room`：新创建的房间为 4 位纯数字（首位非 0，如 `4821`），服务端会 `trim + toUpperCase`；同时兼容旧版 4 位大写字母/数字房间（24h 过期）。
+- 房间号 `room`：新创建的房间为 4 位纯数字（首位非 0，如 `2026` / `6666` / `8888`）；默认随机从吉祥号与年份池中挑选，也支持上帝自定义；服务端会 `trim`，同时兼容旧版 4 位大写字母/数字房间（24h 过期）。
 - 凭证：
   - **上帝**：`godToken`（`/api/create` 返回，仅存上帝设备）。
   - **玩家**：`playerToken`（`/api/join` 返回，存玩家设备 localStorage）。
@@ -22,9 +22,12 @@
 
 ## 1. POST `/api/create` 创建房间（上帝）
 
-请求：`{ "hostName": "上帝" }`（可空，默认「上帝」）
+请求：`{ "hostName": "上帝", "room": "2027" }`
 
-响应：`{ "ok": true, "roomId": "4821", "godToken": "<32位hex>", "room": <GodView> }`
+- `hostName` 可空，默认「上帝」。
+- `room` 可选：自定义 4 位纯数字房间号（首位非 0）；留空则由服务端从 `2026 / 2027 / 6666 / 8888 / 1111 / 1688` 等吉祥号池中随机挑选，池满时从未占用的 1/6/8/9 四位组合中兜底。自定义房间号若被占用返回 `{ ok:false, error:'room_exists' }`，格式非法返回 `{ ok:false, error:'bad_room_code' }`。
+
+响应：`{ "ok": true, "roomId": "2027", "godToken": "<32位hex>", "room": <GodView> }`
 （注意：create 的响应顶层没有 `version`，首次 `/api/state` 拉一次全量。）
 
 ## 2. POST `/api/join` 入座 / 重连（玩家）
