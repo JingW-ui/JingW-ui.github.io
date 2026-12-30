@@ -168,6 +168,7 @@
     var wrap = $('buiUpProfileWrap');
     var p = S().profile;
     if (!wrap || !p) return;
+    var tabs = $('buiWbtTabs');
     var face = picUrl(p.face || '');
     var name = p.name || ('UID ' + p.mid);
     var initChar = (typeof window.initialChar === 'function') ? window.initialChar(name) : name.slice(0, 1);
@@ -195,6 +196,9 @@
     html += '</div>';
 
     wrap.innerHTML = html;
+    var card = wrap.querySelector('.bui-up-card');
+    var stats = wrap.querySelector('.bui-up-inline-stats');
+    if (tabs && card && stats) card.insertBefore(tabs, stats);
   }
 
   if (typeof window.renderProfile === 'function') {
