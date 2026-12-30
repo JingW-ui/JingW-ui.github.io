@@ -163,7 +163,7 @@
     };
   }
 
-  /* ================= 资料卡 + 深色四指标摘要（复刻手机端 _ProfileHeader / WorkbenchSummary） ================= */
+  /* ================= 资料卡：身份信息 + 一行账号累计数据 ================= */
   function renderBuiUpHeader() {
     var wrap = $('buiUpProfileWrap');
     var p = S().profile;
@@ -171,9 +171,8 @@
     var face = picUrl(p.face || '');
     var name = p.name || ('UID ' + p.mid);
     var initChar = (typeof window.initialChar === 'function') ? window.initialChar(name) : name.slice(0, 1);
-    var official = p.official ? '<span class="bui-up-badge off" title="' + esc(p.official) + '">✓ ' + esc(p.official.length > 14 ? p.official.slice(0, 14) + '…' : p.official) + '</span>' : '';
+    var official = p.official ? '<span class="bui-up-badge off" title="' + esc(p.official) + '">✓ 认证</span>' : '';
     var lv = p.level ? '<span class="bui-up-badge lv">LV' + esc(p.level) + '</span>' : '';
-    var s = S().profileStats || {};
 
     var html = '<div class="bui-up-hero">'
       + '<div class="bui-up-card">'
@@ -182,8 +181,8 @@
       +     '<div class="bui-up-meta">'
       +       '<div class="bui-up-name-row"><span class="bui-up-name">' + esc(name) + '</span>' + lv + official + '</div>'
       +       '<div class="bui-up-sign" title="' + esc(p.sign || '') + '">' + esc(p.sign || '这个人很神秘，什么都没有写') + '</div>'
-      +       '<div class="bui-up-uid">UID ' + esc(p.mid) + '<a href="https://space.bilibili.com/' + esc(p.mid) + '" target="_blank" rel="noopener" class="bui-up-space-link">前往 B 站主页 ↗</a>'
-      +       '<button type="button" class="bui-up-refresh" id="refreshUpBtn" title="重新拉取该 UP 主最新投稿数据"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span>刷新数据</span></button></div>'
+      +       '<div class="bui-up-uid">UID ' + esc(p.mid) + '<a href="https://space.bilibili.com/' + esc(p.mid) + '" target="_blank" rel="noopener" class="bui-up-space-link" title="打开 B 站主页">B站主页 ↗</a>'
+      +       '<button type="button" class="bui-up-refresh" id="refreshUpBtn" title="重新拉取该 UP 主最新数据"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span>刷新</span></button></div>'
       +     '</div>'
       +   '</div>'
       +   '<div class="bui-up-inline-stats">'
@@ -193,26 +192,9 @@
       +     '<div class="bui-up-stat"><b>' + fmtExact(S().videoTotal || S().videos.length || 0) + '</b><span>投稿</span></div>'
       +   '</div>'
       + '</div>';
-
-    if (s && s.count30 != null) {
-      html += '<div class="bui-wb-summary" id="buiWbSummary" title="点击查看完整创作画像">'
-        + summaryMetric('近 30 天更新', String(s.count30), '条', '基于 ' + fmtExact(S().videos.length) + ' 条已拉取投稿', false)
-        + summaryMetric('平均播放', s.count30 ? fmtNum(s.avgPlay) : '—', '', s.count30 ? '中位 ' + fmtNum(s.medianPlay) : '近 30 天暂无投稿', false)
-        + summaryMetric('爆款', String(s.hitCount || 0), '条', '≥ 2× 中位播放', false)
-        + summaryMetric('互动率', (Number(s.interactRate) || 0).toFixed(1), '%', '弹幕 + 评论 / 播放', false)
-        + '</div>';
-    }
     html += '</div>';
 
     wrap.innerHTML = html;
-    var sum = $('buiWbSummary');
-    if (sum) sum.addEventListener('click', function () { BUI.switchWbtTab('profile'); });
-  }
-
-  function summaryMetric(label, value, unit, sub, hi) {
-    return '<div class="bui-ws-metric"><div class="ws-label">' + esc(label) + '</div>'
-      + '<div class="ws-val">' + esc(value) + (unit ? '<small>' + esc(unit) + '</small>' : '') + '</div>'
-      + '<div class="ws-sub' + (hi ? ' hi' : '') + '">' + esc(sub) + '</div></div>';
   }
 
   if (typeof window.renderProfile === 'function') {
