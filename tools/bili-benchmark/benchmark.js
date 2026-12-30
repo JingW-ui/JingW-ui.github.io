@@ -1199,11 +1199,9 @@ function computeProfileStats() {
 function delta(n) { return '<span class="delta">' + n + '</span>'; }
 
 function renderProfile() {
-  const p = state.profile, s = state.profileStats, ms = state.monthStats;
+  const p = state.profile, s = state.profileStats, ms = state.monthStats || {};
   if (!p || !s) return;
   const official = p.official ? '<span class="pf-badge official" title="' + esc(p.official) + '">✓ ' + esc(p.official.length > 12 ? p.official.slice(0, 12) + '…' : p.official) + '</span>' : '';
-  const freq = s.count30 ? (s.count30 / 30 * 7).toFixed(1) + '条/周' : '';
-  const countSub = [momDesc(ms || s), freq].filter(Boolean).join(' · ');
   const html = ''
     + '<div class="profile-top">'
     +   '<img class="pf-avatar" src="' + esc(p.face) + '" referrerpolicy="no-referrer" alt="">'
@@ -1214,11 +1212,17 @@ function renderProfile() {
     +   '</div>'
     + '</div>'
     + '<div class="kpi-grid">'
-    +   kpi('近 30 天投稿', String(s.count30), '条', countSub)
-    +   kpi('近 30 天均播放', s.count30 ? fmtNum(s.avgPlay) : '—', '', s.count30 ? '基于 ' + s.count30 + ' 条投稿' : '近 30 天暂无投稿')
-    +   kpi('近 30 天中位播放', s.count30 ? fmtNum(s.medianPlay) : '—', '', s.count30 ? '最高 ' + fmtNum(s.maxPlay) : '')
-    +   kpi('近 30 天爆款', String(s.hitCount), '条', '≥ 中位数 2 倍')
-    +   kpi('近 30 天互动率', s.interactRate.toFixed(1), '%', '（弹幕+评论）/ 播放')
+    +   kpi('近 30 天投稿', String(s.count30), '条')
+    +   kpi('平均播放', s.count30 ? fmtNum(s.avgPlay) : '—', '')
+    +   kpi('中位播放', s.count30 ? fmtNum(s.medianPlay) : '—', '')
+    +   kpi('爆款', String(s.hitCount), '条')
+    +   kpi('互动率', s.interactRate.toFixed(1), '%')
+    +   kpi('更新间隔', ms.medGap != null ? fmtDays(ms.medGap) : '—', '')
+    +   kpi('最近更新', ms.lastAgeDays != null ? (ms.lastAgeDays < 1 ? '今天' : Math.floor(ms.lastAgeDays) + ' 天前') : '—', '')
+    +   kpi('平均时长', ms.avgDur ? fmtDuration(ms.avgDur) : '—', '')
+    +   kpi('P90 时长', ms.p90Dur ? fmtDuration(ms.p90Dur) : '—', '')
+    +   kpi('30 天总时长', ms.totalDur ? fmtDuration(ms.totalDur) : '—', '')
+    +   kpi('平均标题字数', ms.count30 ? ms.titleAvgLen.toFixed(1) : '—', '字')
     + '</div>';
   $('profileCard').innerHTML = html;
 }
@@ -1229,16 +1233,7 @@ function renderMonthCard() {
   if (!box) return;
   if (!ms) { box.innerHTML = '<div class="empty-note">暂无投稿数据</div>'; return; }
 
-  const kpiHtml = '<div class="kpi-grid">'
-    + kpi('更新间隔', ms.medGap != null ? fmtDays(ms.medGap) : '—', '', ms.avgGap != null ? '中位 · 平均 ' + fmtDays(ms.avgGap) + ' · 最长断更 ' + fmtDays(ms.maxGap) : (ms.count30 === 1 ? '仅 1 条投稿，无法计算间隔' : '近 30 天暂无投稿'))
-    + kpi('最近更新', ms.lastAgeDays != null ? (ms.lastAgeDays < 1 ? '今天' : Math.floor(ms.lastAgeDays) + ' 天前') : '—', '', ms.lastVideo ? fmtDate(ms.lastVideo.created) : '暂无投稿')
-    + kpi('平均时长', ms.avgDur ? fmtDuration(ms.avgDur) : '—', '', ms.durCount ? '中位 ' + fmtDuration(ms.medDur) + ' · ' + ms.durCount + ' 条有效时长' : '暂无有效时长')
-    + kpi('P90 时长', ms.p90Dur ? fmtDuration(ms.p90Dur) : '—', '', '90% 的视频短于此')
-    + kpi('30 天总时长', ms.totalDur ? fmtDuration(ms.totalDur) : '—', '', ms.durCount ? ms.durCount + ' 条合计' : '')
-    + kpi('平均标题字数', ms.count30 ? ms.titleAvgLen.toFixed(1) : '—', '字', ms.count30 ? '近 30 天 ' + ms.count30 + ' 条标题' : '')
-    + '</div>';
-
-  let html = kpiHtml;
+  let html = '';
   let durBlock = '';
 
   if (!ms.count30) {

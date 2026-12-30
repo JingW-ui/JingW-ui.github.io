@@ -709,16 +709,26 @@ body.bui-shell-page.bui-tab-analyze #collGrid .coll-cover { border-radius: 10px;
 body.bui-shell-page.bui-tab-analyze #collGrid .coll-info { padding: 8px 0 0; }
 body.bui-shell-page.bui-tab-analyze #collGrid .coll-card.active .coll-title { color: var(--b-pink-deep); }
 
-/* 画像页：KPI 去灰底卡片，改为开放数据行 */
-body.bui-shell-page.bui-tab-analyze .bui-panel-kicker { margin: 0 0 8px; font-size: 0.8rem; color: var(--b-muted); }
-body.bui-shell-page.bui-tab-analyze #profileCard { display: block; }
-body.bui-shell-page.bui-tab-analyze #profileCard .kpi-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0 24px; margin-top: 0; }
-body.bui-shell-page.bui-tab-analyze #monthBody .kpi-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0 24px; margin-top: 0; }
-body.bui-shell-page.bui-tab-analyze #profileCard .kpi,
-body.bui-shell-page.bui-tab-analyze #monthBody .kpi {
-  background: transparent !important; border: 0; border-bottom: 1px solid #f1f3f5; border-radius: 0;
-  padding: 8px 0 9px;
+/* 画像页：近 30 天投稿 + 创作画像 合并为一行高密度指标带 */
+body.bui-shell-page.bui-tab-analyze #profileCard { display: block; margin-bottom: 12px !important; }
+body.bui-shell-page.bui-tab-analyze #profileCard .kpi-grid {
+  grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 0; margin-top: 6px;
+  padding: 11px 0 10px; border-top: 1px solid #eef0f3; border-bottom: 1px solid #eef0f3;
 }
+body.bui-shell-page.bui-tab-analyze #profileCard .kpi {
+  background: transparent !important; border: 0 !important; border-left: 1px solid #f1f3f5 !important;
+  border-radius: 0; padding: 0 12px !important; min-width: 0;
+}
+body.bui-shell-page.bui-tab-analyze #profileCard .kpi:first-child { border-left: 0 !important; padding-left: 0 !important; }
+body.bui-shell-page.bui-tab-analyze #profileCard .kpi:last-child { padding-right: 0 !important; }
+body.bui-shell-page.bui-tab-analyze #profileCard .kpi .k-label {
+  color: var(--b-muted); font-size: 0.7rem; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+body.bui-shell-page.bui-tab-analyze #profileCard .kpi .k-val {
+  color: var(--b-ink); font-size: 1.1rem; font-weight: 800; line-height: 1.25; margin-top: 4px;
+  white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+body.bui-shell-page.bui-tab-analyze #profileCard .kpi .k-val small { font-size: 0.68rem; font-weight: 600; color: var(--b-muted); margin-left: 3px; }
 body.bui-shell-page.bui-tab-analyze .kpi .k-label { color: var(--b-muted); font-size: 0.74rem; }
 body.bui-shell-page.bui-tab-analyze .kpi .k-val { color: var(--b-ink); font-size: 1.24rem; font-weight: 800; }
 body.bui-shell-page.bui-tab-analyze .kpi .k-sub { color: var(--b-muted); font-size: 0.69rem; }
@@ -762,7 +772,10 @@ body.bui-shell-page.bui-tab-analyze #monthBody .month-dash {
   display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr); gap: 0 28px; align-items: start;
 }
 body.bui-shell-page.bui-tab-analyze #monthBody .month-dash-col { min-width: 0; }
+body.bui-shell-page.bui-tab-analyze #monthBody .month-dash-col > .month-block:first-child,
+body.bui-shell-page.bui-tab-analyze #monthBody .month-dash-col > .month-panel:first-child { margin-top: 0; }
 body.bui-shell-page.bui-tab-analyze #monthBody .month-panel { margin-top: 18px; }
+body.bui-shell-page.bui-tab-analyze .month-block-title { margin-bottom: 7px; }
 body.bui-shell-page.bui-tab-analyze .dist-bar { height: 12px; border-radius: 3px; background: #f4f5f7; }
 body.bui-shell-page.bui-tab-analyze .dist-bar i { border-radius: 3px; background: rgba(251,114,153,.78); }
 body.bui-shell-page.bui-tab-analyze .word-chip { background: #f5f6f8; border: 0; border-radius: 6px; color: var(--b-text2); font-weight: 500; }
@@ -780,12 +793,25 @@ body.bui-shell-page.bui-tab-analyze .pack-preview { border: 0; border-radius: 8p
 
 /* 加载态：加载信息已融入骨架屏资料头左上，不再单独占一行 */
 
-@media (max-width: 1360px) {
-  body.bui-shell-page.bui-tab-analyze #monthBody .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 24px; }
+@media (max-width: 1500px) {
+  body.bui-shell-page.bui-tab-analyze #profileCard .kpi { padding: 0 9px !important; }
+  body.bui-shell-page.bui-tab-analyze #profileCard .kpi .k-label { font-size: 0.66rem; }
+  body.bui-shell-page.bui-tab-analyze #profileCard .kpi .k-val { font-size: 1.02rem; }
 }
 
 @media (max-width: 1180px) {
   body.bui-shell-page.bui-tab-analyze #monthBody .month-dash { grid-template-columns: 1fr; gap: 0; }
+  body.bui-shell-page.bui-tab-analyze #monthBody .month-dash-col + .month-dash-col > .month-block:first-child,
+  body.bui-shell-page.bui-tab-analyze #monthBody .month-dash-col + .month-dash-col > .month-panel:first-child { margin-top: 18px; }
+  body.bui-shell-page.bui-tab-analyze #profileCard .kpi-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0 18px; margin-top: 0;
+    padding: 0; border-top: 0; border-bottom: 0;
+  }
+  body.bui-shell-page.bui-tab-analyze #profileCard .kpi {
+    padding: 7px 0 8px !important; border-left: 0 !important; border-bottom: 1px solid #f1f3f5 !important;
+  }
+  body.bui-shell-page.bui-tab-analyze #profileCard .kpi .k-label { font-size: 0.7rem; }
+  body.bui-shell-page.bui-tab-analyze #profileCard .kpi .k-val { font-size: 1.1rem; }
 }
 
 @media (max-width: 960px) {
@@ -828,10 +854,9 @@ body.bui-shell-page.bui-tab-analyze .pack-preview { border: 0; border-radius: 8p
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 12px 10px !important;
   }
   body.bui-shell-page.bui-tab-analyze .bui-vcard-grid.vcard-grid-low { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
-  body.bui-shell-page.bui-tab-analyze #profileCard .kpi-grid,
-  body.bui-shell-page.bui-tab-analyze #monthBody .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
+  body.bui-shell-page.bui-tab-analyze #profileCard .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
   body.bui-shell-page.bui-tab-analyze #profileCard .kpi:last-child:nth-child(odd) { grid-column: 1 / -1; }
-  body.bui-shell-page.bui-tab-analyze .kpi .k-val { font-size: 1.12rem; }
+  body.bui-shell-page.bui-tab-analyze #profileCard .kpi .k-val { font-size: 1.12rem; }
   body.bui-shell-page.bui-tab-analyze .dur-tr { grid-template-columns: 72px minmax(0, 1fr) 96px; gap: 8px; font-size: 0.7rem; }
   body.bui-shell-page.bui-tab-analyze .dur-mid { gap: 6px; }
   body.bui-shell-page.bui-tab-analyze .dur-mid .dist-val { flex-basis: 68px; font-size: 0.64rem; }
