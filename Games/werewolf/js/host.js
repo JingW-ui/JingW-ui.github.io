@@ -10,12 +10,18 @@
   var NIGHT_VOL = 0.22;
   var DAY_VOL = 0.22;
   var MINIMAL_THRESHOLD = 8;
+  var BOARD_GROUPS = [
+    { key: 'wolf', label: '狼人阵营', roles: ['werewolf', 'white_wolf_king'] },
+    { key: 'god', label: '神职 / 特殊', roles: ['seer', 'witch', 'guard', 'hunter', 'knight', 'wolf_child'] },
+    { key: 'villager', label: '平民', roles: ['villager'] },
+  ];
 
   var H = {
     roomId: '', godToken: '',
     room: null, version: null,
     pollTimer: null, polling: false,
     draft: null, modalOpen: false,
+    boardDraft: null, boardShowZero: false, boardNotice: null, boardOpenInfo: {},
     syncing: false,
     stepSeq: 0, pending: 0,   // 提词切换中的请求序号：避免轮询把刚点出来的下一句盖回去
     failCount: 0,             // 轮询连续失败次数（失败退避，恢复后拉一次全量）
@@ -246,6 +252,7 @@
     $('topRoomCode').classList.toggle('hidden', lobby);
     if (lobby) renderLobby(); else renderPlay();
     if (H.modalOpen) renderSettings();
+    if (H.boardDraft) renderBoardModal();
     if (H.room && playerCount() > 0) { /* modal 内容按需刷新 */ }
     if (!$('seatsModal').classList.contains('hidden')) renderSeatsModal();
     if (!$('flowModal').classList.contains('hidden')) renderFlowModal();
@@ -282,9 +289,12 @@
     }).join('');
 
     var b = currentBoard();
-    var boardLine = b.valid ? ('本局板子 · ' + n + ' 人：' + boardText(b.counts)) : '';
+    var boardLine = b.valid ? ('本局板子 · ' + n + ' 人：' + boardText(b.counts)) : (b.reason || '板子还没配好');
     if (b.valid && n >= 2) boardLine += (minimal ? ' · 精简模式（只发牌+提词）' : ' · 完整模式（自动记牌）');
-    $('lobbyBoardText').textContent = boardLine;
+    var lb = $('lobbyBoardText');
+    if (lb) lb.textContent = boardLine;
+    var boardBtn = $('lobbyBoardBtn');
+    if (boardBtn) boardBtn.classList.toggle('bad', !b.valid && n >= 2);
     var reasons = [];
     if (H.shuffling) reasons.push('正在洗牌，完成后即可发牌');
     else if (n < 2) reasons.push('至少 2 人入座');
@@ -750,22 +760,13 @@
     }).join('');
   }
 
-  /* ---------------- 设置弹窗 ---------------- */
-  function openSettings(forceMode) {
+  /* ---------------- 房间设置 / 板子配置 ---------------- */
+  function openSettings() {
     var r = H.room; if (!r) return;
     var n = playerCount();
     var s = r.settings || {};
-    var isManual = s.manual && typeof s.manual === 'object' ? true : false;
-    if (forceMode === 'manual') isManual = true;
-    if (forceMode === 'auto') isManual = false;
-    var manual = {};
-    var ac = WW.autoCounts(Math.max(2, n));
-    WW.ROLE_ORDER.forEach(function (k) { manual[k] = ac[k] || 0; });
-    if (s.manual && typeof s.manual === 'object') {
-      WW.ROLE_ORDER.forEach(function (k) { manual[k] = Math.max(0, Math.floor(Number(s.manual[k]) || 0)); });
-    }
     var minimal = typeof s.minimal === 'boolean' ? s.minimal : (n < MINIMAL_THRESHOLD);
-    H.draft = { mode: isManual ? 'manual' : 'auto', manual: manual, hostName: r.hostName || '上帝', maxPlayers: r.maxPlayers || WW.MAX_PLAYERS, locked: !!r.locked, minimal: minimal };
+    H.draft = { hostName: r.hostName || '上帝', maxPlayers: r.maxPlayers || WW.MAX_PLAYERS, locked: !!r.locked, minimal: minimal };
     $('setHostName').value = H.draft.hostName;
     $('setMaxPlayers').value = H.draft.maxPlayers;
     $('setLocked').checked = H.draft.locked;
@@ -784,39 +785,12 @@
   }
   function renderSettings() {
     var d = H.draft; if (!d) return;
-    var btns = document.querySelectorAll('#modeSeg .seg-btn');
-    for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('active', btns[i].getAttribute('data-mode') === d.mode);
+    var b = currentBoard();
     var n = playerCount();
-    $('autoBoardBox').classList.toggle('hidden', d.mode !== 'auto');
-    $('manualBoardBox').classList.toggle('hidden', d.mode !== 'manual');
-
-    if (d.mode === 'auto') {
-      var nn = Math.max(2, n);
-      $('autoBoardBox').innerHTML = chipsHtml(WW.autoCounts(nn));
-    } else {
-      $('manualBoardBox').innerHTML = WW.ROLE_ORDER.map(function (k) {
-        var R = WW.ROLES[k];
-        return '<div class="manual-row"><div class="m-name">' + R.name + '<small>' + R.en + '</small></div>' +
-          '<div class="stepper"><button type="button" data-step="-1" data-role="' + k + '" aria-label="减少">−</button>' +
-          '<span class="m-val">' + d.manual[k] + '</span>' +
-          '<button type="button" data-step="1" data-role="' + k + '" aria-label="增加">＋</button></div></div>';
-      }).join('');
-    }
-
-    var sEl = $('boardSummary');
-    if (d.mode === 'auto') {
-      var nn2 = Math.max(2, n);
-      sEl.textContent = '自动板子 · 共 ' + nn2 + ' 张：' + boardText(WW.autoCounts(nn2));
-      sEl.className = 'board-summary ok';
-    } else {
-      var total = 0; WW.ROLE_ORDER.forEach(function (k) { total += d.manual[k]; });
-      if (n < 2) { sEl.textContent = '至少 2 人入座后才能开局（当前 ' + n + ' 人）。'; sEl.className = 'board-summary'; }
-      else if (total !== n) { sEl.textContent = '角色总数 ' + total + ' ≠ 玩家数 ' + n; sEl.className = 'board-summary bad'; }
-      else {
-        var chk = WW.checkBoard(WW.manualToRoles(d.manual, n), n);
-        if (!chk.ok) { sEl.textContent = chk.reason; sEl.className = 'board-summary bad'; }
-        else { sEl.textContent = '手动板子 · 共 ' + total + ' 张：' + boardText(chk.counts); sEl.className = 'board-summary ok'; }
-      }
+    var el = $('setBoardSummary');
+    if (el) {
+      if (b.valid) el.textContent = n + ' 人 · ' + boardText(b.counts);
+      else el.textContent = n < 2 ? '至少 2 人入座后自动匹配板子' : (b.reason || '板子还没配好');
     }
   }
   function saveSettings() {
@@ -829,18 +803,8 @@
     var err = '';
     if (!isFinite(maxPlayers) || maxPlayers < WW.MIN_PLAYERS || maxPlayers > WW.MAX_PLAYERS) err = '房间人数上限需在 ' + WW.MIN_PLAYERS + '–' + WW.MAX_PLAYERS + ' 之间';
     else if (maxPlayers < n) err = '人数上限不能小于已入座人数（' + n + '）';
-    if (!err && d.mode === 'manual' && n >= 2) {
-      var total = 0; WW.ROLE_ORDER.forEach(function (k) { total += d.manual[k]; });
-      if (total !== n) err = '手动板子的角色总数（' + total + '）必须等于当前玩家数（' + n + '）';
-      else { var chk = WW.checkBoard(WW.manualToRoles(d.manual, n), n); if (!chk.ok) err = chk.reason; }
-    }
     if (err) { showSettingsError(err); return; }
-    var manualPayload = null;
-    if (d.mode === 'manual') {
-      manualPayload = {};
-      WW.ROLE_ORDER.forEach(function (k) { if (d.manual[k] > 0) manualPayload[k] = d.manual[k]; });
-    }
-    var settings = { auto: d.mode === 'auto', manual: manualPayload, hostName: hostName, maxPlayers: maxPlayers, locked: locked, minimal: minimal };
+    var settings = { hostName: hostName, maxPlayers: maxPlayers, locked: locked, minimal: minimal };
     WWApi.action(H.roomId, H.godToken, 'updateSettings', { settings: settings }).then(function (j) {
       if (j && j.ok) {
         if (j.room) H.room = j.room;
@@ -848,6 +812,190 @@
         closeSettings(); renderAll(); toast('已保存');
       } else {
         showSettingsError('保存失败：' + errText(j));
+      }
+    });
+  }
+
+  function boardDraftTotal(d) {
+    var total = 0;
+    if (d && d.manual) WW.ROLE_ORDER.forEach(function (k) { total += Math.max(0, Math.floor(Number(d.manual[k]) || 0)); });
+    return total;
+  }
+  function boardCampText(manual) {
+    var wolf = 0, villager = 0, total = 0;
+    WW.ROLE_ORDER.forEach(function (k) {
+      var v = Math.max(0, Math.floor(Number(manual[k]) || 0));
+      total += v;
+      if (WW.ROLES[k].team === 'wolf') wolf += v;
+      if (k === 'villager') villager += v;
+    });
+    return '狼 ' + wolf + ' · 神职/特殊 ' + (total - wolf - villager) + ' · 民 ' + villager;
+  }
+  function setBoardNotice(msg, bad) {
+    H.boardNotice = msg ? { text: msg, bad: !!bad } : null;
+  }
+  function openBoardModal() {
+    var r = H.room; if (!r) return;
+    var n = playerCount();
+    var s = r.settings || {};
+    var isManual = !!(s.manual && typeof s.manual === 'object');
+    var manual = {};
+    var ac = WW.autoCounts(Math.max(2, n));
+    WW.ROLE_ORDER.forEach(function (k) { manual[k] = ac[k] || 0; });
+    if (isManual) {
+      WW.ROLE_ORDER.forEach(function (k) { manual[k] = Math.max(0, Math.floor(Number(s.manual[k]) || 0)); });
+    }
+    H.boardDraft = { mode: isManual ? 'manual' : 'auto', manual: manual };
+    H.boardShowZero = false;
+    H.boardOpenInfo = {};
+    setBoardNotice('');
+    $('boardModal').classList.remove('hidden');
+    renderBoardModal();
+  }
+  function closeBoard() {
+    H.boardDraft = null; H.boardShowZero = false; H.boardOpenInfo = {}; setBoardNotice('');
+    var modal = $('boardModal');
+    if (modal) modal.classList.add('hidden');
+  }
+  function renderBoardModal() {
+    var d = H.boardDraft; if (!d) return;
+    var n = playerCount();
+    var nn = Math.max(2, n);
+    var manual = d.mode === 'manual';
+    var segBtns = document.querySelectorAll('#boardModeSeg .seg-btn');
+    for (var i = 0; i < segBtns.length; i++) segBtns[i].classList.toggle('active', segBtns[i].getAttribute('data-mode') === d.mode);
+
+    $('autoBoardBox').classList.toggle('hidden', manual);
+    $('manualBoardBox').classList.toggle('hidden', !manual);
+    $('btnBoardEditManual').classList.toggle('hidden', manual);
+    $('btnBoardResetAuto').classList.toggle('hidden', !manual);
+    $('btnBoardToggleZero').classList.toggle('hidden', !manual);
+
+    var total = manual ? boardDraftTotal(d) : nn;
+    var quotaEl = $('boardQuotaText');
+    var subEl = $('boardQuotaSub');
+    var bar = $('boardProgressBar');
+    var fillBtn = $('btnFillVillager');
+    var prog = document.querySelector('.board-progress');
+    quotaEl.classList.remove('bad');
+    if (prog) prog.classList.remove('over');
+
+    if (!manual) {
+      $('autoBoardBox').innerHTML = chipsHtml(WW.autoCounts(nn));
+      fillBtn.classList.add('hidden');
+      if (n < 2) {
+        quotaEl.textContent = '自动板子';
+        subEl.textContent = '至少 2 人入座';
+        if (bar) bar.style.width = '0%';
+        $('boardSummary').textContent = '至少 2 人入座后按人数自动匹配板子（当前预览 2 人：' + boardText(WW.autoCounts(2)) + '）';
+        $('boardSummary').className = 'board-summary';
+      } else {
+        quotaEl.textContent = nn + ' / ' + nn + ' 人';
+        subEl.textContent = '自动板子 · 已配齐';
+        if (bar) bar.style.width = '100%';
+        $('boardSummary').textContent = boardCampText(WW.autoCounts(nn)) + ' · 共 ' + nn + ' 张';
+        $('boardSummary').className = 'board-summary ok';
+      }
+      $('boardInfo').classList.add('hidden');
+      return;
+    }
+
+    var positive = WW.ROLE_ORDER.filter(function (k) { return (d.manual[k] || 0) > 0; });
+    var zero = WW.ROLE_ORDER.filter(function (k) { return (d.manual[k] || 0) <= 0; });
+    var visible = H.boardShowZero ? WW.ROLE_ORDER : positive;
+    var html = '';
+    if (!visible.length) {
+      html = '<p class="board-empty">还没有选择角色，点击下方「添加其他角色」开始配置。</p>';
+    } else {
+      BOARD_GROUPS.forEach(function (g) {
+        var roles = g.roles.filter(function (k) { return visible.indexOf(k) >= 0; });
+        if (!roles.length) return;
+        html += '<div class="board-group"><div class="board-group-head"><b>' + g.label + '</b><span>' + roles.length + ' 个角色</span></div><div class="role-grid">';
+        roles.forEach(function (k) {
+          var R = WW.ROLES[k];
+          var v = d.manual[k] || 0;
+          html += '<div class="role-card' + (v <= 0 ? ' zero' : '') + (H.boardOpenInfo[k] ? ' show-brief' : '') + '" data-role="' + k + '">' +
+            '<div class="role-card-main"><div class="role-title"><div>' + R.name + '<small>' + R.en + '</small></div>' +
+            '<button type="button" class="role-info-btn" data-role-info="' + k + '" aria-label="查看' + R.name + '说明">i</button></div>' +
+            '<div class="stepper"><button type="button" data-step="-1" data-role="' + k + '" aria-label="减少"' + (v <= 0 ? ' disabled' : '') + '>−</button>' +
+            '<span class="m-val">' + v + '</span>' +
+            '<button type="button" data-step="1" data-role="' + k + '" aria-label="增加"' + (v >= WW.MAX_PLAYERS ? ' disabled' : '') + '>＋</button></div></div>' +
+            '<p class="role-brief">' + R.brief + '</p></div>';
+        });
+        html += '</div></div>';
+      });
+    }
+    $('manualBoardBox').innerHTML = html;
+    var zeroBtn = $('btnBoardToggleZero');
+    if (zero.length) {
+      zeroBtn.classList.remove('hidden');
+      zeroBtn.textContent = H.boardShowZero ? '收起未选角色' : '添加其他角色（' + zero.length + '）';
+    } else {
+      zeroBtn.classList.add('hidden');
+    }
+
+    if (n < 2) {
+      quotaEl.textContent = '共 ' + total + ' 张';
+      subEl.textContent = '至少 2 人入座后才能开局（当前 ' + n + ' 人）';
+      if (bar) bar.style.width = '0%';
+    } else {
+      quotaEl.textContent = total + ' / ' + n + ' 人';
+      subEl.textContent = total < n ? ('还差 ' + (n - total) + ' 张') : total > n ? ('多出 ' + (total - n) + ' 张') : '已配齐';
+      quotaEl.classList.toggle('bad', total !== n);
+      if (total > n && prog) prog.classList.add('over');
+      if (bar) bar.style.width = Math.min(100, Math.round(total / n * 100)) + '%';
+    }
+    fillBtn.classList.toggle('hidden', !(n >= 2 && total < n));
+    if (n >= 2 && total < n) fillBtn.textContent = '用平民补齐（+' + (n - total) + '）';
+
+    var sumEl = $('boardSummary');
+    if (n < 2) {
+      sumEl.textContent = '至少 2 人入座后才能开局（当前 ' + n + ' 人）。当前配置：' + boardText(d.manual);
+      sumEl.className = 'board-summary';
+    } else if (total !== n) {
+      sumEl.textContent = '角色总数 ' + total + ' ≠ 玩家数 ' + n;
+      sumEl.className = 'board-summary bad';
+    } else {
+      var chk = WW.checkBoard(WW.manualToRoles(d.manual, n), n);
+      if (!chk.ok) { sumEl.textContent = chk.reason; sumEl.className = 'board-summary bad'; }
+      else { sumEl.textContent = boardCampText(d.manual) + ' · 共 ' + total + ' 张'; sumEl.className = 'board-summary ok'; }
+    }
+
+    var infoEl = $('boardInfo');
+    if (H.boardNotice && H.boardNotice.text) {
+      infoEl.textContent = H.boardNotice.text;
+      infoEl.className = 'board-info' + (H.boardNotice.bad ? ' bad' : '');
+    } else {
+      infoEl.className = 'board-info hidden';
+    }
+  }
+  function saveBoard() {
+    var d = H.boardDraft; if (!d) return;
+    var n = playerCount();
+    if (d.mode === 'manual' && n >= 2) {
+      var total = boardDraftTotal(d);
+      if (total !== n) {
+        setBoardNotice('手动板子的角色总数（' + total + '）必须等于当前玩家数（' + n + '）', true);
+        renderBoardModal(); return;
+      }
+      var chk = WW.checkBoard(WW.manualToRoles(d.manual, n), n);
+      if (!chk.ok) { setBoardNotice(chk.reason, true); renderBoardModal(); return; }
+    }
+    var payload;
+    if (d.mode === 'manual') {
+      payload = { auto: false, manual: {} };
+      WW.ROLE_ORDER.forEach(function (k) { if ((d.manual[k] || 0) > 0) payload.manual[k] = d.manual[k]; });
+    } else {
+      payload = { auto: true, manual: null };
+    }
+    WWApi.action(H.roomId, H.godToken, 'updateSettings', { settings: payload }).then(function (j) {
+      if (j && j.ok) {
+        if (j.room) H.room = j.room;
+        if (typeof j.version === 'number') H.version = j.version;
+        closeBoard(); renderAll(); toast('板子已保存');
+      } else {
+        setBoardNotice('保存失败：' + errText(j), true);
+        renderBoardModal();
       }
     });
   }
@@ -1435,6 +1583,7 @@
     H.lastCount = null; H.minimalSyncing = false; H.minimalPending = null;
     WWAudio.stopSeq(); WWAudio.ambientStop();
     closeSettings();
+    closeBoard();
     closeFlowModal();
     closeReopenModal();
     $('moreModal').classList.add('hidden');
@@ -1662,7 +1811,8 @@
       H.qrCollapsed = !H.qrCollapsed;
       renderLobby();
     });
-    $('btnSettingsTop').addEventListener('click', function () { openSettings(null); });
+    $('btnSettingsTop').addEventListener('click', function () { openSettings(); });
+    $('lobbyBoardBtn').addEventListener('click', function () { if (H.room && H.room.status === 'lobby' && !H.boardDraft) openBoardModal(); });
     $('btnQuickNext').addEventListener('click', doNextGame);
     $('btnMore').addEventListener('click', openMore);
     $('moreClose').addEventListener('click', closeMore);
@@ -1770,29 +1920,89 @@
     $('setMinimal').addEventListener('change', function () {
       if (H.draft) H.draft.minimal = !!$('setMinimal').checked;
     });
-    $('modeSeg').addEventListener('click', function (ev) {
-      var b = ev.target.closest('.seg-btn'); if (!b || !H.draft) return;
+    $('btnSettingsBoard').addEventListener('click', function () {
+      closeSettings();
+      openBoardModal();
+    });
+    $('btnBoardClose').addEventListener('click', closeBoard);
+    $('btnBoardCancel').addEventListener('click', closeBoard);
+    $('btnBoardSave').addEventListener('click', saveBoard);
+    $('boardModal').addEventListener('click', function (ev) { if (ev.target === $('boardModal')) closeBoard(); });
+    $('boardModeSeg').addEventListener('click', function (ev) {
+      var b = ev.target.closest('.seg-btn'); if (!b || !H.boardDraft) return;
       var mode = b.getAttribute('data-mode');
-      if (mode === H.draft.mode) return;
-      H.draft.mode = mode;
-      if (mode === 'manual') {
-        var total = 0; WW.ROLE_ORDER.forEach(function (k) { total += H.draft.manual[k]; });
-        if (total === 0) {
-          var ac = WW.autoCounts(Math.max(2, playerCount()));
-          WW.ROLE_ORDER.forEach(function (k) { H.draft.manual[k] = ac[k] || 0; });
-        }
+      if (mode === H.boardDraft.mode) return;
+      H.boardDraft.mode = mode;
+      if (mode === 'manual' && boardDraftTotal(H.boardDraft) === 0) {
+        var ac = WW.autoCounts(Math.max(2, playerCount()));
+        WW.ROLE_ORDER.forEach(function (k) { H.boardDraft.manual[k] = ac[k] || 0; });
       }
-      $('settingsError').classList.add('hidden');
-      renderSettings();
+      setBoardNotice('');
+      renderBoardModal();
+    });
+    function boardResetFromAuto() {
+      if (!H.boardDraft) return;
+      var n = Math.max(2, playerCount());
+      var ac = WW.autoCounts(n);
+      var m = {};
+      WW.ROLE_ORDER.forEach(function (k) { m[k] = ac[k] || 0; });
+      H.boardDraft.mode = 'manual';
+      H.boardDraft.manual = m;
+      H.boardShowZero = false;
+      setBoardNotice('已按当前 ' + n + ' 人自动板子填充，可直接微调', false);
+      renderBoardModal();
+    }
+    $('btnBoardEditManual').addEventListener('click', boardResetFromAuto);
+    $('btnBoardResetAuto').addEventListener('click', boardResetFromAuto);
+    $('btnBoardToggleZero').addEventListener('click', function () {
+      if (!H.boardDraft) return;
+      H.boardShowZero = !H.boardShowZero;
+      setBoardNotice('');
+      renderBoardModal();
+    });
+    $('btnFillVillager').addEventListener('click', function () {
+      if (!H.boardDraft || H.boardDraft.mode !== 'manual') return;
+      var n = playerCount();
+      var total = boardDraftTotal(H.boardDraft);
+      if (n >= 2 && total < n) {
+        H.boardDraft.manual.villager = (H.boardDraft.manual.villager || 0) + (n - total);
+        setBoardNotice('已用 ' + (n - total) + ' 名平民补齐', false);
+        renderBoardModal();
+      }
     });
     $('manualBoardBox').addEventListener('click', function (ev) {
-      var b = ev.target.closest('button[data-step]'); if (!b || !H.draft) return;
+      if (!H.boardDraft) return;
+      var infoBtn = ev.target.closest('[data-role-info]');
+      if (infoBtn) {
+        var infoRole = infoBtn.getAttribute('data-role-info');
+        H.boardOpenInfo[infoRole] = !H.boardOpenInfo[infoRole];
+        renderBoardModal();
+        return;
+      }
+      var b = ev.target.closest('button[data-step]');
+      if (!b || b.disabled) return;
       var role = b.getAttribute('data-role'); var step = parseInt(b.getAttribute('data-step'), 10);
-      var v = H.draft.manual[role] + step;
-      if (v < 0) v = 0; if (v > 12) v = 12;
-      H.draft.manual[role] = v;
-      $('settingsError').classList.add('hidden');
-      renderSettings();
+      var m = H.boardDraft.manual; var n = playerCount(); var total = boardDraftTotal(H.boardDraft);
+      var R = WW.ROLES[role];
+      if (step > 0) {
+        if ((m[role] || 0) >= WW.MAX_PLAYERS) {
+          setBoardNotice('单个角色最多 ' + WW.MAX_PLAYERS + ' 人', true);
+        } else if (n >= 2 && total >= n) {
+          if (role !== 'villager' && (m.villager || 0) > 0) {
+            m.villager -= 1; m[role] = (m[role] || 0) + 1;
+            setBoardNotice('已用 1 名平民替换为「' + R.name + '」', false);
+          } else {
+            setBoardNotice('已配置满 ' + n + ' 人，请先减少其他角色', true);
+          }
+        } else {
+          m[role] = (m[role] || 0) + 1;
+          setBoardNotice('');
+        }
+      } else {
+        if ((m[role] || 0) > 0) m[role] -= 1;
+        setBoardNotice('');
+      }
+      renderBoardModal();
     });
 
     document.addEventListener('visibilitychange', function () { if (!document.hidden) pollOnce(); });

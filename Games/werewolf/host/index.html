@@ -13,7 +13,7 @@
   <link rel="manifest" href="manifest.json?v=20261227a">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
   <link rel="stylesheet" href="css/base.css?v=20261224g">
-  <link rel="stylesheet" href="css/host.css?v=20261231b">
+  <link rel="stylesheet" href="css/host.css?v=20261231d">
 </head>
 <body class="host-body">
   <header class="topbar">
@@ -76,7 +76,10 @@
         <button id="btnLockToggle" type="button" class="link-btn lobby-lock">锁定房间</button>
       </div>
       <div id="lobbyPlayers" class="lobby-players"></div>
-      <p id="lobbyBoardText" class="lobby-board"></p>
+      <button id="lobbyBoardBtn" type="button" class="lobby-board lobby-board-btn">
+        <span id="lobbyBoardText"></span>
+        <em>调整板子 ›</em>
+      </button>
     </div>
     <div class="lobby-foot">
       <p id="startHint" class="hint"></p>
@@ -124,13 +127,13 @@
         <button id="btnSettingsClose" class="icon-btn" aria-label="关闭">✕</button>
       </div>
       <div class="modal-body">
-        <div class="seg" id="modeSeg">
-          <button type="button" data-mode="auto" class="seg-btn">自动板子</button>
-          <button type="button" data-mode="manual" class="seg-btn">手动板子</button>
+        <div class="set-board-row">
+          <div class="set-board-info">
+            <b>本局板子</b>
+            <span id="setBoardSummary"></span>
+          </div>
+          <button id="btnSettingsBoard" type="button" class="btn ghost small">调整板子</button>
         </div>
-        <div id="autoBoardBox" class="board-box"></div>
-        <div id="manualBoardBox" class="manual-grid"></div>
-        <p id="boardSummary" class="board-summary"></p>
         <hr class="sep">
         <div class="set-grid">
           <label class="field"><span>称呼</span><input id="setHostName" class="input" maxlength="12"></label>
@@ -147,6 +150,45 @@
       <div class="modal-foot">
         <button id="btnSettingsCancel" class="btn ghost">取消</button>
         <button id="btnSettingsSave" class="btn">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 板子配置 -->
+  <div id="boardModal" class="modal hidden">
+    <div class="modal-card board-card">
+      <div class="modal-head">
+        <h2>板子配置</h2>
+        <button id="btnBoardClose" class="icon-btn" aria-label="关闭">✕</button>
+      </div>
+      <div class="board-status">
+        <div class="board-quota-row">
+          <div class="board-quota-text">
+            <b id="boardQuotaText">0 / 0 人</b>
+            <span id="boardQuotaSub"></span>
+          </div>
+          <button id="btnFillVillager" type="button" class="btn small">用平民补齐</button>
+        </div>
+        <div class="board-progress"><i id="boardProgressBar"></i></div>
+        <div id="boardSummary" class="board-summary"></div>
+      </div>
+      <div class="board-content">
+        <div class="seg board-seg" id="boardModeSeg">
+          <button type="button" data-mode="auto" class="seg-btn">自动板子</button>
+          <button type="button" data-mode="manual" class="seg-btn">手动板子</button>
+        </div>
+        <div id="autoBoardBox" class="board-box"></div>
+        <div id="manualBoardBox" class="board-groups hidden"></div>
+        <div class="board-links">
+          <button id="btnBoardEditManual" type="button" class="link-btn">转为手动微调</button>
+          <button id="btnBoardResetAuto" type="button" class="link-btn hidden">恢复默认板子</button>
+          <button id="btnBoardToggleZero" type="button" class="link-btn hidden">添加其他角色</button>
+        </div>
+        <p id="boardInfo" class="board-info hidden"></p>
+      </div>
+      <div class="modal-foot">
+        <button id="btnBoardCancel" type="button" class="btn ghost">取消</button>
+        <button id="btnBoardSave" type="button" class="btn">保存板子</button>
       </div>
     </div>
   </div>
@@ -263,7 +305,7 @@
   <script src="js/audio.js?v=20261224j"></script>
   <script src="js/qrcode-generator.js?v=20261224g"></script>
   <script src="js/gallery.js?v=20261224g"></script>
-  <script src="js/host.js?v=20261231b"></script>
+  <script src="js/host.js?v=20261231d"></script>
   <script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.)/.test(location.hostname))) { addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }</script>
 </body>
 </html>
