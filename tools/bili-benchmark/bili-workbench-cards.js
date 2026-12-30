@@ -187,6 +187,8 @@
       +     '</div>'
       +   '</div>'
       +   '<div class="bui-up-inline-stats">'
+      +     '<div class="bui-up-stat"><b>' + (p.totalView != null ? fmtNum(p.totalView) : '—') + '</b><span>总播放</span></div>'
+      +     '<div class="bui-up-stat"><b>' + (p.likes != null ? fmtNum(p.likes) : '—') + '</b><span>获赞</span></div>'
       +     '<div class="bui-up-stat"><b>' + fmtNum(p.fans || 0) + '</b><span>粉丝</span></div>'
       +     '<div class="bui-up-stat"><b>' + fmtExact(S().videoTotal || S().videos.length || 0) + '</b><span>投稿</span></div>'
       +   '</div>'

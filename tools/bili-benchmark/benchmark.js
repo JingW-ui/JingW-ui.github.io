@@ -786,10 +786,11 @@ async function loadUp(mid, opts) {
     state.fetchMeta = cached.fetchMeta || null;
     finalizeUpRender();
     toast('已读取 30 分钟内的本地缓存，可点「刷新数据」获取最新');
+    if (cached.profile.totalView == null || cached.profile.likes == null) hydrateUpTotals(mid, seq);
     return;
   }
 
-  // 1) 账号资料 + 粉丝数
+  // 1) 账号资料 + 粉丝数 + 账号累计总播放/获赞
   setStatus('正在获取 UP 主资料…', true);
   const info = await signedFetch('x/space/wbi/acc/info', Object.assign({ mid: mid, platform: 'web', web_location: 1550101 }, DM_PARAMS));
   if (stale()) return;
@@ -798,11 +799,33 @@ async function loadUp(mid, opts) {
   }
   const d = info.data;
   let fans = 0;
+  let totalView = null;
+  let likes = null;
+  const cachedStats = typeof featUpstatGet === 'function' ? featUpstatGet(mid) : null;
+  if (cachedStats) {
+    totalView = Number(cachedStats.view) || 0;
+    likes = Number(cachedStats.likes) || 0;
+  }
+  const needUpstat = !!opts.force || totalView == null || likes == null;
   try {
-    const st = await biliFetch('api', 'x/relation/stat', { vmid: mid });
+    const statsReq = biliFetch('api', 'x/relation/stat', { vmid: mid }).catch(function () { return null; });
+    const upReq = needUpstat
+      ? biliFetch('api', 'x/space/upstat', { mid: mid }).catch(function () { return null; })
+      : Promise.resolve(null);
+    const statsRes = await Promise.all([statsReq, upReq]);
     if (stale()) return;
+    const st = statsRes[0];
+    const up = statsRes[1];
     if (st && st.code === 0 && st.data) fans = Number(st.data.follower) || 0;
-  } catch (e) { if (stale()) return; /* 粉丝数失败不阻塞 */ }
+    if (up && up.code === 0 && up.data) {
+      if (up.data.archive && up.data.archive.view != null) totalView = Number(up.data.archive.view) || 0;
+      if (up.data.likes != null) likes = Number(up.data.likes) || 0;
+      if (totalView != null && typeof featUpstatStore === 'function') {
+        featUpstatStore()[String(mid)] = { view: totalView, likes: likes || 0, ts: Date.now() };
+        if (typeof saveFeatUpstat === 'function') saveFeatUpstat();
+      }
+    }
+  } catch (e) { if (stale()) return; /* 粉丝与累计数据失败不阻塞 */ }
   if (stale()) return;
   state.profile = {
     mid: mid,
@@ -812,6 +835,8 @@ async function loadUp(mid, opts) {
     level: d.level || 0,
     official: (d.official && d.official.title) ? d.official.title : '',
     fans: fans,
+    totalView: totalView,
+    likes: likes,
   };
   if ($('loadingBox').dataset.active === '1') {
     $('lbTitle').textContent = '正在解析：' + state.profile.name;
@@ -862,6 +887,40 @@ async function loadUp(mid, opts) {
 
   saveUpCache(mid);
   finalizeUpRender();
+}
+
+// 旧缓存没有账号累计总播放/获赞时，后台补齐并刷新头部
+async function hydrateUpTotals(mid, seq) {
+  if (seq !== activeQuerySeq) return;
+  const p = state.profile;
+  if (!p || String(p.mid) !== String(mid)) return;
+  let totalView = null;
+  let likes = null;
+  const cachedStats = typeof featUpstatGet === 'function' ? featUpstatGet(mid) : null;
+  if (cachedStats) {
+    totalView = Number(cachedStats.view) || 0;
+    likes = Number(cachedStats.likes) || 0;
+  }
+  if (totalView == null || likes == null) {
+    try {
+      const up = await biliFetch('api', 'x/space/upstat', { mid: mid });
+      if (seq !== activeQuerySeq) return;
+      if (up && up.code === 0 && up.data) {
+        if (up.data.archive && up.data.archive.view != null) totalView = Number(up.data.archive.view) || 0;
+        if (up.data.likes != null) likes = Number(up.data.likes) || 0;
+        if (totalView != null && typeof featUpstatStore === 'function') {
+          featUpstatStore()[String(mid)] = { view: totalView, likes: likes || 0, ts: Date.now() };
+          if (typeof saveFeatUpstat === 'function') saveFeatUpstat();
+        }
+      }
+    } catch (e) { /* 补齐失败保持占位 */ }
+  }
+  if (seq !== activeQuerySeq) return;
+  if (totalView == null && likes == null) return;
+  if (totalView != null) p.totalView = totalView;
+  if (likes != null) p.likes = likes;
+  saveUpCache(mid);
+  if (typeof window.renderProfile === 'function') window.renderProfile();
 }
 
 async function refreshUp() {
@@ -1164,7 +1223,7 @@ function renderProfile() {
     +   kpi('近 30 天互动率', s.interactRate.toFixed(1), '%', '（弹幕+评论）/ 播放')
     +   kpi('更新频率', s.count30 ? (s.count30 / 30 * 7).toFixed(1) : '0', '条/周', s.count30 ? '近 30 天折算' : '近 30 天暂无投稿')
     + '</div>'
-    + '<div class="basis-note">* 以上均按滚动近 30 天统计，基于已拉取 ' + fmtExact((meta.fetched || state.videos.length)) + ' 条投稿（' + (meta.pages || 1) + ' 页' + (meta.coveredDays ? '，覆盖约 ' + Math.round(meta.coveredDays) + ' 天' : '') + '）' + (truncated ? '，已达 ' + FETCH_MAX_PAGES + ' 页拉取上限，更早数据未完整覆盖' : '') + '；置顶老视频不计入 30 天窗口。B 站不提供账号历史总播放，故均播放只代表该窗口。</div>';
+    + '<div class="basis-note">* 以上均按滚动近 30 天统计，基于已拉取 ' + fmtExact((meta.fetched || state.videos.length)) + ' 条投稿（' + (meta.pages || 1) + ' 页' + (meta.coveredDays ? '，覆盖约 ' + Math.round(meta.coveredDays) + ' 天' : '') + '）' + (truncated ? '，已达 ' + FETCH_MAX_PAGES + ' 页拉取上限，更早数据未完整覆盖' : '') + '；置顶老视频不计入 30 天窗口。顶部总播放/获赞为 B 站账号累计口径，均播放只代表近 30 天窗口。</div>';
   $('profileCard').innerHTML = html;
 }
 
