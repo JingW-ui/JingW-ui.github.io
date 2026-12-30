@@ -1071,7 +1071,7 @@
     var html = '<div class="sub-panel sub-ai-panel">'
       + '<div class="sub-panel-head sub-ai-head">'
       + (aiHint ? '<span class="sub-ai-meta">' + esc(aiHint) + '</span>' : '')
-      + '<div class="sub-actions"><button type="button" class="btn sm sub-btn-soft" data-sub-act="ai-copy">复制总结</button><button type="button" class="btn ghost sm" data-sub-act="ai-retry">重新生成</button></div></div>'
+      + '<div class="sub-actions"><button type="button" class="btn ghost sm" data-sub-act="ai-copy">复制总结</button><button type="button" class="btn ghost sm" data-sub-act="ai-retry">重新生成</button></div></div>'
       + (aiNote ? '<p class="hint sub-ai-note">' + esc(aiNote) + '</p>' : '');
     if (s.tldr) html += '<div class="bui-ai-tldr"><div class="bui-ai-label">一句话总结</div><div class="bui-ai-tldr-t">' + esc(s.tldr) + '</div></div>';
     var leftHtml = '', rightHtml = '', leftInner = '';
