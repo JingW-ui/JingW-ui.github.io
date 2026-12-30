@@ -190,6 +190,25 @@
     return L.join('\n');
   }
 
+  function favFolderSkelHtml() {
+    var out = '';
+    for (var i = 0; i < 6; i++) {
+      out += '<div class="bui-fav-fcard bui-fav-fskel" aria-hidden="true">'
+        + '<span class="bui-fav-fc-cover bui-sk-shimmer"></span>'
+        + '<span class="bui-fav-fc-body"><span class="bui-fav-fskel-line w1 bui-sk-shimmer"></span><span class="bui-fav-fskel-line w2 bui-sk-shimmer"></span></span>'
+        + '</div>';
+    }
+    return out;
+  }
+
+  function favVideoSkelHtml() {
+    var out = '';
+    for (var i = 0; i < 10; i++) {
+      out += '<div class="bui-sk-card" aria-hidden="true"><span class="bui-sk-thumb bui-sk-shimmer"></span><span class="bui-sk-txt bui-sk-shimmer"></span><span class="bui-sk-txt short bui-sk-shimmer"></span></div>';
+    }
+    return '<div class="bui-fav-vgrid bui-fav-vgrid-skel" aria-hidden="true">' + out + '</div>';
+  }
+
   function render() {
     var box = document.getElementById('favBody');
     if (!box) return;
@@ -203,10 +222,13 @@
     if (state.login) {
       html += '<div class="bui-fav-block-head"><span class="bui-fav-block-title">我的收藏夹</span>'
         + (st.folders.length ? '<span class="bui-fav-block-sub">共 ' + st.folders.length + ' 个</span>' : '')
-        + '<button type="button" class="bui-fav-mini-btn" data-fact="reload-folders">刷新列表</button></div>';
-      if (st.foldersLoading && !st.folders.length) html += '<div class="bui-d-progress"><span class="spinner"></span>正在获取收藏夹列表…</div>';
+        + '<button type="button" class="bui-fav-mini-btn" data-fact="reload-folders"' + (st.foldersLoading ? ' disabled' : '') + '>'
+        + (st.foldersLoading ? '<span class="spinner"></span>刷新中…' : '刷新列表') + '</button></div>';
       if (!st.foldersLoading && !st.folders.length && st.foldersLoaded) html += '<div class="bui-sb-empty" style="margin-bottom:8px">未读取到收藏夹，可直接用下方公开收藏夹 ID 解析。</div>';
-      html += '<div class="bui-fav-fgrid">' + st.folders.map(function (f, i) {
+      if (st.foldersLoading && !st.folders.length) {
+        html += '<div class="bui-fav-fgrid">' + favFolderSkelHtml() + '</div>';
+      } else {
+        html += '<div class="bui-fav-fgrid">' + st.folders.map(function (f, i) {
         var on = st.mediaId === f.id;
         return '<button type="button" class="bui-fav-fcard' + (on ? ' active' : '') + '" data-ffolder="' + f.id + '" data-fftitle="' + esc(f.title) + '" title="' + esc(f.title) + '">'
           + '<span class="bui-fav-fc-cover fgc-' + (i % 4) + '">'
@@ -215,7 +237,8 @@
           + '<span class="bui-fav-fc-body"><span class="bui-fav-fc-name">' + esc(f.title) + '</span>'
           + '<span class="bui-fav-fc-count">' + f.mediaCount + ' 个内容</span></span>'
           + '<span class="bui-fav-fc-go">' + (on ? '已打开' : '查看') + '</span></button>';
-      }).join('') + '</div>';
+        }).join('') + '</div>';
+      }
       html += newWrap + manualCard;
     } else if (st.mediaId) {
       html += newWrap + manualCard;
@@ -230,14 +253,15 @@
     if (st.mediaId) {
       html += '<div class="bui-fav-detail">'
         + '<div class="bui-fav-detail-head"><div class="bui-fav-dh-left"><h3>' + esc(st.folderTitle) + '</h3>'
-        + '<div class="bui-fav-dh-sub">ID ' + st.mediaId + ' · 已加载 ' + st.items.length + (st.mediaCount ? ' / ' + st.mediaCount : '') + ' 条' + (st.loadingVids ? ' · 正在拉取中…' : '') + '</div></div>'
+        + '<div class="bui-fav-dh-sub">ID ' + st.mediaId + ' · 已加载 ' + st.items.length + (st.mediaCount ? ' / ' + st.mediaCount : '') + ' 条'
+        + (st.loadingVids ? '<span class="bui-inline-status bui-fav-dh-loading" role="status" aria-live="polite"><span class="spinner"></span><span>正在拉取…</span></span>' : '') + '</div></div>'
         + '<div class="bui-fav-dh-acts"><label>拉取上限</label><select class="sel" id="buiFavLimit">' + [20, 50, 100, 200].map(function (n) { return '<option value="' + n + '"' + (st.limit === n ? ' selected' : '') + '>' + n + ' 条</option>'; }).join('') + '</select>'
         + '<button type="button" class="btn ghost sm" data-ffolder="' + st.mediaId + '" data-fftitle="' + esc(st.folderTitle) + '"' + (st.loadingVids ? ' disabled' : '') + '>重新拉取</button>'
         + (st.mediaCount > st.items.length || st.limit <= st.items.length ? '<button type="button" class="btn ghost sm" data-fact="load-more"' + (st.loadingVids ? ' disabled' : '') + '>多拉 50 条</button>' : '')
         + '</div></div>';
 
       if (st.loadingVids && !st.items.length) {
-        html += '<div class="bui-d-progress" style="margin:16px 0"><span class="spinner"></span>正在读取收藏夹视频…</div>';
+        html += favVideoSkelHtml();
       } else {
         html += aggHtml();
 

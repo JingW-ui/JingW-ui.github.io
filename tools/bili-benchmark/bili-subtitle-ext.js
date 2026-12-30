@@ -45,6 +45,38 @@
       + '</div>';
   }
 
+  function subSkelCardHtml(statusText) {
+    return '<div class="btp-vcard bui-sub-skel-card" aria-hidden="true">'
+      + '<span class="bui-sub-sk-cover bui-sk-shimmer"></span>'
+      + '<div class="btp-vinfo bui-sub-skel-info">'
+      + (statusText ? '<div class="bui-inline-status bui-sub-skel-status" role="status" aria-live="polite"><span class="spinner"></span><span>' + esc(statusText) + '</span></div>' : '')
+      + '<span class="bui-sub-sk-line w1 bui-sk-shimmer"></span>'
+      + '<span class="bui-sub-sk-line w2 bui-sk-shimmer"></span>'
+      + '<div class="bui-sub-sk-meta"><span class="bui-sk-shimmer"></span><span class="bui-sk-shimmer"></span><span class="bui-sk-shimmer"></span></div>'
+      + '</div></div>';
+  }
+
+  function subCueSkelHtml() {
+    var ws = ['w1', 'w2', 'w3', 'w2', 'w1', 'w3'];
+    return '<div class="bui-sub-skel-list" aria-hidden="true">' + ws.map(function (w) {
+      return '<div class="bui-sub-skel-row"><span class="bui-sub-sk-time bui-sk-shimmer"></span><span class="bui-sub-sk-cue ' + w + ' bui-sk-shimmer"></span></div>';
+    }).join('') + '</div>';
+  }
+
+  function subAiSkelHtml(local) {
+    var status = local ? '正在用 GLM 总结本地字幕…' : '正在拉取字幕并生成总结…';
+    var note = local ? '首选 GLM 生成，失败自动降级为浏览器本地离线摘要' : '生成后按视频与字幕轨缓存，重复打开不再消耗额度';
+    return '<div class="sub-panel sub-ai-panel sub-ai-skel">'
+      + '<div class="sub-panel-head sub-ai-head"><div class="sub-panel-title">AI 总结<span class="sub-panel-hint bui-ai-loading-hint" role="status" aria-live="polite"><span class="spinner"></span>' + status + '</span></div></div>'
+      + '<div class="bui-ai-tldr bui-ai-skel-tldr" aria-hidden="true"><div class="bui-ai-label">一句话总结</div>'
+      + '<span class="bui-ai-sk-line w1 bui-sk-shimmer"></span><span class="bui-ai-sk-line w2 bui-sk-shimmer"></span></div>'
+      + '<div class="sub-ai-grid" aria-hidden="true">'
+      + '<div class="sub-ai-card"><div class="bui-ai-h">核心要点</div><div class="bui-ai-sk-rows"><span class="bui-sk-shimmer"></span><span class="bui-sk-shimmer"></span><span class="bui-sk-shimmer"></span><span class="bui-sk-shimmer"></span></div></div>'
+      + '<div class="sub-ai-card"><div class="bui-ai-h">章节时间线</div><div class="bui-ai-sk-rows"><span class="bui-sk-shimmer"></span><span class="bui-sk-shimmer"></span><span class="bui-sk-shimmer"></span><span class="bui-sk-shimmer"></span></div></div>'
+      + '</div>'
+      + '<p class="hint bui-ai-skel-note">' + esc(note) + '</p></div>';
+  }
+
   BUI.renderSubtitleLanding = function (opts) {
     opts = opts || {};
     cur = null;
@@ -107,7 +139,7 @@
       audioDl: null, loadSeq: 0, trackSeq: 0,
     };
     cur = st;
-    root.innerHTML = toolHeadHtml('subtitle', bvid, '正在初始化…') + '<div class="btp-body"><div class="bui-sub-loading"><span class="spinner"></span> 正在读取视频与字幕信息…</div></div>';
+    root.innerHTML = toolHeadHtml('subtitle', bvid, '自动提取并展示视频字幕') + '<div class="btp-body">' + subSkelCardHtml('正在读取视频与字幕信息…') + '</div>';
 
     st.loadAll = async function () {
       st.loading = true; st.error = ''; renderShell();
@@ -773,7 +805,7 @@
     }
     if (!st || !st.root) return;
     var b = st.root;
-    var head = toolHeadHtml('subtitle', st.bvid, st.info ? '自动提取并展示视频字幕' : '粘贴 BV 号或视频链接，自动提取视频字幕');
+    var head = toolHeadHtml('subtitle', st.bvid, (st.info || st.loading) ? '自动提取并展示视频字幕' : '粘贴 BV 号或视频链接，自动提取视频字幕');
 
     var cardHtml = '';
     if (st.info) {
@@ -794,6 +826,7 @@
         + '<div class="btp-vinfo">'
         + '<a class="btp-vtitle" href="https://www.bilibili.com/video/' + esc(st.bvid) + '" target="_blank" rel="noopener">' + esc(pageTitle(st)) + '</a>'
         + '<div class="btp-vmeta">'
+        + (st.loading ? '<span class="btp-vmeta-item btp-vmeta-loading" role="status" aria-live="polite"><span class="spinner"></span>正在提取字幕…</span>' : '')
         + '<span class="btp-vmeta-item btp-vmeta-bv">' + esc(st.bvid) + '</span>'
         + '<span class="btp-vmeta-item">UP 主 · ' + esc(st.info.owner || '未知') + '</span>'
         + '<span class="btp-vmeta-item">共 ' + st.info.pages.length + ' P</span>'
@@ -815,7 +848,7 @@
     }
 
     if (st.loading && !st.info) {
-      b.innerHTML = head + '<div class="btp-body">' + cardHtml + '<div class="bui-sub-loading"><span class="spinner"></span> 正在读取视频信息…</div></div>';
+      b.innerHTML = head + '<div class="btp-body">' + subSkelCardHtml('正在读取视频与字幕信息…') + '</div>';
       return;
     }
 
@@ -842,7 +875,7 @@
       }).join('') + '</div><div class="bui-sub-view" id="buiSubViewArea">';
 
       if (st.loading) {
-        bodyHtml += '<div class="bui-sub-loading"><span class="spinner"></span> 正在提取字幕…</div>';
+        bodyHtml += subCueSkelHtml();
       } else if (st.track && st.cues.length) {
         var lastTo = st.cues[st.cues.length - 1].to || 0;
         var durSec = st.info.duration || (st.info.pages[st.pageIdx] && st.info.pages[st.pageIdx].duration) || 0;
@@ -1008,8 +1041,7 @@
     var s = st.aiSummary ? normalizeAiSummary(st.aiSummary) : st.aiSummary;
     if (s) st.aiSummary = s;
     if (st.aiLoading) {
-      if (isLocalTrackObj(st.track)) return '<div class="sub-panel"><div class="bui-sub-loading"><span class="spinner"></span> 正在调用 GLM 总结本地字幕（约 5–20 秒）…</div><p class="hint" style="text-align:center;margin-top:6px">首选 GLM 生成；未登录、超时或调用失败时会自动降级为浏览器本地离线摘要</p></div>';
-      return '<div class="sub-panel"><div class="bui-sub-loading"><span class="spinner"></span> 正在生成 AI 总结（服务端拉取字幕并调用 GLM 模型，约 5–20 秒）…</div><p class="hint" style="text-align:center;margin-top:6px">生成后按视频与字幕轨缓存在本浏览器，重复打开不再消耗额度</p></div>';
+      return subAiSkelHtml(isLocalTrackObj(st.track));
     }
     if (st.aiError) {
       return '<div class="sub-panel"><div class="warn-box">' + esc(st.aiError) + '</div><div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-sub-act="ai-retry">重试生成</button>' + (st.aiError.indexOf('登录') >= 0 ? '<button type="button" class="btn ghost sm" onclick="openLogin(&quot;AI 总结需要登录 B 站账号&quot;)">扫码登录</button>' : '') + '</div></div>';

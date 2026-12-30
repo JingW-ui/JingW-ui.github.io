@@ -153,6 +153,23 @@
       + '</div>';
   }
 
+  function dmLoadingHtml(st) {
+    var hasSeg = !!(st && st.totalSeg);
+    var text = hasSeg
+      ? ('正在拉取弹幕 · 第 ' + st.doneSeg + ' / ' + st.totalSeg + ' 段 · 已获取 ' + fmtExact(st.entries.length) + ' 条')
+      : '正在读取视频信息…';
+    var pct = hasSeg ? Math.max(3, Math.round(st.doneSeg / st.totalSeg * 100)) : 5;
+    return '<div class="btp-vcard bui-dm-card bui-dm-skel-card" title="每段覆盖 6 分钟，最多 24 段 / 2.4 万条；拉取期间顶部导航与其他页面可正常使用">'
+      + '<span class="bui-dm-sk-cover bui-sk-shimmer" aria-hidden="true"></span>'
+      + '<div class="btp-vinfo bui-dm-sk-info">'
+      + '<div class="bui-dm-load-status" role="status" aria-live="polite"><span class="spinner"></span><span>' + text + '</span></div>'
+      + '<div class="bui-dm-load-line"><div class="bui-pbar" aria-hidden="true"><i style="width:' + pct + '%"></i></div>'
+      + '<button type="button" class="btn ghost sm" data-dm-act="cancel">取消拉取</button></div></div></div>'
+      + '<section class="bui-dm-panel bui-dm-overview bui-dm-skeleton" aria-hidden="true"><span class="bui-dm-skel-title bui-sk-shimmer"></span><div class="bui-dm-sk-kpis"><span class="bui-sk-shimmer"></span><span class="bui-sk-shimmer"></span><span class="bui-sk-shimmer"></span></div></section>'
+      + '<div class="bui-dm-duo" aria-hidden="true"><section class="bui-dm-panel bui-dm-cloud-panel bui-dm-skeleton"><span class="bui-dm-skel-title bui-sk-shimmer"></span><span class="bui-dm-sk-square bui-sk-shimmer"></span></section>'
+      + '<section class="bui-dm-panel bui-dm-trend-panel bui-dm-skeleton"><span class="bui-dm-skel-title bui-sk-shimmer"></span><span class="bui-dm-sk-trend bui-sk-shimmer"></span></section></div>';
+  }
+
   function getDmRecent() {
     var arr = BUI.lsGet(LS_DM_RECENT, []);
     return Array.isArray(arr) ? arr : [];
@@ -212,7 +229,7 @@
 
     var st = { root: root, bvid: bvid, page: wantPage, info: null, entries: [], data: null, loading: true, error: '', doneSeg: 0, totalSeg: 0, cancelled: false, bucketFilter: null, metrics: null, freq: [] };
     curDm = st;
-    root.innerHTML = dmHeadHtml(bvid, '正在读取视频信息…') + '<div class="btp-body"><div class="bui-sub-loading"><span class="spinner"></span> 正在读取视频信息…</div></div>';
+    root.innerHTML = dmHeadHtml(bvid, '') + '<div class="btp-body">' + dmLoadingHtml(st) + '</div>';
 
     async function runFetch() {
       st.loading = true; st.error = ''; st.entries = []; st.cancelled = false; st.doneSeg = 0;
@@ -225,6 +242,7 @@
         if (!cid) throw new Error('视频 cid 为空');
         var estSegs = dur > 0 ? Math.min(MAX_SEGMENTS, Math.max(1, Math.ceil(dur / SEG_SECONDS))) : 1;
         st.totalSeg = estSegs;
+        renderProgress();
         var truncated = dur > MAX_SEGMENTS * SEG_SECONDS, hadFail = false, lastErr = '', segsOk = 0;
         for (var seg = 1; seg <= estSegs; seg++) {
           if (st.cancelled || curDm !== st) break;
@@ -268,7 +286,7 @@
 
     function renderProgress() {
       if (curDm !== st) return;
-      root.innerHTML = dmHeadHtml(st.bvid, '正在分段拉取实时弹幕池') + '<div class="btp-body"><div class="bui-dm-progress"><div class="bui-sub-loading"><span class="spinner"></span> 正在分段拉取弹幕（第 ' + st.doneSeg + ' / ' + st.totalSeg + ' 段，已获取 ' + fmtExact(st.entries.length) + ' 条）…</div><div class="bui-pbar" style="max-width:460px;margin:14px auto"><i style="width:' + (st.totalSeg ? Math.max(3, Math.round(st.doneSeg / st.totalSeg * 100)) : 5) + '%"></i></div><p class="hint" style="text-align:center">每段覆盖 6 分钟，最多 24 段 / 2.4 万条 · 拉取期间顶部导航与其它页面可正常使用</p><div style="text-align:center;margin-top:14px"><button type="button" class="btn ghost sm" data-dm-act="cancel">取消拉取</button></div></div></div>';
+      root.innerHTML = dmHeadHtml(st.bvid, '') + '<div class="btp-body">' + dmLoadingHtml(st) + '</div>';
     }
 
     st.runFetch = runFetch;
@@ -432,7 +450,7 @@
     var st = curDm;
     if (!st || !st.root) return;
     var m = st.root;
-    if (st.loading) { m.querySelector('.btp-body').innerHTML = '<div class="bui-sub-loading"><span class="spinner"></span> 加载中…</div>'; return; }
+    if (st.loading) { m.innerHTML = dmHeadHtml(st.bvid, '') + '<div class="btp-body">' + dmLoadingHtml(st) + '</div>'; return; }
     if (st.error) {
       m.innerHTML = dmHeadHtml(st.bvid, '弹幕拉取失败') + '<div class="btp-body"><div class="warn-box">' + esc(st.error) + '</div><div style="margin-top:14px"><button type="button" class="btn sm" data-dm-act="retry">重试拉取</button></div></div>';
       return;
@@ -542,7 +560,7 @@
       var b = e.target.closest('[data-dm-act]');
       if (b) {
         var a = b.getAttribute('data-dm-act');
-        if (a === 'cancel') { st.cancelled = true; }
+        if (a === 'cancel') { st.cancelled = true; if (b) { b.disabled = true; b.textContent = '已取消'; } }
         else if (a === 'retry') { st.cancelled = true; setTimeout(function () { BUI.openDanmaku(st.bvid, { force: true, page: st.page }); }, 30); }
         else if (a === 'go-sub') { BUI.openSubtitle(st.bvid, { page: st.page }); }
         else if (a === 'exp-xml' && st.data) BUI.downloadText(buildXml(st.data), BUI.safeFileName(st.data.title) + '_弹幕.xml');

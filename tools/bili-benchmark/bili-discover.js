@@ -172,6 +172,14 @@
     return (days <= 1 ? '较快照' : '近 ' + days + ' 天') + ' +' + fmtNum(delta) + '粉';
   }
 
+  function dynSkelGridHtml() {
+    var out = '';
+    for (var i = 0; i < 8; i++) {
+      out += '<div class="bui-sk-card" aria-hidden="true"><span class="bui-sk-thumb bui-sk-shimmer"></span><span class="bui-sk-txt bui-sk-shimmer"></span><span class="bui-sk-txt short bui-sk-shimmer"></span></div>';
+    }
+    return '<div class="bui-vskel-grid bui-d-dyn-skel" aria-hidden="true">' + out + '</div>';
+  }
+
   function renderDiscover() {
     var box = document.getElementById('discoverBody');
     if (!box) return;
@@ -179,10 +187,10 @@
       + '<button type="button" class="bui-utab' + (st.subTab === 'rising' ? ' active' : '') + '" data-dsub="rising">新晋 / 涨粉榜</button>'
       + '<button type="button" class="bui-utab' + (st.subTab === 'dyn' ? ' active' : '') + '" data-dsub="dyn">近期动态</button></div>'
       + '<div class="bui-d-acts">'
-      + '<button type="button" class="btn ghost sm bui-d-btn" data-dact="refresh-prof">' + (st.loadingProfiles ? '刷新中…' : '刷新资料') + '</button>'
+      + '<button type="button" class="btn ghost sm bui-d-btn" data-dact="refresh-prof">' + (st.loadingProfiles ? '<span class="spinner"></span>刷新中…' : '刷新资料') + '</button>'
       + (st.subTab === 'rising'
-        ? '<button type="button" class="btn ghost sm bui-d-btn" data-dact="load-ins">' + (st.insightsLoading ? '加载中…' : '互动洞察') + '</button>'
-        : '<button type="button" class="btn ghost sm bui-d-btn" data-dact="refresh-dyn">刷新动态</button>')
+        ? '<button type="button" class="btn ghost sm bui-d-btn" data-dact="load-ins">' + (st.insightsLoading ? '<span class="spinner"></span>加载中…' : '互动洞察') + '</button>'
+        : '<button type="button" class="btn ghost sm bui-d-btn" data-dact="refresh-dyn">' + (st.dynLoading ? '<span class="spinner"></span>刷新中…' : '刷新动态') + '</button>')
       + '</div></div>';
 
     if (st.subTab === 'rising') {
@@ -201,7 +209,6 @@
           return '<button type="button" class="bui-tab' + (st.metric === m[0] ? ' active' : '') + '" data-dmetric="' + m[0] + '">' + m[1] + '</button>';
         }).join('') + '</div>'
         + '<select class="sel bui-d-sector" id="buiDiscoSector" aria-label="按分区筛选">' + sectors.map(function (s) { return '<option value="' + esc(s) + '"' + (st.sector === s ? ' selected' : '') + '>' + (s === '全部' ? '全部分区' : esc(s)) + '</option>'; }).join('') + '</select></div>';
-      if (st.progressText || st.metric && (st.metric === 'likes' || st.metric === 'interactions') && st.insightsLoading) html += '<div class="bui-d-progress"><span class="spinner"></span>' + esc(st.progressText || '正在拉取近期投稿互动数据…') + '</div>';
       if (!state.login && !st.loadingProfiles) html += '<div class="bui-warn-bar bui-d-warn">正在展示离线策展快照（' + esc(snapshotData().snapshot || '') + '）。<a href="javascript:void(0)" onclick="openLogin(\'登录后可刷新新晋榜实时粉丝、近期动态与互动洞察\')">扫码登录 B 站 →</a></div>';
 
       if (!filtered.length) {
@@ -238,8 +245,9 @@
       seeds().forEach(function (s) { var sec = s.sector || '其他'; if (secs.indexOf(sec) < 0) secs.push(sec); });
       var dyn = st.dyn.filter(function (d) { return st.sector === '全部' || d.sector === st.sector; });
       html += '<div class="bui-d-filter-row bui-d-dynbar"><span class="bui-d-count">新晋 UP 主最近投稿 <b>' + dyn.length + '</b> 条</span><select class="sel bui-d-sector" id="buiDiscoSector" aria-label="按分区筛选">' + secs.map(function (s) { return '<option value="' + esc(s) + '"' + (st.sector === s ? ' selected' : '') + '>' + (s === '全部' ? '全部分区' : esc(s)) + '</option>'; }).join('') + '</select></div>';
-      if (st.dynLoading || (st.progressText && !st.dynLoaded)) html += '<div class="bui-d-progress"><span class="spinner"></span>' + esc(st.progressText || '正在拉取近期动态…') + '</div>';
-      if (!dyn.length && !st.dynLoading) {
+      if (st.dynLoading && !dyn.length) {
+        html += dynSkelGridHtml();
+      } else if (!dyn.length && !st.dynLoading) {
         html += '<div class="bui-d-empty"><b>' + (st.dynLoaded ? '当前分区暂无近期动态' : '还没有加载近期动态') + '</b><span>' + (st.dynLoaded ? '试试切换其他分区' : '加载这些新晋 UP 主的最新投稿') + '</span>' + (st.dynLoaded ? '' : '<button type="button" class="btn sm" data-dact="load-dyn">加载近期动态</button>') + '</div>';
       } else {
         html += '<div class="bui-vcard-grid bui-d-dyn-grid">' + dyn.map(function (d) {

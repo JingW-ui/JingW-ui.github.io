@@ -1355,3 +1355,73 @@ body.bui-shell-page .feat-foot-row { margin-top: 16px; padding: 0 2px; }
   body.bui-shell-page #featuredCard .feat-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   body.bui-shell-page #featuredCard .feat-tabs::-webkit-scrollbar { display: none; }
 }
+
+/* ==========================================================================
+   加载态优化：骨架 shimmer / 内联状态 / 卡片骨架网格
+   ========================================================================== */
+body.bui-shell-page .bui-sk-shimmer {
+  background: linear-gradient(90deg, #f0f2f5 25%, #f7f8fa 37%, #f0f2f5 63%);
+  background-size: 400% 100%;
+  animation: buiSkShimmer 1.4s ease infinite;
+}
+body.bui-shell-page .bui-inline-status { display: inline-flex; align-items: center; gap: 6px; min-width: 0; color: var(--b-muted); }
+body.bui-shell-page .bui-inline-status .spinner { margin-right: 0; width: 12px; height: 12px; flex: 0 0 12px; vertical-align: 0; }
+body.bui-shell-page .bui-inline-status > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.bui-shell-page .bui-vskel-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 14px; margin-top: 12px; }
+body.bui-shell-page .bui-vskel-grid .bui-sk-card { display: flex; flex-direction: column; }
+body.bui-shell-page .bui-vskel-grid .bui-sk-thumb { width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; }
+body.bui-shell-page .bui-vskel-grid .bui-sk-txt { height: 13px; border-radius: 6px; margin-top: 10px; width: 92%; }
+body.bui-shell-page .bui-vskel-grid .bui-sk-txt.short { width: 58%; height: 11px; margin-top: 7px; }
+@media (max-width: 1180px) {
+  body.bui-shell-page .bui-vskel-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 960px) {
+  body.bui-shell-page .bui-vskel-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 10px; }
+}
+
+/* --- 收藏夹：去掉独立进度行，改用列表骨架 + 头部内联状态 --- */
+body.bui-shell-page #page-fav .bui-fav-mini-btn .spinner { margin-right: 4px; width: 11px; height: 11px; vertical-align: -1px; }
+body.bui-shell-page #page-fav .bui-fav-fskel { cursor: default; pointer-events: none; }
+body.bui-shell-page #page-fav .bui-fav-fskel .bui-fav-fc-cover {
+  background: linear-gradient(90deg, #f0f2f5 25%, #f7f8fa 37%, #f0f2f5 63%); background-size: 400% 100%;
+  animation: buiSkShimmer 1.4s ease infinite;
+}
+body.bui-shell-page #page-fav .bui-fav-fskel .bui-fav-fc-body { gap: 8px; padding-right: 10px; justify-content: center; }
+body.bui-shell-page #page-fav .bui-fav-fskel-line { display: block; width: 78%; height: 12px; border-radius: 6px; }
+body.bui-shell-page #page-fav .bui-fav-fskel-line.w2 { width: 44%; height: 10px; }
+body.bui-shell-page #page-fav .bui-fav-vgrid-skel { margin-top: 14px; }
+body.bui-shell-page #page-fav .bui-fav-dh-loading { margin-left: 4px; vertical-align: -2px; font-size: inherit; }
+body.bui-shell-page #page-fav .bui-fav-dh-loading .spinner { width: 11px; height: 11px; flex-basis: 11px; }
+@media (max-width: 640px) {
+  body.bui-shell-page #page-fav .bui-fav-vgrid-skel { margin-top: 12px; }
+}
+
+/* --- 榜单与动态：加载状态收回按钮内，动态加载用卡片骨架 --- */
+body.bui-shell-page #page-discover .bui-d-btn .spinner { margin-right: 4px; width: 11px; height: 11px; border-width: 2px; vertical-align: -1px; }
+body.bui-shell-page #page-discover .bui-d-dyn-skel { margin-top: 12px; }
+
+/* --- 弹幕分析：加载进度融入视频卡左上，其余区域用最终布局骨架占位 --- */
+body.bui-shell-page #page-danmaku .bui-dm-skel-card { align-items: center; }
+body.bui-shell-page #page-danmaku .bui-dm-sk-cover { flex: 0 0 112px; width: 112px; height: 63px; border-radius: 8px; }
+body.bui-shell-page #page-danmaku .bui-dm-sk-info { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+body.bui-shell-page #page-danmaku .bui-dm-load-status { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 0.86rem; font-weight: 700; color: var(--b-ink); line-height: 1.35; }
+body.bui-shell-page #page-danmaku .bui-dm-load-status .spinner { margin-right: 0; width: 13px; height: 13px; flex: 0 0 13px; }
+body.bui-shell-page #page-danmaku .bui-dm-load-status > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.bui-shell-page #page-danmaku .bui-dm-load-line { display: flex; align-items: center; gap: 10px; min-width: 0; }
+body.bui-shell-page #page-danmaku .bui-dm-load-line .bui-pbar { flex: 1 1 auto; max-width: 440px; margin: 0; height: 6px; }
+body.bui-shell-page #page-danmaku .bui-dm-load-line .btn { flex: 0 0 auto; height: 26px; padding: 0 9px; border-radius: 7px; font-size: 0.7rem; border-color: #e3e6eb; background: #fff; color: var(--b-text2); }
+body.bui-shell-page #page-danmaku .bui-dm-skeleton { pointer-events: none; }
+body.bui-shell-page #page-danmaku .bui-dm-skel-title { display: block; width: 86px; height: 12px; border-radius: 6px; margin-bottom: 10px; }
+body.bui-shell-page #page-danmaku .bui-dm-sk-kpis { display: flex; gap: 24px; flex-wrap: wrap; }
+body.bui-shell-page #page-danmaku .bui-dm-sk-kpis span { display: block; width: 112px; height: 26px; border-radius: 7px; }
+body.bui-shell-page #page-danmaku .bui-dm-sk-square { display: block; width: 100%; max-width: 320px; aspect-ratio: 1 / 1; margin: 0 auto; border-radius: 14px; }
+body.bui-shell-page #page-danmaku .bui-dm-sk-trend { display: block; width: 100%; height: 200px; border-radius: 10px; }
+@media (max-width: 960px) {
+  body.bui-shell-page #page-danmaku .bui-dm-sk-cover { flex-basis: 96px; width: 96px; height: 54px; }
+  body.bui-shell-page #page-danmaku .bui-dm-load-status { font-size: 0.78rem; align-items: flex-start; }
+  body.bui-shell-page #page-danmaku .bui-dm-load-status .spinner { margin-top: 2px; width: 11px; height: 11px; flex-basis: 11px; }
+  body.bui-shell-page #page-danmaku .bui-dm-load-status > span:last-child { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.35; }
+  body.bui-shell-page #page-danmaku .bui-dm-sk-kpis { gap: 8px; }
+  body.bui-shell-page #page-danmaku .bui-dm-sk-kpis span { width: calc(33.33% - 6px); height: 40px; }
+  body.bui-shell-page #page-danmaku .bui-dm-sk-trend { height: 160px; }
+}

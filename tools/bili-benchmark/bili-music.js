@@ -460,7 +460,7 @@
     { bvid: 'BV1V9X6YCEbh', title: '【emo歌曲合集】“前奏一响，遗憾登场”', owner: '南风未满', pic: 'https://i2.hdslb.com/bfs/archive/46b463de34d3a4203b8a16e01b52b585f63d2dde.jpg', duration: 2370, likes: 211417, views: 13890101, danmaku: 21325, created: 1742545705 },
     { bvid: 'BV1S1oeYbEe1', title: '我们俩吉他弹唱～', owner: '屁屁猪ne', pic: 'https://i2.hdslb.com/bfs/archive/5b36127e9403fce100f38c35b8d1ff4133ce7b58.jpg', duration: 67, likes: 199127, views: 1334022, danmaku: 719, created: 1742974301 },
   ];
-  var musicRecState = { loading: false, loaded: false, items: [] };
+  var musicRecState = { loading: false, loaded: false, items: MUSIC_REC_FALLBACK.slice() };
   var musicMetaLoading = {};
 
   function hydrateTrackMeta(t) {
@@ -541,7 +541,7 @@
       if (musicRecState.items.length) {
         recHtml += '<div class="bui-vcard-grid">' + musicRecState.items.slice(0, 15).map(musicRecCardHtml).join('') + '</div>';
       } else {
-        recHtml += '<div class="bui-m-empty"><span class="bui-m-empty-ico">♪</span><b>正在整理 B 站高赞音乐…</b></div>';
+        recHtml += '<div class="bui-m-empty"><span class="bui-m-empty-ico">♪</span><b>没有可显示的推荐音乐</b></div>';
       }
       box.innerHTML = recHtml;
       return;
@@ -569,7 +569,6 @@
 
     if (isRec) {
       if (recs.length) html += '<div class="bui-vcard-grid">' + recs.map(musicRecCardHtml).join('') + '</div>';
-      else if (!musicRecState.loaded) html += '<div class="bui-m-empty"><span class="bui-m-empty-ico">♪</span><b>正在整理 B 站高赞音乐…</b></div>';
       else html += '<div class="bui-m-empty"><span class="bui-m-empty-ico">♪</span><b>没有匹配的推荐音乐</b></div>';
     } else if (!list.length) {
       html += '<div class="bui-m-empty"><span class="bui-m-empty-ico">♪</span><b>' + (allCount ? '当前条件下没有曲目' : '音乐库还是空的') + '</b>'
