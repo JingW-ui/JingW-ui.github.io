@@ -15,6 +15,7 @@
 | AI 总结 | GLM-4-Flash 生成一句话 TL;DR、核心要点、时间轴章节与关键词 |
 | 快速复制 | 内容容器角标一键复制（GitHub 代码块风格），所见即所得 |
 | 格式导出 | SRT / ASS / TXT / JSON，含 UTF-8 BOM 与时间格式进位修复 |
+| 本地 ASR 兜底 | 无英文轨或无可用字幕时，可用 SenseVoice WASM 在本机识别音频并生成字幕；不会覆盖 B 站原字幕，模型缓存与 `tools/bili-benchmark` 共用 |
 | 历史记录 | 最近 20 条查询记录存本机，点击重查 |
 
 ## 架构
@@ -74,6 +75,7 @@ HMAC-SHA256 签发 bili_ticket，结果仅存实例内存。无指纹的匿名�
 ```
 tools/bili-subtitle/
 ├── index.html            工具页面（查询/登录/双视图/AI 总结/导出）
+├── asr.js                本地 ASR 兜底（复用 bili-benchmark 的 SenseVoice Worker 与模型缓存）
 ├── favicon.svg           B 站粉色 logo 标签页图标
 ├── vendor/
 │   ├── style.css         页面样式（B 站粉主题）

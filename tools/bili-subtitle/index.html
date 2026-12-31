@@ -6,7 +6,7 @@
 <title>B站字幕提取 - 扫码登录，在线查看与导出视频字幕</title>
 <meta name="description" content="粘贴 B 站视频链接，扫码登录后在线提取视频字幕，支持 AI 字幕与 CC 字幕，可导出 SRT、ASS、TXT、JSON 格式。登录凭证仅存于本浏览器。">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="stylesheet" href="vendor/style.css?v=20261228a">
+<link rel="stylesheet" href="vendor/style.css?v=20261231a">
 <link rel="stylesheet" href="../bili-benchmark/bili-stats.css?v=20261230stats2">
 </head>
 <body class="centered">
@@ -36,6 +36,8 @@
     <section class="card video-card" id="videoCard" style="display:none"></section>
 
     <div class="lang-row" id="langRow" style="display:none"></div>
+
+    <div class="asr-panel" id="asrPanel" style="display:none"></div>
 
     <div id="aiCard" style="display:none"></div>
 
@@ -83,6 +85,7 @@
 <script src="../common.js"></script>
 <script src="vendor/qrcode.min.js"></script>
 <script src="vendor/md5.min.js"></script>
+<script src="asr.js?v=20261231"></script>
 <script>
 'use strict';
 
@@ -113,6 +116,11 @@ const state = {
   view: 'list',         // 'list' 紧凑列表 | 'text' 纯文稿
   showTs: true,         // 时间戳显示开关
   token: 0,
+};
+
+let asrUi = {
+  visible: false, running: false, pct: 0, stage: '', detail: '', err: '',
+  seq: 0, modelCached: null, modelCachedChecked: false,
 };
 
 let autoQueryPending = false;
@@ -287,6 +295,9 @@ async function startQuery() {
 
   document.body.classList.remove('centered');
   const token = ++state.token;
+  cancelAsr(true);
+  asrUi.err = '';
+  showAsrFallback(false);
   const btn = document.getElementById('queryBtn');
   btn.disabled = true;
 
@@ -329,6 +340,9 @@ async function selectP(page, token) {
   state.curLan = '';
   state.body = null;
   aiSetCard(null, false);
+  cancelAsr(true);
+  asrUi.err = '';
+  showAsrFallback(false);
 
   renderPTabs(pg.page);
   renderLangTabs();
@@ -346,16 +360,33 @@ async function selectP(page, token) {
   if (player.code !== 0) throw new Error(player.message || '字幕列表获取失败（code ' + player.code + '）');
 
   const subs = (player.data.subtitle && player.data.subtitle.subtitles) || [];
-  state.subtitles = subs;
+  state.subtitles = subs.slice();
 
-  if (!subs.length) {
+  // 本地 ASR 生成过的字幕作为独立轨加入（优先级：B站英文轨 > 本地 ASR > B站首条轨）
+  const cachedAsr = window.SubASR ? SubASR.getCached(state.video.bvid, state.cid) : null;
+  if (cachedAsr) {
+    state.subtitles.push({ lan: 'local-sensevoice', lan_doc: '本地语音识别', local: true, isAsr: true });
+  }
+
+  if (!state.subtitles.length) {
     if (!state.login) showNotLogin();
     else showEmpty('该视频没有可用的字幕');
+    showAsrFallback(true);
     return;
   }
 
   renderLangTabs();
-  await loadSubtitle(subs[0].lan, token);
+  const english = state.subtitles.find(s => !s.isAsr && isEnglishTrack(s));
+  const asrTrack = state.subtitles.find(s => s.isAsr);
+  if (!english && !asrTrack) showAsrFallback(true);
+  await loadSubtitle((english || asrTrack || state.subtitles[0]).lan, token);
+}
+
+function isEnglishTrack(s) {
+  if (!s) return false;
+  const lan = String(s.lan || '');
+  const doc = String(s.lan_doc || '');
+  return /^(?:ai-)?en(?:[-_]|$)/i.test(lan) || /英语|英文|english/i.test(doc);
 }
 
 async function loadSubtitle(lan, token) {
@@ -363,6 +394,18 @@ async function loadSubtitle(lan, token) {
   if (!entry) return;
   state.curLan = lan;
   renderLangTabs();
+
+  if (entry.isAsr) {
+    const cached = window.SubASR ? SubASR.getCached(state.video.bvid, state.cid) : null;
+    if (!cached || !Array.isArray(cached.cues) || !cached.cues.length) {
+      showEmpty('本地语音识别结果不存在，请重新生成');
+      return;
+    }
+    state.body = { body: cached.cues, lang: 'local-sensevoice' };
+    aiSetCard(null, false);
+    renderCurrent();
+    return;
+  }
 
   let url = entry.subtitle_url || '';
   if (!url) { showEmpty('该语言字幕地址为空'); return; }
@@ -486,6 +529,8 @@ function renderCurrent() {
   const body = state.body.body;
   document.getElementById('resultsHead').style.display = '';
   document.getElementById('lineCount').textContent = '（' + body.length + ' 条）';
+  const aiBtn = document.getElementById('aiBtn');
+  if (aiBtn) aiBtn.style.display = state.curLan === 'local-sensevoice' ? 'none' : '';
   syncReaderBtn();
   if (state.view === 'text') renderTextView(body); else renderListView(body);
 }
@@ -737,9 +782,10 @@ function renderLangTabs() {
   row.style.display = '';
   row.innerHTML = subs.map(s => {
     const isAI = /^ai-/i.test(s.lan);
+    const isAsr = !!s.isAsr || s.lan === 'local-sensevoice';
     return '<button class="lang-tab' + (s.lan === state.curLan ? ' active' : '') + '"' +
       ' onclick="loadSubtitle(\'' + esc(s.lan) + '\', state.token)">' + esc(s.lan_doc || s.lan) +
-      (isAI ? ' <span class="ai-tag">AI</span>' : '') + '</button>';
+      (isAsr ? ' <span class="ai-tag">ASR</span>' : (isAI ? ' <span class="ai-tag">AI</span>' : '')) + '</button>';
   }).join('');
 }
 
@@ -756,16 +802,158 @@ function showError(msg) {
 
 function showEmpty(msg) {
   document.getElementById('resultsHead').style.display = 'none';
-  document.getElementById('langRow').style.display = 'none';
+  if (!state.subtitles.length) {
+    const row = document.getElementById('langRow');
+    row.style.display = 'none';
+    row.innerHTML = '';
+  }
   document.getElementById('results').innerHTML = '<div class="empty">' + esc(msg) + '</div>';
 }
 
 function showNotLogin() {
   autoQueryPending = true;
   document.getElementById('resultsHead').style.display = 'none';
+  if (!state.subtitles.length) {
+    const row = document.getElementById('langRow');
+    row.style.display = 'none';
+    row.innerHTML = '';
+  }
   document.getElementById('results').innerHTML =
     '<div class="empty">该视频的字幕需要登录后才能获取<br><br>' +
     '<button class="btn" onclick="openLogin()">扫码登录</button></div>';
+}
+
+/* ================= 本地 ASR 兜底 ================= */
+
+function showAsrFallback(show) {
+  const el = document.getElementById('asrPanel');
+  if (!el) return;
+  asrUi.visible = !!show;
+  if (!show) {
+    el.style.display = 'none';
+    el.innerHTML = '';
+    return;
+  }
+  el.style.display = '';
+  renderAsrPanel();
+  if (!asrUi.modelCachedChecked && window.SubASR) {
+    asrUi.modelCachedChecked = true;
+    SubASR.isModelCached().then(cached => {
+      asrUi.modelCached = cached;
+      if (asrUi.visible && !asrUi.running) renderAsrPanel();
+    }).catch(() => {});
+  }
+}
+
+function renderAsrPanel() {
+  if (!asrUi.visible) return;
+  const el = document.getElementById('asrPanel');
+  if (!el) return;
+
+  if (asrUi.running) {
+    el.innerHTML =
+      '<div class="asr-head">' +
+        '<div class="asr-title">正在本地识别语音 · ' + asrUi.pct + '%</div>' +
+        '<button type="button" class="btn ghost sm" onclick="cancelAsrFallback()">取消</button>' +
+      '</div>' +
+      '<div class="asr-progress"><i style="width:' + asrUi.pct + '%"></i></div>' +
+      '<div class="asr-detail">' + esc(asrUi.stage) + (asrUi.detail ? ' · ' + esc(asrUi.detail) : '') + '</div>';
+    return;
+  }
+
+  if (asrUi.err) {
+    el.innerHTML =
+      '<div class="asr-head">' +
+        '<div class="asr-title">本地语音识别未完成</div>' +
+        '<button type="button" class="btn sm" onclick="runAsrFallback()">重试</button>' +
+      '</div>' +
+      '<div class="asr-detail asr-error">' + esc(asrUi.err) + '</div>';
+    return;
+  }
+
+  const noLogin = !(state.login && state.login.sessdata);
+  const title = noLogin ? '没有可用字幕？用本地 ASR 从音频生成' : '没有英文轨？用本地 ASR 从音频生成';
+  const cacheText = asrUi.modelCached ? '已缓存' : '首次需下载';
+  const desc = 'SenseVoice 本机离线识别 · 音频不上传服务器 · 模型约 228 MB（' + cacheText + '）；英语音频会识别为英文字幕';
+  el.innerHTML =
+    '<div class="asr-head">' +
+      '<div>' +
+        '<div class="asr-title">' + title + '</div>' +
+        '<div class="asr-detail">' + desc + '</div>' +
+      '</div>' +
+      '<button type="button" class="btn sm" onclick="runAsrFallback()">生成字幕</button>' +
+    '</div>';
+}
+
+function cancelAsr(silent) {
+  ++asrUi.seq;
+  if (window.SubASR) SubASR.cancel();
+  asrUi.running = false;
+  asrUi.pct = 0;
+  asrUi.stage = '';
+  asrUi.detail = '';
+  if (!silent && asrUi.visible) renderAsrPanel();
+}
+
+function cancelAsrFallback() {
+  asrUi.err = '';
+  cancelAsr(false);
+}
+
+async function runAsrFallback() {
+  if (!state.video || !state.cid) { showToast('请先解析视频'); return; }
+  if (asrUi.running) return;
+  if (!window.SubASR) { showToast('ASR 模块未加载'); return; }
+
+  const seq = ++asrUi.seq;
+  const bvid = state.video.bvid, cid = state.cid;
+  asrUi.running = true;
+  asrUi.err = '';
+  asrUi.pct = 0;
+  asrUi.stage = '准备语音识别模型';
+  asrUi.detail = '检查本地模型缓存…';
+  asrUi.visible = true;
+  const el = document.getElementById('asrPanel');
+  if (el) el.style.display = '';
+  renderAsrPanel();
+
+  try {
+    const res = await SubASR.run({ bvid: bvid, cid: cid, title: state.video.title }, function (p) {
+      if (seq !== asrUi.seq) return;
+      asrUi.pct = p.pct;
+      asrUi.stage = p.stage;
+      asrUi.detail = p.detail;
+      renderAsrPanel();
+    });
+    if (seq !== asrUi.seq || !state.video || state.video.bvid !== bvid || state.cid !== cid) return;
+    asrUi.running = false;
+    asrUi.pct = 100;
+    asrUi.modelCached = true;
+    applyAsrResult(res.cues, res.text);
+  } catch (e) {
+    if (seq !== asrUi.seq) return;
+    asrUi.running = false;
+    asrUi.err = (e && e.message) || String(e);
+    renderAsrPanel();
+  }
+}
+
+function applyAsrResult(cues) {
+  if (!Array.isArray(cues) || !cues.length) return;
+  let track = state.subtitles.find(s => s.isAsr);
+  if (!track) {
+    track = { lan: 'local-sensevoice', lan_doc: '本地语音识别', local: true, isAsr: true };
+    state.subtitles.push(track);
+  }
+  state.curLan = track.lan;
+  state.body = { body: cues, lang: 'local-sensevoice' };
+  aiSetCard(null, false);
+  asrUi.visible = false;
+  const el = document.getElementById('asrPanel');
+  if (el) { el.style.display = 'none'; el.innerHTML = ''; }
+  renderLangTabs();
+  renderCurrent();
+  showToast('ASR 字幕已生成（' + cues.length + ' 条）');
 }
 
 /* ================= 导出 ================= */
