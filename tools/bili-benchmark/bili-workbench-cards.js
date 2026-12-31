@@ -147,15 +147,13 @@
       if (!target || !S().monthStats) return;
       var ms = S().monthStats;
       var opts = { avgPlay: ms.avgPlay || 0, hitPlay: (ms.medianPlay || 0) * 2 };
-      var rangeName = ms.rangeName || (ms.range === 'all' ? '全部' : ('近 ' + (ms.range || 30) + ' 天'));
-      var rangePrefix = ms.range === 'all' ? '全部投稿' : rangeName;
       var html = '<div class="month-top-cards-wrap">'
-        + '<div class="month-block"><div class="month-block-title">' + esc(rangePrefix) + '播放 Top 5 <span class="hint">封面左上角为相对均值倍数</span></div>'
+        + '<div class="month-block"><div class="month-block-title">近 30 天播放 Top 5 <span class="hint">封面左上角为相对均值倍数</span></div>'
         + '<div class="bui-vcard-grid vcard-grid-top">' + ms.topVideos.map(function (v, i) {
           return BUI.videoCardHtml(v, Object.assign({ rank: i + 1 }, opts));
         }).join('') + '</div></div>'
         + (ms.lowVideos && ms.lowVideos.length
-          ? ('<div class="month-block"><div class="month-block-title">' + esc(rangePrefix) + '播放较低的 ' + ms.lowVideos.length + ' 条 <span class="hint">反向排查选题与标题</span></div>'
+          ? ('<div class="month-block"><div class="month-block-title">近 30 天播放较低的 ' + ms.lowVideos.length + ' 条 <span class="hint">反向排查选题与标题</span></div>'
             + '<div class="low-list">' + ms.lowVideos.map(function (v, i) {
               return '<a class="low-item" target="_blank" rel="noopener" href="https://www.bilibili.com/video/' + esc(v.bvid) + '">'
                 + '<span class="low-no">' + (i + 1) + '</span>'

@@ -61,11 +61,8 @@ const state = {
   login: null,          // { sessdata, dede, uname, face, exp }
   mid: 0,
   profile: null,        // { mid, name, face, sign, level, official, fans }
-  profileStats: null,   // 当前画像周期的账号概览
-  monthStats: null,     // 当前画像周期（30 天 / 90 天 / 全部）的画像数据
-  profileRange: '30',   // 画像周期：30 / 90 / all
-  secondaryOpen: false, // 画像次级指标是否展开
-  rangeLoading: false,  // 切换长周期时正在补拉投稿
+  profileStats: null,   // 近 30 天口径的账号概览
+  monthStats: null,     // 近 30 天完整画像（时长分布、节奏、日历、热力、标题词等）
   videos: [],           // 已拉取投稿（最多 360 条）: { bvid, title, pic, created, length, play, danmaku, comment }
   videoTotal: 0,
   fetchMeta: null,      // { pages, fetched, total, truncated, exhausted, oldestCreated, prevComplete, coveredDays }
@@ -653,7 +650,6 @@ function hideLoading() {
 function resetForNewUp() {
   window.__buiSubStandalone = false;
   state.mid = 0; state.profile = null; state.profileStats = null; state.monthStats = null;
-  state.profileRange = '30'; state.secondaryOpen = false; state.rangeLoading = false;
   state.videos = []; state.videoTotal = 0; state.fetchMeta = null;
   state.videoWindow = '30'; state.videoQuery = ''; state.videoSort = 'new';
   state.collections = []; state.activeCollKey = ''; state.collDetailCache = {}; state.collDetail = null;
@@ -770,77 +766,6 @@ function finalizeUpRender() {
   if (window.BUI && BUI.syncWbtMode) BUI.syncWbtMode(true);
   updateUrlMid(state.mid, true);
   try { window.scrollTo({ top: 0, behavior: 'instant' }); } catch (e) { /* 忽略 */ }
-}
-
-// 切换到近 90 天 / 全部时，按需继续向后翻页补齐已拉取投稿
-async function extendUpVideos(targetDays, seq) {
-  const mid = state.mid;
-  const st = state.fetchMeta || {};
-  if (!mid) return false;
-  if (st.exhausted || state.videos.length >= (state.videoTotal || 0)) return false;
-  const nowSec = Date.now() / 1000;
-  const cutoff = targetDays ? nowSec - targetDays * 86400 : 0;
-  const seen = {};
-  let all = state.videos.slice();
-  all.forEach(function (v) { if (v.bvid) seen[v.bvid] = 1; });
-  let pageNum = (st.pages || 1) + 1;
-  let pages = st.pages || 1;
-  let total = state.videoTotal || st.total || all.length;
-  let reachedEnd = !!st.exhausted;
-  let oldest = st.oldestCreated || 0;
-  let fetchedAny = false;
-  const maxPages = Math.min(20, Math.max(pageNum, Math.ceil((total || 0) / FETCH_PAGE_SIZE) || 20));
-  while (pageNum <= maxPages) {
-    if (seq != null && seq !== activeQuerySeq) return false;
-    await sleep(FETCH_PACE_MS + Math.random() * FETCH_PACE_JITTER);
-    if (seq != null && seq !== activeQuerySeq) return false;
-    let j;
-    try {
-      j = await signedFetch('x/space/wbi/arc/search', Object.assign({
-        mid: mid, pn: pageNum, ps: FETCH_PAGE_SIZE, order: 'pubdate', platform: 'web', web_location: 1550101,
-      }, DM_PARAMS));
-    } catch (e) {
-      break;
-    }
-    if (seq != null && seq !== activeQuerySeq) return false;
-    if (!j || j.code !== 0 || !j.data) break;
-    const list = (j.data.list && j.data.list.vlist) || [];
-    if (!list.length) { reachedEnd = true; break; }
-    pages = pageNum;
-    fetchedAny = true;
-    list.forEach(function (raw) {
-      const v = parseVlist(raw);
-      if (!v.bvid || seen[v.bvid]) return;
-      seen[v.bvid] = 1;
-      all.push(v);
-      if (v.created) oldest = oldest ? Math.min(oldest, v.created) : v.created;
-    });
-    const last = list[list.length - 1];
-    if (last && last.created) oldest = oldest ? Math.min(oldest, last.created) : last.created;
-    if (list.length < FETCH_PAGE_SIZE) { reachedEnd = true; break; }
-    if (total && all.length >= total) { reachedEnd = true; break; }
-    if (targetDays && last && last.created && last.created < cutoff) break;
-    pageNum++;
-  }
-  if (!fetchedAny) return false;
-  all.sort(function (a, b) { return (b.created || 0) - (a.created || 0); });
-  state.videos = all;
-  if (total) state.videoTotal = total;
-  if (st.oldestCreated) oldest = Math.min(oldest || st.oldestCreated, st.oldestCreated);
-  const covered60 = reachedEnd || (oldest && oldest < nowSec - 60 * 86400);
-  const coveredDays = oldest ? Math.max(0, (nowSec - oldest) / 86400) : 0;
-  state.fetchMeta = {
-    pages: pages,
-    fetched: all.length,
-    total: total || all.length,
-    truncated: targetDays ? coveredDays < targetDays - 1 : !reachedEnd,
-    exhausted: reachedEnd,
-    oldestCreated: oldest,
-    prevComplete: !!covered60,
-    coveredDays: coveredDays,
-  };
-  if (typeof saveUpCache === 'function') saveUpCache(mid);
-  return true;
 }
 
 async function loadUp(mid, opts) {
@@ -1137,16 +1062,10 @@ function momDesc(ms) {
 function computeProfileStats() {
   const all = state.videos.slice().sort(function (a, b) { return (b.created || 0) - (a.created || 0); });
   const nowSec = Date.now() / 1000;
-  const range = String(state.profileRange || '30');
-  const rangeDays = range === 'all' ? null : Math.max(1, Number(range) || 30);
-  const rangeName = range === 'all' ? '全部' : ('近 ' + rangeDays + ' 天');
-  const cutoff = rangeDays ? nowSec - rangeDays * 86400 : 0;
-  const recent = all.filter(function (v) {
-    if (!v.created || v.created > nowSec + 300) return false;
-    return rangeDays ? v.created >= cutoff : true;
-  });
+  const cutoff30 = nowSec - 30 * 86400;
   const cutoff60 = nowSec - 60 * 86400;
-  const prev = range === '30' ? all.filter(function (v) { return v.created >= cutoff60 && v.created < cutoff; }) : [];
+  const recent = all.filter(function (v) { return v.created >= cutoff30 && v.created <= nowSec + 300; });
+  const prev = all.filter(function (v) { return v.created >= cutoff60 && v.created < cutoff30; });
   const meta = state.fetchMeta || {
     pages: 0, fetched: all.length, total: state.videoTotal, truncated: false,
     exhausted: true, oldestCreated: all.length ? all[all.length - 1].created : 0,
@@ -1215,23 +1134,36 @@ function computeProfileStats() {
   recent.forEach(function (v) { sumDm += v.danmaku || 0; sumCm += v.comment || 0; });
   const interactRate = sumPlay ? (sumDm + sumCm) / sumPlay * 100 : 0;
 
+  // 近 30 天投稿日历（按本地自然日）
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const byDay = {};
+  recent.forEach(function (v) {
+    const key = localDateKey(new Date(v.created * 1000));
+    (byDay[key] = byDay[key] || []).push(v);
+  });
+  const calendar = [];
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
+    const key = localDateKey(d);
+    const vids = (byDay[key] || []).slice().sort(function (a, b) { return (b.play || 0) - (a.play || 0); });
+    calendar.push({
+      key: key, label: (d.getMonth() + 1) + '/' + d.getDate(),
+      count: vids.length, titles: vids.map(function (v) { return v.title; }),
+    });
+  }
+
   // 近 30 天代表视频
   const byPlayDesc = recent.slice().sort(function (a, b) { return (b.play || 0) - (a.play || 0) || b.created - a.created; });
   const topVideos = byPlayDesc.slice(0, 5);
   const lowVideos = recent.length > 3 ? recent.slice().sort(function (a, b) { return (a.play || 0) - (b.play || 0) || b.created - a.created; }).slice(0, 3) : [];
 
-  let rangeStartSec = rangeDays ? nowSec - rangeDays * 86400 : (recent.length ? Math.min.apply(null, recent.map(function (v) { return v.created || nowSec; })) : nowSec - 7 * 86400);
-  if (!rangeDays) rangeStartSec = Math.min(rangeStartSec, nowSec - 7 * 86400);
-
-  const prevComplete = range === '30' ? !!meta.prevComplete : false;
+  const prevComplete = !!meta.prevComplete;
   const count30 = recent.length, countPrev = prev.length;
-  const momPct = range === '30' && prevComplete && countPrev > 0 ? (count30 - countPrev) / countPrev * 100 : null;
-  const rangeIncomplete = rangeDays ? (!meta.exhausted && (meta.coveredDays || 0) < rangeDays - 1) : false;
+  const momPct = prevComplete && countPrev > 0 ? (count30 - countPrev) / countPrev * 100 : null;
 
   state.monthStats = {
     nowSec: nowSec,
-    range: range, rangeDays: rangeDays, rangeName: rangeName,
-    rangeStartSec: rangeStartSec, rangeIncomplete: rangeIncomplete,
     count30: count30, countPrev: countPrev, prevComplete: prevComplete, momPct: momPct,
     avgPlay: Math.round(avgPlay), medianPlay: Math.round(medPlay), maxPlay: maxPlay,
     hitCount: hitCount, interactRate: interactRate,
@@ -1240,8 +1172,7 @@ function computeProfileStats() {
     weekdayLabels: weekdayLabels, slotLabels: slotLabels,
     topWeekday: topWeekday, topWeekdayN: topWeekdayN, topSlot: topSlot, topSlotN: topSlotN,
     avgGap: avgGap, medGap: medGap, maxGap: maxGap, lastVideo: lastVideo, lastAgeDays: lastAgeDays,
-    titleAvgLen: titleAvgLen, topWords: topWords,
-    recentVideos: recent, topVideos: topVideos, lowVideos: lowVideos,
+    titleAvgLen: titleAvgLen, topWords: topWords, calendar: calendar, topVideos: topVideos, lowVideos: lowVideos,
     meta: meta,
   };
   state.profileStats = {
@@ -1251,7 +1182,7 @@ function computeProfileStats() {
     maxPlay: maxPlay,
     hitCount: hitCount,
     interactRate: interactRate,
-    spanDays: rangeDays || Math.round(meta.coveredDays || 0),
+    spanDays: 30,
     perMonth: count30,
     count30: count30,
     countPrev: countPrev,
@@ -1271,18 +1202,6 @@ function renderProfile() {
   const p = state.profile, s = state.profileStats, ms = state.monthStats || {};
   if (!p || !s) return;
   const official = p.official ? '<span class="pf-badge official" title="' + esc(p.official) + '">✓ ' + esc(p.official.length > 12 ? p.official.slice(0, 12) + '…' : p.official) + '</span>' : '';
-  const rangeKey = String(ms.range || state.profileRange || '30');
-  const rangeName = ms.rangeName || (rangeKey === 'all' ? '全部' : ('近 ' + rangeKey + ' 天'));
-  const statLabel = rangeKey === 'all' ? '全部投稿' : (rangeName + '投稿');
-  const totalDurLabel = rangeKey === '30' ? '30 天总时长' : (rangeKey === '90' ? '90 天总时长' : '总时长');
-  const hitHtml = s.hitCount ? '<span class="k-hit">爆款 ' + s.hitCount + '</span>' : '';
-  const momHtml = rangeKey === '30' && ms.prevComplete && ms.momPct != null
-    ? '<div class="k-extra"><span class="k-delta ' + (ms.momPct >= 0 ? 'up' : 'down') + '">' + (ms.momPct >= 0 ? '↑ ' : '↓ ') + Math.abs(ms.momPct).toFixed(0) + '%</span><span>较前 30 天</span></div>'
-    : '';
-  const rangeBtns = [['30', '近 30 天'], ['90', '近 90 天'], ['all', '全部']].map(function (r) {
-    const active = rangeKey === r[0];
-    return '<button type="button" class="profile-range-btn' + (active ? ' active' : '') + '" data-profile-range="' + r[0] + '" aria-pressed="' + (active ? 'true' : 'false') + '" onclick="setProfileRange(\'' + r[0] + '\')"' + (state.rangeLoading ? ' disabled' : '') + '>' + r[1] + '</button>';
-  }).join('');
   const html = ''
     + '<div class="profile-top">'
     +   '<img class="pf-avatar" src="' + esc(p.face) + '" referrerpolicy="no-referrer" alt="">'
@@ -1292,135 +1211,20 @@ function renderProfile() {
     +     '<div class="pf-uid">UID ' + esc(p.mid) + '<a class="pf-link" target="_blank" rel="noopener" href="https://space.bilibili.com/' + esc(p.mid) + '">前往 B 站主页 ↗</a></div>'
     +   '</div>'
     + '</div>'
-    + '<div class="kpi-grid profile-core">'
-    +   '<div class="kpi"><div class="k-label">' + esc(statLabel) + '</div><div class="k-val">' + esc(String(s.count30)) + '<small>条</small>' + hitHtml + '</div>' + momHtml + '</div>'
+    + '<div class="kpi-grid">'
+    +   kpi('近 30 天投稿', String(s.count30), '条')
     +   kpi('平均播放', s.count30 ? fmtNum(s.avgPlay) : '—', '')
     +   kpi('中位播放', s.count30 ? fmtNum(s.medianPlay) : '—', '')
+    +   kpi('爆款', String(s.hitCount), '条')
     +   kpi('互动率', s.interactRate.toFixed(1), '%')
-    + '</div>'
-    + '<div class="profile-tools">'
-    +   '<button type="button" class="profile-more-btn" id="profileMoreBtn" aria-expanded="' + (state.secondaryOpen ? 'true' : 'false') + '" aria-controls="profileSecondary" onclick="toggleProfileMore()">' + (state.secondaryOpen ? '收起指标 ▴' : '更多指标 ▾') + '</button>'
-    +   '<div class="profile-range" role="group" aria-label="统计周期">' + rangeBtns + '</div>'
-    + '</div>'
-    + '<div class="kpi-grid profile-secondary" id="profileSecondary"' + (state.secondaryOpen ? '' : ' hidden') + '>'
     +   kpi('更新间隔', ms.medGap != null ? fmtDays(ms.medGap) : '—', '')
     +   kpi('最近更新', ms.lastAgeDays != null ? (ms.lastAgeDays < 1 ? '今天' : Math.floor(ms.lastAgeDays) + ' 天前') : '—', '')
     +   kpi('平均时长', ms.avgDur ? fmtDuration(ms.avgDur) : '—', '')
     +   kpi('P90 时长', ms.p90Dur ? fmtDuration(ms.p90Dur) : '—', '')
-    +   kpi(totalDurLabel, ms.totalDur ? fmtDuration(ms.totalDur) : '—', '')
+    +   kpi('30 天总时长', ms.totalDur ? fmtDuration(ms.totalDur) : '—', '')
     +   kpi('平均标题字数', ms.count30 ? ms.titleAvgLen.toFixed(1) : '—', '字')
     + '</div>';
   $('profileCard').innerHTML = html;
-}
-
-function toggleProfileMore() {
-  state.secondaryOpen = !state.secondaryOpen;
-  const panel = $('profileSecondary'), btn = $('profileMoreBtn');
-  if (panel) panel.hidden = !state.secondaryOpen;
-  if (btn) {
-    btn.setAttribute('aria-expanded', state.secondaryOpen ? 'true' : 'false');
-    btn.textContent = state.secondaryOpen ? '收起指标 ▴' : '更多指标 ▾';
-  }
-}
-
-async function setProfileRange(range) {
-  range = String(range || '30');
-  if (['30', '90', 'all'].indexOf(range) < 0) range = '30';
-  if (state.rangeLoading) return;
-  if (range === String(state.profileRange || '30')) return;
-  const seq = activeQuerySeq;
-  const meta = state.fetchMeta || {};
-  const targetDays = range === 'all' ? null : Number(range);
-  let needMore = false;
-  if (range === 'all') {
-    needMore = !(meta.exhausted || state.videos.length >= (state.videoTotal || 0));
-  } else if (targetDays > 30) {
-    needMore = !(meta.exhausted || state.videos.length >= (state.videoTotal || 0)) && (meta.coveredDays || 0) < targetDays - 1;
-  }
-  if (needMore) {
-    state.rangeLoading = true;
-    document.querySelectorAll('#profileCard [data-profile-range]').forEach(function (b) { b.disabled = true; });
-    toast(range === 'all' ? '正在补拉全部投稿…' : '正在补拉近 90 天投稿…');
-    try { await extendUpVideos(targetDays, seq); } catch (e) { console.warn(e); }
-    if (seq !== activeQuerySeq) return;
-    state.rangeLoading = false;
-  }
-  state.profileRange = range;
-  computeProfileStats();
-  renderProfile();
-  renderMonthCard();
-  renderVideos();
-  renderPack();
-  toast('已切换到' + (range === 'all' ? '全部投稿' : '近 ' + range + ' 天'));
-}
-
-window.toggleProfileMore = toggleProfileMore;
-window.setProfileRange = setProfileRange;
-
-function scatterDateLabel(ts, spanSec) {
-  const d = new Date(ts * 1000);
-  if (spanSec > 400 * 86400) return (d.getFullYear() % 100) + '/' + (d.getMonth() + 1);
-  return (d.getMonth() + 1) + '/' + d.getDate();
-}
-
-function scatterMarkup(kind, dotsHtml, yLabels, xLabels, refLines) {
-  const y = yLabels.map(function (label, i) {
-    const pos = yLabels.length <= 1 ? 0 : i / (yLabels.length - 1) * 100;
-    return '<span style="top:' + pos + '%">' + esc(label) + '</span>';
-  }).join('');
-  const x = xLabels.map(function (label) { return '<span>' + esc(label) + '</span>'; }).join('');
-  return '<div class="scatter-wrap ' + kind + '">'
-    + '<div class="scatter-y">' + y + '</div>'
-    + '<div class="scatter-plot">' + (refLines || '') + dotsHtml + '</div>'
-    + '<div class="scatter-x">' + x + '</div>'
-    + '</div>';
-}
-
-function publishScatterHtml(ms) {
-  const list = ms.recentVideos || [];
-  const end = ms.nowSec;
-  const start = ms.rangeStartSec != null ? ms.rangeStartSec : end - (ms.rangeDays || 30) * 86400;
-  const span = Math.max(86400, end - start);
-  const maxPlay = Math.max.apply(null, list.map(function (v) { return v.play || 0; }).concat([1]));
-  let lines = '';
-  for (let i = 0; i <= 4; i++) lines += '<i class="gridline" style="top:' + (i * 25) + '%"></i>';
-  const dots = list.map(function (v) {
-    const d = new Date(v.created * 1000);
-    const x = Math.max(2, Math.min(98, (v.created - start) / span * 100));
-    const hour = d.getHours() + d.getMinutes() / 60;
-    const y = Math.max(2, Math.min(98, hour / 24 * 100));
-    const ratio = Math.sqrt(Math.max(0, v.play || 0) / maxPlay);
-    const size = Math.round(8 + ratio * 8);
-    const clock = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-    const tip = fmtDate(v.created) + ' ' + clock + ' · ' + v.title + ' · 播放 ' + fmtNum(v.play || 0) + ' · 时长 ' + fmtSec(v.length || 0);
-    return '<a class="scatter-dot pub-dot" target="_blank" rel="noopener" href="https://www.bilibili.com/video/' + esc(v.bvid) + '" style="left:' + x.toFixed(2) + '%;top:' + y.toFixed(2) + '%;width:' + size + 'px;height:' + size + 'px" title="' + esc(tip) + '" aria-label="' + esc(tip) + '"></a>';
-  }).join('');
-  const xLabels = [];
-  for (let i = 0; i < 5; i++) xLabels.push(scatterDateLabel(start + span * i / 4, span));
-  return scatterMarkup('pub-scatter', dots, ['0 点', '6 点', '12 点', '18 点', '24 点'], xLabels, lines);
-}
-
-function durationScatterHtml(ms) {
-  const list = (ms.recentVideos || []).filter(function (v) { return v.length > 0; });
-  if (!list.length) return '<div class="empty-note" style="padding:6px 0">暂无有效时长数据。</div>';
-  const maxDur = Math.max.apply(null, list.map(function (v) { return v.length / 60; }).concat([1]));
-  const durMax = Math.max(1, Math.ceil(maxDur / 5) * 5);
-  const maxPlay = Math.max.apply(null, list.map(function (v) { return v.play || 0; }).concat([1]));
-  const playMax = Math.max(1, maxPlay * 1.1);
-  let lines = '<i class="gridline" style="top:0"></i><i class="gridline" style="top:50%"></i>';
-  const medY = ms.medianPlay ? Math.max(2, Math.min(98, 100 - ms.medianPlay / playMax * 100)) : null;
-  const medX = ms.medDur ? Math.max(2, Math.min(98, (ms.medDur / 60) / durMax * 100)) : null;
-  if (medY != null) lines += '<i class="med med-h" style="top:' + medY.toFixed(2) + '%"></i>';
-  if (medX != null) lines += '<i class="med med-v" style="left:' + medX.toFixed(2) + '%"></i>';
-  const dots = list.map(function (v) {
-    const x = Math.max(2, Math.min(98, (v.length / 60) / durMax * 100));
-    const y = Math.max(2, Math.min(98, 100 - (v.play || 0) / playMax * 100));
-    const ratio = Math.sqrt(Math.max(0, v.play || 0) / maxPlay);
-    const size = Math.round(8 + ratio * 6);
-    const tip = v.title + ' · 时长 ' + fmtSec(v.length) + ' · 播放 ' + fmtNum(v.play || 0) + ' · ' + fmtDate(v.created);
-    return '<a class="scatter-dot dur-dot" target="_blank" rel="noopener" href="https://www.bilibili.com/video/' + esc(v.bvid) + '" style="left:' + x.toFixed(2) + '%;top:' + y.toFixed(2) + '%;width:' + size + 'px;height:' + size + 'px" title="' + esc(tip) + '" aria-label="' + esc(tip) + '"></a>';
-  }).join('');
-  return scatterMarkup('dur-scatter', dots, [fmtNum(playMax), fmtNum(playMax / 2), '0'], ['0', Math.round(durMax / 2) + ' 分', durMax + ' 分'], lines);
 }
 
 function renderMonthCard() {
@@ -1429,49 +1233,86 @@ function renderMonthCard() {
   if (!box) return;
   if (!ms) { box.innerHTML = '<div class="empty-note">暂无投稿数据</div>'; return; }
 
-  const rangeKey = String(ms.range || '30');
-  const rangeName = ms.rangeName || (rangeKey === 'all' ? '全部' : ('近 ' + rangeKey + ' 天'));
-  const rangePrefix = rangeKey === 'all' ? '全部投稿' : rangeName;
-  const tier = ms.count30 >= 20 ? 'full' : (ms.count30 >= 9 ? 'medium' : 'sparse');
   let html = '';
+  let durBlock = '';
 
   if (!ms.count30) {
-    html += '<div class="empty-note">' + esc(rangeName) + '没有投稿，可切换统计周期或到下方「近期投稿」查看历史数据。</div>';
+    html += '<div class="empty-note">近 30 天没有投稿，时长分布和发布热力为空；可到下方「近期投稿」切到近 60 天或全部已拉取查看历史数据。</div>';
   } else {
-    let durBlock = '';
-    if (tier === 'sparse') {
-      durBlock = '<div class="month-block"><div class="month-block-title">时长 × 播放 <span class="hint">每个点一条投稿 · 虚线为中位</span></div>' + durationScatterHtml(ms) + '</div>';
-    } else {
-      const maxB = Math.max.apply(null, ms.buckets.map(function (b) { return b.count; })) || 1;
-      const durHtml = '<div class="dur-table">'
-        + '<div class="dur-tr dur-head"><span>时长档</span><span>投稿分布</span><span>播放中位</span></div>'
-        + ms.buckets.map(function (b) {
-          const w = Math.round(b.count / maxB * 100);
-          const val = b.count ? b.count + ' 条 · ' + Math.round(b.pct) + '%' : '0 条';
-          const med = b.count
-            ? '<span class="dur-med-val">' + fmtNum(b.medPlay) + '</span>' + (b.count < 3 ? '<small>样本少</small>' : '')
-            : '<span class="dur-med-val muted">—</span>';
-          return '<div class="dur-tr">'
-            + '<span class="dur-label">' + esc(b.label) + '</span>'
-            + '<span class="dur-mid"><span class="dist-bar"><i style="width:' + w + '%"></i></span><span class="dist-val">' + esc(val) + '</span></span>'
-            + '<span class="dur-med">' + med + '</span>'
-            + '</div>';
-        }).join('')
-        + '</div>';
-      durBlock = '<div class="month-block"><div class="month-block-title">时长分布与播放中位 <span class="hint">' + esc(rangeName) + '投稿时长分档</span></div>' + durHtml + '</div>';
-    }
-
-    const pubBlock = '<div class="month-block"><div class="month-block-title">发布时间 <span class="hint">日期 × 时段 · 点越大播放越高</span></div>' + publishScatterHtml(ms) + '</div>';
-    html += '<div class="month-dash">'
-      + '<div class="month-dash-col">' + durBlock + '</div>'
-      + '<div class="month-dash-col">' + pubBlock + '</div>'
+    const maxB = Math.max.apply(null, ms.buckets.map(function (b) { return b.count; })) || 1;
+    const durHtml = '<div class="dur-table">'
+      + '<div class="dur-tr dur-head"><span>时长档</span><span>投稿分布</span><span>播放中位</span></div>'
+      + ms.buckets.map(function (b) {
+        const w = Math.round(b.count / maxB * 100);
+        const val = b.count ? b.count + ' 条 · ' + Math.round(b.pct) + '%' : '0 条';
+        const med = b.count
+          ? '<span class="dur-med-val">' + fmtNum(b.medPlay) + '</span>' + (b.count < 3 ? '<small>样本少</small>' : '')
+          : '<span class="dur-med-val muted">—</span>';
+        return '<div class="dur-tr">'
+          + '<span class="dur-label">' + esc(b.label) + '</span>'
+          + '<span class="dur-mid"><span class="dist-bar"><i style="width:' + w + '%"></i></span><span class="dist-val">' + esc(val) + '</span></span>'
+          + '<span class="dur-med">' + med + '</span>'
+          + '</div>';
+      }).join('')
       + '</div>';
-
-    if (tier !== 'sparse' && ms.topWords && ms.topWords.length) {
-      html += '<div class="month-block month-words"><div class="month-block-title">标题高频词 <span class="hint">' + esc(rangeName) + '出现 ≥2 次</span></div>'
-        + '<div class="word-chips">' + ms.topWords.map(function (w) { return '<span class="word-chip">' + esc(w.word) + '<small>×' + w.count + '</small></span>'; }).join('') + '</div></div>';
-    }
+    durBlock = '<div class="month-block"><div class="month-block-title">时长分布与播放中位 <span class="hint">近 30 天投稿时长分档 · 哪种长度更吃香</span></div>' + durHtml + '</div>';
   }
+
+  // 30 天投稿日历
+  const maxCal = Math.max.apply(null, ms.calendar.map(function (d) { return d.count; })) || 1;
+  let calTrack = '<div class="cal-track">';
+  ms.calendar.forEach(function (d) {
+    if (d.count) {
+      const ratio = d.count / maxCal;
+      const alpha = (0.22 + ratio * 0.68).toFixed(2);
+      const color = ratio > 0.58 ? '#fff' : 'var(--text)';
+      const tip = d.key + '：' + d.count + ' 条 · ' + d.titles.slice(0, 3).join(' / ');
+      calTrack += '<div class="cal-cell has" style="background:rgba(251,114,153,' + alpha + ');color:' + color + '" title="' + esc(tip) + '">' + d.count + '</div>';
+    } else {
+      calTrack += '<div class="cal-cell" title="' + esc(d.key + '：无投稿') + '"></div>';
+    }
+  });
+  calTrack += '</div>';
+  const firstCal = ms.calendar[0] ? ms.calendar[0].label : '';
+  const lastCal = ms.calendar[ms.calendar.length - 1] ? ms.calendar[ms.calendar.length - 1].label : '';
+  const calBlock = '<div class="month-block"><div class="month-block-title">近 30 天投稿日历 <span class="hint">颜色越深当天投稿越多 · 悬停看标题</span></div>'
+    + '<div class="cal-scroll">' + calTrack + '<div class="cal-axis"><span>' + esc(firstCal) + '（30 天前）</span><span>20 天前</span><span>10 天前</span><span>' + esc(lastCal) + '（今天）</span></div></div></div>';
+
+  // 发布热力 + 标题词
+  let maxSlot = 0;
+  ms.slotCounts.forEach(function (row) { row.forEach(function (c) { if (c > maxSlot) maxSlot = c; }); });
+  let heatHtml = '<div class="heat-grid"><div></div>';
+  ms.slotLabels.forEach(function (lb) { heatHtml += '<div class="heat-col">' + esc(lb) + '</div>'; });
+  ms.weekdayLabels.forEach(function (wl, wi) {
+    heatHtml += '<div class="heat-rowlabel">' + esc(wl) + '</div>';
+    for (let ti = 0; ti < 6; ti++) {
+      const c = ms.slotCounts[wi][ti];
+      const ratio = maxSlot ? c / maxSlot : 0;
+      if (c) {
+        const alpha = (0.2 + ratio * 0.7).toFixed(2);
+        const color = ratio > 0.58 ? '#fff' : 'var(--text)';
+        heatHtml += '<div class="heat-cell has" style="background:rgba(251,114,153,' + alpha + ');color:' + color + '" title="' + esc(wl + ' ' + ms.slotLabels[ti] + '：' + c + ' 条') + '">' + c + '</div>';
+      } else {
+        heatHtml += '<div class="heat-cell" title="' + esc(wl + ' ' + ms.slotLabels[ti] + '：0 条') + '"></div>';
+      }
+    }
+  });
+  heatHtml += '</div>';
+
+  const wordHtml = ms.topWords.length
+    ? '<div class="word-chips">' + ms.topWords.map(function (w) { return '<span class="word-chip">' + esc(w.word) + '<small>×' + w.count + '</small></span>'; }).join('') + '</div>'
+    : '<div class="empty-note" style="padding:4px 0">近 30 天标题词较分散，暂无重复出现的高频词。</div>';
+  const facts = '<div class="month-facts">'
+    + (ms.topWeekday ? '最常发布：<b>' + esc(ms.topWeekday) + '</b>（' + ms.topWeekdayN + ' 条）' : '')
+    + (ms.topWeekday && ms.topSlot ? ' · ' : '')
+    + (ms.topSlot ? '高频时段：<b>' + esc(ms.topSlot) + '</b>（' + ms.topSlotN + ' 条）' : '')
+    + '</div>';
+  const heatBlock = '<div class="month-panel"><div class="month-block-title">发布时间热力 <span class="hint">周几 × 时段 · 悬停看条数</span></div><div class="heat-scroll">' + heatHtml + '</div></div>';
+  const wordBlock = '<div class="month-panel"><div class="month-block-title">标题高频词 <span class="hint">近 30 天出现 ≥2 次</span></div>' + wordHtml + ((ms.topWeekday || ms.topSlot) ? facts : '') + '</div>';
+  html += '<div class="month-dash">'
+    + '<div class="month-dash-col">' + durBlock + calBlock + '</div>'
+    + '<div class="month-dash-col">' + heatBlock + wordBlock + '</div>'
+    + '</div>';
 
   // Top / 低播放
   if (ms.count30) {
@@ -1484,20 +1325,18 @@ function renderMonthCard() {
       }).join('') + '</div>';
     }
     html += '<div class="month-grid-2 month-top-grid">'
-      + '<div><div class="month-block-title">' + esc(rangePrefix) + '播放 Top 5 <span class="hint">可复制的爆款</span></div>' + miniRank(ms.topVideos) + '</div>'
-      + '<div><div class="month-block-title">' + esc(rangePrefix) + '播放较低的 3 条 <span class="hint">反向排查选题与标题</span></div>'
-      + (ms.lowVideos.length ? miniRank(ms.lowVideos) : '<div class="empty-note">' + esc(rangePrefix) + '投稿不超过 3 条，暂不做低播放对比。</div>') + '</div>'
+      + '<div><div class="month-block-title">近 30 天播放 Top 5 <span class="hint">可复制的爆款</span></div>' + miniRank(ms.topVideos) + '</div>'
+      + '<div><div class="month-block-title">近 30 天播放较低的 3 条 <span class="hint">反向排查选题与标题</span></div>'
+      + (ms.lowVideos.length ? miniRank(ms.lowVideos) : '<div class="empty-note">近 30 天投稿不超过 3 条，暂不做低播放对比。</div>') + '</div>'
       + '</div>';
   }
 
   const meta = ms.meta || state.fetchMeta || {};
-  let note = '* ' + (rangeKey === 'all' ? '全部已拉取投稿口径' : '滚动' + rangeName + '口径') + '（截至 ' + fmtDate(ms.nowSec) + '），基于已拉取 ' + fmtExact(meta.fetched || state.videos.length) + ' 条投稿、' + (meta.pages || '—') + ' 页'
+  let note = '* 滚动近 30 天口径（截至 ' + fmtDate(ms.nowSec) + '），基于已拉取 ' + fmtExact(meta.fetched || state.videos.length) + ' 条投稿、' + (meta.pages || '—') + ' 页'
     + (meta.coveredDays ? '（覆盖约 ' + Math.round(meta.coveredDays) + ' 天）' : '')
     + '；置顶老视频不计入，顶部总播放/获赞为账号累计口径。';
-  if (rangeKey === 'all' && meta.truncated) note += '已拉取前 ' + fmtExact(meta.fetched || state.videos.length) + ' 条投稿，更早投稿未计入。';
-  else if (rangeKey === '90' && ms.rangeIncomplete) note += '当前数据覆盖约 ' + Math.round(meta.coveredDays || 0) + ' 天，不足近 90 天。';
-  else if (rangeKey === '30' && meta.truncated) note += '已达最多 ' + FETCH_MAX_PAGES + ' 页拉取上限，前 30 天对比可能不完整。';
-  if (rangeKey === '30' && !ms.prevComplete) note += '前 30 天区间未完整覆盖，环比仅供参考。';
+  if (meta.truncated) note += '已达最多 ' + FETCH_MAX_PAGES + ' 页拉取上限，前 30 天对比可能不完整。';
+  if (!ms.prevComplete) note += '前 30 天区间未完整覆盖，环比仅供参考。';
   note += '点赞/投币/收藏/分享需逐条额外请求，暂未计入。';
   html += '<div class="month-note">' + esc(note) + '</div>';
 
@@ -2094,11 +1933,6 @@ function buildPack() {
   if (!p || !s) return '';
   const L = [];
   const meta = (ms && ms.meta) || state.fetchMeta || {};
-  const rangeKey = String((ms && ms.range) || state.profileRange || '30');
-  const rangeName = (ms && ms.rangeName) || (rangeKey === 'all' ? '全部' : ('近 ' + rangeKey + ' 天'));
-  const rangeLabel = rangeKey === 'all' ? '全部已拉取投稿' : rangeName;
-  const rangeDays = rangeKey === 'all' ? null : Math.max(1, Number(rangeKey) || 30);
-  const durLabel = rangeKey === 'all' ? '全部总时长' : (rangeDays + ' 天总时长');
   L.push('# B站 UP 主拆解：' + p.name + '（UID ' + p.mid + '）');
   L.push('');
   L.push('> 来源：https://space.bilibili.com/' + p.mid + ' · 生成时间：' + new Date().toLocaleString('zh-CN') + ' · 工具：bilibili-up-insight https://jingw-ui.github.io/tools/bili-benchmark/');
@@ -2107,20 +1941,20 @@ function buildPack() {
   L.push('- 昵称：' + p.name + (p.official ? '（' + p.official + '）' : ''));
   L.push('- 签名：' + (p.sign || '—'));
   L.push('- 粉丝：' + fmtExact(p.fans) + ' · 投稿总数：' + state.videoTotal + ' · 等级：LV' + p.level);
-  L.push('- ' + rangeLabel + '表现（' + (rangeKey === 'all' ? '全部已拉取' : '滚动 ' + rangeName) + '，已拉取 ' + fmtExact(meta.fetched || state.videos.length) + ' 条投稿）：投稿 ' + s.count30 + ' 条'
-    + (rangeKey === '30' && ms && ms.prevComplete ? '（前 30 天 ' + s.countPrev + ' 条' + (s.momPct != null ? '，环比 ' + (s.momPct > 0 ? '+' : '') + s.momPct.toFixed(0) + '%' : '') + '）' : '')
+  L.push('- 近 30 天表现（滚动 30 天，已拉取 ' + fmtExact(meta.fetched || state.videos.length) + ' 条投稿）：投稿 ' + s.count30 + ' 条'
+    + (ms && ms.prevComplete ? '（前 30 天 ' + s.countPrev + ' 条' + (s.momPct != null ? '，环比 ' + (s.momPct > 0 ? '+' : '') + s.momPct.toFixed(0) + '%' : '') + '）' : '')
     + '，平均播放 ' + (s.count30 ? fmtExact(s.avgPlay) : '—') + '，播放中位数 ' + (s.count30 ? fmtExact(s.medianPlay) : '—') + '，最高 ' + (s.count30 ? fmtExact(s.maxPlay) : '—')
-    + '，爆款 ' + s.hitCount + ' 条（播放 ≥ ' + rangeName + '中位数 2 倍）');
-  L.push('- 互动与节奏：互动率 ' + s.interactRate.toFixed(1) + '%（（弹幕+评论）/ 播放）· 周均更新 ' + (s.count30 && rangeDays ? (s.count30 / rangeDays * 7).toFixed(1) : '—') + ' 条/周');
+    + '，爆款 ' + s.hitCount + ' 条（播放 ≥ 近 30 天中位数 2 倍）');
+  L.push('- 互动与节奏：互动率 ' + s.interactRate.toFixed(1) + '%（（弹幕+评论）/ 播放）· 周均更新 ' + (s.count30 ? (s.count30 / 30 * 7).toFixed(1) : '0') + ' 条/周');
   if (meta.truncated) L.push('- 注意：该 UP 主投稿量较大，已拉取上限 ' + FETCH_MAX_PAGES + ' 页 / ' + FETCH_MAX_PAGES * FETCH_PAGE_SIZE + ' 条，更早数据未完整覆盖。');
   L.push('');
 
   if (ms) {
-    L.push('## 二、' + rangeName + '创作画像');
-    L.push('- 更新节奏：' + rangeName + '投稿 ' + ms.count30 + ' 条；最近一次更新 ' + (ms.lastAgeDays != null ? (ms.lastAgeDays < 1 ? '今天' : Math.floor(ms.lastAgeDays) + ' 天前') : '—')
+    L.push('## 二、近 30 天创作画像');
+    L.push('- 更新节奏：近 30 天投稿 ' + ms.count30 + ' 条；最近一次更新 ' + (ms.lastAgeDays != null ? (ms.lastAgeDays < 1 ? '今天' : Math.floor(ms.lastAgeDays) + ' 天前') : '—')
       + (ms.medGap != null ? '；中位更新间隔 ' + fmtDays(ms.medGap) + '，平均 ' + fmtDays(ms.avgGap) + '，最长断更 ' + fmtDays(ms.maxGap) : ''));
     L.push('- 时长结构：平均 ' + (ms.avgDur ? fmtDuration(ms.avgDur) : '—') + '，中位 ' + (ms.medDur ? fmtDuration(ms.medDur) : '—') + '，P90 ' + (ms.p90Dur ? fmtDuration(ms.p90Dur) : '—')
-      + '，' + durLabel + ' ' + (ms.totalDur ? fmtDuration(ms.totalDur) : '—') + '（' + ms.durCount + ' 条有效时长）');
+      + '，30 天总时长 ' + (ms.totalDur ? fmtDuration(ms.totalDur) : '—') + '（' + ms.durCount + ' 条有效时长）');
     const bTxt = ms.buckets.filter(function (b) { return b.count > 0; }).map(function (b) { return b.label + ' ' + b.count + ' 条（' + Math.round(b.pct) + '%）'; }).join('，');
     if (bTxt) L.push('- 时长档分布：' + bTxt);
     const playB = ms.buckets.filter(function (b) { return b.count > 0; }).map(function (b) { return b.label + '：中位播放 ' + fmtExact(b.medPlay) + (b.count < 3 ? '（样本少）' : ''); }).join('；');
@@ -2131,7 +1965,7 @@ function buildPack() {
     if (pref.length) L.push('- 发布时间偏好：' + pref.join('；'));
     L.push('- 标题：平均 ' + (ms.count30 ? ms.titleAvgLen.toFixed(1) : '—') + ' 字' + (ms.topWords.length ? '；高频词：' + ms.topWords.slice(0, 10).map(function (w) { return w.word + '（' + w.count + '）'; }).join('、') : '；暂无重复高频词'));
     if (ms.topVideos.length) {
-      L.push('- ' + rangeLabel + '播放 Top 5：');
+      L.push('- 近 30 天播放 Top 5：');
       ms.topVideos.forEach(function (v, i) {
         L.push('  ' + (i + 1) + '. 《' + v.title + '》 — 播放 ' + fmtExact(v.play) + ' · 时长 ' + fmtSec(v.length) + ' · ' + fmtDate(v.created) + ' · https://www.bilibili.com/video/' + v.bvid);
       });
@@ -2177,7 +2011,7 @@ function buildPack() {
   }
   L.push('');
   L.push('## 六、给 AI 的借鉴指令');
-  L.push('你是一名 B 站视频编导。请参考上面这位 UP 主的账号定位、' + rangeName + '更新节奏、时长结构、合集选题、标题风格、字幕节奏和开场白句式，为我创作一期新视频的脚本：');
+  L.push('你是一名 B 站视频编导。请参考上面这位 UP 主的账号定位、近 30 天更新节奏、时长结构、合集选题、标题风格、字幕节奏和开场白句式，为我创作一期新视频的脚本：');
   L.push('1. 给出 5 个有网感的标题备选（参考其标题句式、平均字数与高频词）；');
   L.push('2. 写 3 个开场钩子，每个不超过 2 句，参考「开场白样本」的句式；');
   if (A && A.agg && A.agg.hasSubVideos > 0) {
@@ -2185,7 +2019,7 @@ function buildPack() {
   } else {
     L.push('3. 按参考 UP 主的节奏写一段 60 秒口播稿，每条字幕单独一行；');
   }
-  L.push('4. 参考其' + rangeName + '时长结构（' + (ms && ms.medDur ? '中位约 ' + fmtDuration(ms.medDur) + '、平均约 ' + fmtDuration(ms.avgDur) : '以参考 UP 主常见时长为准') + '），给出适合的成片时长与结构建议；');
+  L.push('4. 参考其近 30 天时长结构（' + (ms && ms.medDur ? '中位约 ' + fmtDuration(ms.medDur) + '、平均约 ' + fmtDuration(ms.avgDur) : '以参考 UP 主常见时长为准') + '），给出适合的成片时长与结构建议；');
   L.push('5. 我的主题是：【在这里填写你的主题】');
   return L.join('\n');
 }
