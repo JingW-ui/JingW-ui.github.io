@@ -60,12 +60,17 @@
   }
 
   function showScreen(name) {
+    var wasWait = document.body.classList.contains('in-wait');
     $('joinScreen').classList.toggle('hidden', name !== 'join');
     $('waitScreen').classList.toggle('hidden', name !== 'wait');
     $('cardScreen').classList.toggle('hidden', name !== 'card');
     document.body.classList.toggle('in-card', name === 'card');
     document.body.classList.toggle('in-wait', name === 'wait');
-    if (name !== 'wait') stopWaitShuffle();
+    if (name === 'wait') {
+      if (!wasWait) scheduleWaitDeck();
+    } else {
+      stopWaitShuffle();
+    }
     if (name !== 'wait' && $('rosterScreen')) $('rosterScreen').classList.add('hidden');
     updateWakeLock(name === 'card' || name === 'wait');
   }
@@ -98,28 +103,21 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
-  function renderDeck(count) {
-    var deck = $('waitDeck');
-    if (!deck) return;
-    var n = Math.max(1, Math.min(40, count || 1));
-    while (deck.children.length < n) {
-      var img = document.createElement('img');
-      img.src = 'assets/cards/back.webp';
-      img.alt = '';
-      deck.appendChild(img);
-    }
-    while (deck.children.length > n) deck.removeChild(deck.lastElementChild);
-    var spread = n <= 1 ? 0 : Math.min(0.34, 0.05 + 0.026 * (n - 1));
-    for (var i = 0; i < n; i++) {
-      var el = deck.children[i];
-      var t = n === 1 ? 0 : (i / (n - 1)) * 2 - 1;
-      var angle = t * spread * 180 / Math.PI;
-      var dx = (t * 10).toFixed(2);
-      var dy = (t * t * 5).toFixed(2);
-      el.style.transform = 'translate(-50%, -50%) translate(' + dx + '%, ' + dy + '%) rotate(' + angle.toFixed(2) + 'deg)';
-      el.style.zIndex = String(Math.round((1 - Math.abs(t)) * 100) + 1);
-      el.style.opacity = (0.78 + 0.22 * (1 - Math.abs(t))).toFixed(3);
-    }
+  var waitDeckRaf = 0;
+  function renderWaitDeck() {
+    var stage = $('waitDeck');
+    if (!stage || !window.WWShuffle) return;
+    var cards = stage.querySelectorAll('.scard');
+    if (!cards.length) return;
+    if (!stage.clientWidth || !stage.clientHeight) return;
+    WWShuffle.drawFrame(stage, cards, 1, 0);
+  }
+  function scheduleWaitDeck() {
+    if (waitDeckRaf) cancelAnimationFrame(waitDeckRaf);
+    waitDeckRaf = requestAnimationFrame(function () {
+      waitDeckRaf = 0;
+      if ($('waitScreen') && !$('waitScreen').classList.contains('hidden')) renderWaitDeck();
+    });
   }
   function renderWait(s, syncing) {
     var seat = P.seat || s.seat || 0;
@@ -128,11 +126,7 @@
     var maxP = s.maxPlayers || 20;
     if ($('waitSeat')) $('waitSeat').textContent = seat > 0 ? seat + ' 号' : '— 号';
     if ($('waitName')) $('waitName').textContent = s.name || P.name || '';
-    if ($('waitCount')) $('waitCount').innerHTML = '<b>' + count + '</b><span>/ ' + maxP + '</span>';
-    var bar = $('waitProgressBar');
-    if (bar) bar.style.width = (maxP > 0 ? Math.min(100, Math.round(count / maxP * 100)) : 0) + '%';
-    if ($('waitHint')) $('waitHint').textContent = syncing ? '同步身份牌…' : '已入座';
-    renderDeck(count);
+    if ($('waitCount')) $('waitCount').textContent = syncing ? '同步身份牌…' : '已入座 ' + count + ' 人';
     renderRoster(players, seat, count, maxP);
   }
   function setJoinError(msg) {
@@ -629,8 +623,17 @@
     });
     var editBtn = $('btnEditRoom');
     if (editBtn) editBtn.addEventListener('click', openEditRoom);
-    var helpBtn = $('btnHelpShuffle');
-    if (helpBtn) helpBtn.addEventListener('click', helpShuffle);
+    Array.prototype.forEach.call(document.querySelectorAll('#waitDeck .scard'), function (card) {
+      card.addEventListener('click', helpShuffle);
+    });
+    window.addEventListener('resize', function () {
+      if ($('waitScreen') && !$('waitScreen').classList.contains('hidden')) scheduleWaitDeck();
+    });
+    window.addEventListener('orientationchange', function () {
+      setTimeout(function () {
+        if ($('waitScreen') && !$('waitScreen').classList.contains('hidden')) scheduleWaitDeck();
+      }, 120);
+    });
     if ($('btnRoster')) $('btnRoster').addEventListener('click', openRoster);
     if ($('btnRosterBack')) $('btnRosterBack').addEventListener('click', closeRoster);
     if ($('rosterScreen')) {
