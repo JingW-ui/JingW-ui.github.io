@@ -252,6 +252,7 @@ function godView(state) {
     settings: state.settings || { auto: true, manual: null },
     board: state.board || null,
     game: state.game || null,
+    shuffleCheer: state.shuffleCheer || null,
     playedAt: state.playedAt || null,
     createdAt: state.createdAt,
     updatedAt: state.updatedAt,
@@ -315,6 +316,7 @@ function newLobbyState(roomId, hostName) {
     winner: null,
     board: null,
     game: null,
+    shuffleCheer: null,
     settings: { auto: true, manual: null, minimal: true, flow: null },
     playedAt: null,
     players: [],
@@ -443,8 +445,29 @@ async function apiAction(client, body) {
   if (!roomId || !token || !action) return { ok: false, error: 'bad_request' };
 
   return withRoom(client, roomId, (state) => {
-    if (state.godToken !== token) return { abort: true, ok: false, error: 'forbidden' };
     const players = state.players || (state.players = []);
+
+    // 玩家在大厅等待发牌时「帮上帝洗牌」：允许玩家 token 调用，只推进大厅洗牌事件，不返回上帝视图
+    if (action === 'cheerShuffle') {
+      if (state.status !== 'lobby') return { abort: true, ok: false, error: 'not_lobby' };
+      const me = players.find((p) => p.token === token);
+      if (!me) return { abort: true, ok: false, error: 'forbidden' };
+      const now = Date.now();
+      const prev = state.shuffleCheer || null;
+      if (prev && now - Number(prev.at || 0) < 900) {
+        return { abort: true, ok: true, throttled: true, shuffleCheer: prev };
+      }
+      const cheer = {
+        id: prev && Number(prev.id) > 0 ? Number(prev.id) + 1 : 1,
+        seat: me.seat,
+        name: me.name,
+        at: now,
+      };
+      state.shuffleCheer = cheer;
+      return { ok: true, shuffleCheer: cheer };
+    }
+
+    if (state.godToken !== token) return { abort: true, ok: false, error: 'forbidden' };
 
     switch (action) {
       case 'updateSettings': {

@@ -65,6 +65,7 @@
   "settings": { "auto": true, "manual": null },   // manual: {werewolf:2,seer:1,...} | null
   "board": null,                        // 发牌后: { "roles": ["werewolf",...], "counts": {"werewolf":2,...} }
   "game": null,                         // 发牌后建立，流程引擎状态（仅上帝可见，见下方 5.1）
+  "shuffleCheer": null,                 // 大厅玩家「帮上帝洗牌」最近事件: {id, seat, name, at} | null
   "playedAt": null, "createdAt": 0, "updatedAt": 0,
   "players": [ { "seat": 1, "name": "张三", "role": "seer", "alive": true, "joinedAt": 0 } ]
 }
@@ -94,6 +95,7 @@
 | `updateSettings` | `settings: { auto?:bool, manual?:{role:count}|null, maxPlayers?:int, locked?:bool, hostName?:string }` | `manual` 传 `null` 表示关闭手动板子；各角色数服务端只逐项 clamp 到 0..20（**不校验总数**，总数在 `start` 时校验）。`maxPlayers` 2..20 → `bad_max_players`，小于当前人数 → `max_players_too_small` |
 | `kick` | `seat: int` | 仅大厅 → `not_lobby`；座位不存在 → `no_such_player` |
 | `transferGod` | `seat: int` | 仅大厅 → `not_lobby`；上帝与指定**真人玩家**原子互换身份。成功时额外返回 `{ playerToken, seat, name, godName, godSeat }`：目标玩家原 `playerToken` 成为新 `godToken`（目标设备下次 `state` 收到 `you:'god'`，自动切到上帝端），原上帝获得新 `playerToken` 并坐到目标原座位（昵称沿用原 `hostName`）。人机 → `cannot_transfer_bot`；座位不存在 → `no_such_player` |
+| `cheerShuffle` | 无 | **玩家 token 可用**（上帝 token 会 `forbidden`）：仅大厅阶段（否则 `not_lobby`），写入 `shuffleCheer` 事件并让上帝端轮询收到 `id/seat/name/at` 触发提示和洗牌动画。900ms 内连点返回 `{ ok:true, throttled:true, shuffleCheer }` 不写库。响应只含 `{ ok:true, version, shuffleCheer }`，**不返回上帝视图** |
 | `start`（别名 `deal`） | `roles: [roleKey...]` | 长度必须 = 当前玩家数（`roles_count_mismatch`）；人数 ≥2（`not_enough_players`）；未知角色 `unknown_role`；缺/空 `bad_roles`。成功后：随机洗牌发牌、`status=playing, locked=true, round=1, phase=night, line='天黑请闭眼', board={roles,counts}, game=null`、所有玩家 `alive=true` |
 | `phase` | `phase?: string`, `round?: int`, `line?: string` | 仅 `playing` 时可用（`not_playing`）。改阶段/轮次/大字字幕（`line` 最长 60 字符，会同步到玩家端 ticker）；旧版简单提词接口，新版上帝端使用 `flow` |
 | `flow` | `phase?: string`, `round?: int`, `line?: string`, `game?: object\|null`, `deaths?: int[]` | 仅 `playing` 时可用（`not_playing`）。一条请求原子写入阶段/轮次/字幕、流程状态 `game` 与出局座位：`deaths` 只把对应玩家 `alive` 置为 `false`，不复活；`game` 序列化后须 ≤ 40000 字符且为对象，否则 `bad_game`。玩家端只看到 `line` 与 `alive`，不会收到 `game` |
@@ -145,7 +147,7 @@
 - `history`：每夜一条 `{round, wolfTarget, guardTarget, saved, guarded, poisoned, deaths, text, notes, duel?}`。
 - 客户端遇到旧房间（`game=null` 或字段缺省）应先调用各自的 `normalize/fromJson` 补默认值；旧版 `phase/mark` 接口仍保留兼容。
 
-> 玩家端**没有**投票/标记接口：V1 所有写操作只有上帝 token 能做（`forbidden` 拦截）。
+> 玩家端**没有**投票/标记接口：除大厅阶段的 `cheerShuffle`（帮上帝洗牌）外，所有写操作只有上帝 token 能做（`forbidden` 拦截）。
 
 ## 6. 错误码速查
 

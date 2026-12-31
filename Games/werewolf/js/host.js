@@ -47,6 +47,7 @@
     shuffleJustFinished: false,
     shuffleTimer: null,
     shuffleAnim: null,
+    seenCheerId: 0,           // 已看到的玩家「帮上帝洗牌」事件 id
   };
 
   /* ---------------- 小工具 ---------------- */
@@ -246,10 +247,11 @@
     var lobby = r.status === 'lobby';
     $('lobbyScreen').classList.toggle('hidden', !lobby);
     $('playScreen').classList.toggle('hidden', lobby);
+    if (document.body) document.body.classList.toggle('lobby-mode', lobby);
     $('btnSettingsTop').classList.toggle('hidden', !lobby);
     $('btnMore').classList.toggle('hidden', lobby);
     var quickNext = $('btnQuickNext');
-    if (quickNext) quickNext.classList.toggle('hidden', !(r.status === 'playing' && isMinimal(r)));
+    if (quickNext) quickNext.classList.toggle('hidden', r.status !== 'playing');
     $('topRoomCode').textContent = lobby ? '' : '房间 ' + H.roomId;
     $('topRoomCode').classList.toggle('hidden', lobby);
     if (lobby) renderLobby(); else renderPlay();
@@ -265,9 +267,14 @@
     var n = playerCount();
     var maxP = r.maxPlayers || WW.MAX_PLAYERS;
     var minimal = isMinimal(r);
-    $('roomCodeText').innerHTML = '<span>房间</span><b>' + esc(H.roomId) + '</b>';
+    $('roomCodeText').textContent = H.roomId;
     $('playerCountText').textContent = n + ' / ' + maxP;
-    $('roomStatusText').textContent = r.locked ? '已锁定' : '';
+    var shuffleRoomCode = $('shuffleRoomCode');
+    if (shuffleRoomCode) shuffleRoomCode.textContent = H.roomId;
+    var shuffleCountText = $('shuffleCountText');
+    if (shuffleCountText) shuffleCountText.textContent = n + ' / ' + maxP;
+    var statusEl = $('roomStatusText');
+    if (statusEl) statusEl.textContent = r.locked ? '已锁定' : '';
     var bar = $('lobbyProgressBar');
     if (bar) bar.style.width = Math.min(100, maxP > 0 ? (n / maxP) * 100 : 0) + '%';
     var lockBtn = $('btnLockToggle');
@@ -275,11 +282,19 @@
       lockBtn.textContent = r.locked ? '解锁房间' : '锁定房间';
       lockBtn.classList.toggle('active', !!r.locked);
     }
+    var lobbyLock = $('btnLockToggleLobby');
+    if (lobbyLock) {
+      lobbyLock.textContent = r.locked ? '已锁定' : '锁定房间';
+      lobbyLock.classList.toggle('active', !!r.locked);
+    }
     var wrap = document.querySelector('.lobby-wrap');
     if (wrap) {
       wrap.classList.toggle('shuffling', !!H.shuffling);
       wrap.classList.toggle('shuffle-done', !!H.shuffleJustFinished && !H.shuffling);
+      wrap.classList.toggle('qr-collapsed', !!H.qrCollapsed && !H.shuffling);
     }
+    var qrToggle = $('btnQrToggle');
+    if (qrToggle) qrToggle.textContent = H.qrCollapsed ? '展开二维码' : '收起二维码';
     var lobbyScreen = $('lobbyScreen');
     if (lobbyScreen) lobbyScreen.classList.toggle('shuffling', !!H.shuffling);
     if (document.body) document.body.classList.toggle('lobby-shuffling', !!H.shuffling);
@@ -325,10 +340,7 @@
     $('btnStart').textContent = H.shuffling ? '洗牌中…' : '开始发牌';
     $('startHint').textContent = reasons.join('；') || (H.shuffleJustFinished && !H.shuffling ? '牌堆已洗好，点击「开始发牌」' : '');
     var again = $('btnShuffleAgain');
-    if (again) {
-      again.classList.toggle('hidden', !(H.shuffleJustFinished && !H.shuffling));
-      again.disabled = !!H.shuffling;
-    }
+    if (again) again.disabled = !!H.shuffling;
   }
 
   function finishRosterHtml(r) {
@@ -1043,8 +1055,22 @@
   }
 
   /* ---------------- 动作 ---------------- */
+  function onPlayerCheer(c) {
+    if (!c || !H.room || H.room.status !== 'lobby') return;
+    var who = (c.seat || '?') + ' 号 ' + (c.name || '玩家');
+    toast(who + ' 帮上帝洗了一把牌', 2400);
+    if (!H.shuffling && !H.modalOpen && !H.boardDraft) startLobbyShuffle();
+  }
   function applyRoom(j) {
-    if (j && j.room) H.room = j.room;
+    if (j && j.room) {
+      H.room = j.room;
+      var c = j.room.shuffleCheer;
+      var cid = c ? (Number(c.id) || 0) : 0;
+      if (cid > H.seenCheerId) {
+        H.seenCheerId = cid;
+        setTimeout(function () { onPlayerCheer(c); }, 0);
+      }
+    }
     if (j && typeof j.version === 'number') H.version = j.version;
     maybeAutoMinimal();
   }
@@ -1712,6 +1738,7 @@
           WWAudio.unlock();
           H.roomId = newId; H.godToken = newTok; H.room = newRoom;
           H.version = newVer;
+          H.seenCheerId = newRoom && newRoom.shuffleCheer ? (Number(newRoom.shuffleCheer.id) || 0) : 0;
           H.failCount = 0; H.uiPoison = false; H.gameFresh = false; H.polling = false;
           H.qrCollapsed = false; H.qrTouched = false;
           H.lastCount = newRoom && newRoom.players ? newRoom.players.length : 0;
@@ -1840,6 +1867,7 @@
   function stopPolling() { if (H.pollTimer) { clearTimeout(H.pollTimer); H.pollTimer = null; } }
 
   function showCreate() {
+    if (document.body) document.body.classList.remove('lobby-mode');
     $('createScreen').classList.remove('hidden');
     $('lobbyScreen').classList.add('hidden');
     $('playScreen').classList.add('hidden');
@@ -1854,7 +1882,8 @@
     cancelStepSync();
     stopLobbyShuffle();
     try { localStorage.removeItem(LS_KEY); } catch (e) {}
-    H.roomId = ''; H.godToken = ''; H.room = null; H.version = null;
+    H.roomId = ''; H.godToken = ''; H.room = null; H.version = null; H.qrCollapsed = false;
+    H.seenCheerId = 0;
     H.failCount = 0; H.uiPoison = false; H.gameFresh = false;
     H.lastCount = null; H.minimalSyncing = false; H.minimalPending = null;
     WWAudio.stopSeq(); WWAudio.ambientStop();
@@ -1897,6 +1926,7 @@
         WWAudio.unlock();
         H.roomId = j.roomId; H.godToken = j.godToken; H.room = j.room;
         H.version = typeof j.version === 'number' ? j.version : null;
+        H.seenCheerId = j.room && j.room.shuffleCheer ? (Number(j.room.shuffleCheer.id) || 0) : 0;
         H.lastCount = H.room && H.room.players ? H.room.players.length : 0;
         H.minimalSyncing = false; H.minimalPending = null;
         stopLobbyShuffle();
@@ -2090,7 +2120,7 @@
     var btns = document.querySelectorAll('#moreModal [data-more]');
     for (var i = 0; i < btns.length; i++) {
       var k = btns[i].getAttribute('data-more');
-      if (k === 'next') btns[i].classList.toggle('hidden', !minimal);
+      if (k === 'next') btns[i].classList.remove('hidden');
       else if (recordMore.indexOf(k) >= 0) btns[i].classList.toggle('hidden', minimal);
     }
     $('moreModal').classList.remove('hidden');
@@ -2155,18 +2185,29 @@
     roomCodeInput.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') doCreate(); });
     $('btnStart').addEventListener('click', doStart);
     $('btnShuffleAgain').addEventListener('click', function () {
-      if (H.shuffleJustFinished && !H.shuffling) startLobbyShuffle();
+      if (!H.shuffling) startLobbyShuffle();
     });
     $('btnCopyLink').addEventListener('click', copyLink);
     var copyCodeBtn = $('btnCopyCode');
     if (copyCodeBtn) copyCodeBtn.addEventListener('click', copyCode);
     $('roomCodeText').addEventListener('click', copyCode);
+    var lobbyCopyBtn = $('btnCopyRoom');
+    if (lobbyCopyBtn) lobbyCopyBtn.addEventListener('click', copyCode);
+    var copyLinkLobbyBtn = $('btnCopyLinkLobby');
+    if (copyLinkLobbyBtn) copyLinkLobbyBtn.addEventListener('click', copyLink);
+    var qrToggleBtn = $('btnQrToggle');
+    if (qrToggleBtn) qrToggleBtn.addEventListener('click', function () {
+      H.qrCollapsed = !H.qrCollapsed;
+      renderLobby();
+    });
     $('lobbyPlayers').addEventListener('click', function (ev) {
       var b = ev.target.closest('button[data-kick-seat]'); if (!b) return;
       kickPlayer(parseInt(b.getAttribute('data-kick-seat'), 10));
     });
     var lockBtn = $('btnLockToggle');
     if (lockBtn) lockBtn.addEventListener('click', toggleLobbyLock);
+    var lobbyLockBtn = $('btnLockToggleLobby');
+    if (lobbyLockBtn) lobbyLockBtn.addEventListener('click', toggleLobbyLock);
     var addBotBtn = $('btnAddBot');
     if (addBotBtn) addBotBtn.addEventListener('click', function () { addBots(1); });
     var fillBotsBtn = $('btnFillBots');
@@ -2179,6 +2220,8 @@
     if (clearBotsBtn) clearBotsBtn.addEventListener('click', clearBots);
     var transferBtn = $('btnTransferGod');
     if (transferBtn) transferBtn.addEventListener('click', openTransferGod);
+    var transferBtnLobby = $('btnTransferGodLobby');
+    if (transferBtnLobby) transferBtnLobby.addEventListener('click', openTransferGod);
     $('transferClose').addEventListener('click', closeTransferGod);
     $('transferModal').addEventListener('click', function (ev) {
       if (ev.target === $('transferModal')) { closeTransferGod(); return; }
@@ -2409,6 +2452,7 @@
           btn.disabled = false; btn.textContent = '创建房间';
           H.roomId = saved.roomId; H.godToken = saved.godToken; H.room = j.room;
           H.version = typeof j.version === 'number' ? j.version : null;
+          H.seenCheerId = j.room.shuffleCheer ? (Number(j.room.shuffleCheer.id) || 0) : 0;
           H.lastCount = j.room.players ? j.room.players.length : 0;
           H.minimalSyncing = false; H.minimalPending = null;
           stopLobbyShuffle();

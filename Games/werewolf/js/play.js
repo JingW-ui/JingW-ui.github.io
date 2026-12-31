@@ -22,6 +22,7 @@
     roomLocked: false,              // 扫码带入房间号时锁定房间，只填昵称
     following: false, movedJoinTries: 0,  // 上帝重开房间后自动跟随新房间号
     roomEpoch: 0, roomSwitching: false,   // 玩家手动修改房间号时隔离旧房间轮询
+    helpBusy: false,
   };
 
   function lsKey() { return 'ww_player_v1_' + P.roomId; }
@@ -137,6 +138,30 @@
     if (!msg) { el.classList.add('hidden'); el.textContent = ''; return; }
     el.textContent = msg; el.classList.remove('hidden');
   }
+  function helpShuffle() {
+    if (P.helpBusy || !P.roomId || !P.token) return;
+    var s = P.state;
+    if (s && s.status && s.status !== 'lobby') return;
+    P.helpBusy = true;
+    vibrate(25);
+    var deck = $('waitDeck');
+    if (deck) {
+      deck.classList.remove('help-shuffling');
+      void deck.offsetWidth;
+      deck.classList.add('help-shuffling');
+      setTimeout(function () { if (deck) deck.classList.remove('help-shuffling'); }, 1300);
+    }
+    var roomId = P.roomId, token = P.token, epoch = P.roomEpoch;
+    WWApi.action(roomId, token, 'cheerShuffle').then(function (j) {
+      if (epoch !== P.roomEpoch) return;
+      if (j && j.ok) {
+        toast(j.throttled ? '洗得飞快！上帝正在手忙脚乱' : '帮上帝洗了一把牌，手气 +1', 1800);
+      } else if (j && j.error === 'not_lobby') {
+        toast('上帝已经发牌啦', 1800);
+      }
+    });
+    setTimeout(function () { P.helpBusy = false; }, 1200);
+  }
   var JOIN_ERR = {
     name_required: '请先填一个昵称', bad_room: '房间号是 4 位数字', room_not_found: '房间不存在，检查一下房间号',
     room_locked: '房间已锁定，暂时不能加入了', room_started: '游戏已经开始了，无法中途加入', room_full: '房间已满员',
@@ -239,6 +264,9 @@
       if (j && j.ok && j.playerToken) {
         P.seat = j.seat || P.seat;
         enterRoom();
+      } else if (j && j.error === 'room_moved' && j.roomId) {
+        // 上帝重开房间：冷启动重连旧房间时自动跟到最新房间
+        followMovedRoom(j.roomId);
       } else if (j && j.error === 'network') {
         // 网络不好：先用本地缓存进房间，轮询会自动重连
         enterRoom();
@@ -573,6 +601,8 @@
     });
     var editBtn = $('btnEditRoom');
     if (editBtn) editBtn.addEventListener('click', openEditRoom);
+    var helpBtn = $('btnHelpShuffle');
+    if (helpBtn) helpBtn.addEventListener('click', helpShuffle);
     if ($('btnRoster')) $('btnRoster').addEventListener('click', openRoster);
     if ($('btnRosterBack')) $('btnRosterBack').addEventListener('click', closeRoster);
     if ($('rosterScreen')) {
