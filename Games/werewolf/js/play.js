@@ -23,6 +23,7 @@
     following: false, movedJoinTries: 0,  // 上帝重开房间后自动跟随新房间号
     roomEpoch: 0, roomSwitching: false,   // 玩家手动修改房间号时隔离旧房间轮询
     helpBusy: false,
+    shuffleCtrl: null,
   };
 
   function lsKey() { return 'ww_player_v1_' + P.roomId; }
@@ -64,6 +65,7 @@
     $('cardScreen').classList.toggle('hidden', name !== 'card');
     document.body.classList.toggle('in-card', name === 'card');
     document.body.classList.toggle('in-wait', name === 'wait');
+    if (name !== 'wait') stopWaitShuffle();
     if (name !== 'wait' && $('rosterScreen')) $('rosterScreen').classList.add('hidden');
     updateWakeLock(name === 'card' || name === 'wait');
   }
@@ -138,29 +140,55 @@
     if (!msg) { el.classList.add('hidden'); el.textContent = ''; return; }
     el.textContent = msg; el.classList.remove('hidden');
   }
+  function stopWaitShuffle() {
+    if (P.shuffleCtrl) {
+      P.shuffleCtrl.stop(true);
+      P.shuffleCtrl = null;
+    }
+    document.body.classList.remove('player-shuffling');
+    var stage = $('waitShuffleStage');
+    if (stage && window.WWShuffle) WWShuffle.clearStage(stage, stage.querySelectorAll('.scard'));
+    P.helpBusy = false;
+  }
+  function playWaitShuffle(variant) {
+    var stage = $('waitShuffleStage');
+    if (!stage || !window.WWShuffle) { P.helpBusy = false; return; }
+    var cards = stage.querySelectorAll('.scard');
+    if (!cards.length) { P.helpBusy = false; return; }
+    document.body.classList.add('player-shuffling');
+    P.shuffleCtrl = WWShuffle.play({
+      stage: stage,
+      cards: cards,
+      variant: variant,
+      duration: 2800,
+      onDone: function () {
+        P.shuffleCtrl = null;
+        document.body.classList.remove('player-shuffling');
+        WWShuffle.clearStage(stage, cards);
+        P.helpBusy = false;
+      }
+    });
+    if (!P.shuffleCtrl) { document.body.classList.remove('player-shuffling'); P.helpBusy = false; }
+  }
   function helpShuffle() {
     if (P.helpBusy || !P.roomId || !P.token) return;
     var s = P.state;
     if (s && s.status && s.status !== 'lobby') return;
     P.helpBusy = true;
     vibrate(25);
-    var deck = $('waitDeck');
-    if (deck) {
-      deck.classList.remove('help-shuffling');
-      void deck.offsetWidth;
-      deck.classList.add('help-shuffling');
-      setTimeout(function () { if (deck) deck.classList.remove('help-shuffling'); }, 1300);
-    }
     var roomId = P.roomId, token = P.token, epoch = P.roomEpoch;
     WWApi.action(roomId, token, 'cheerShuffle').then(function (j) {
-      if (epoch !== P.roomEpoch) return;
-      if (j && j.ok) {
-        toast(j.throttled ? '洗得飞快！上帝正在手忙脚乱' : '帮上帝洗了一把牌，手气 +1', 1800);
-      } else if (j && j.error === 'not_lobby') {
-        toast('上帝已经发牌啦', 1800);
+      if (epoch !== P.roomEpoch) { P.helpBusy = false; return; }
+      if (!(j && j.ok)) {
+        P.helpBusy = false;
+        if (j && j.error === 'not_lobby') toast('上帝已经发牌啦', 1800);
+        return;
       }
-    });
-    setTimeout(function () { P.helpBusy = false; }, 1200);
+      toast(j.throttled ? '洗得飞快！上帝正在手忙脚乱' : '帮上帝洗了一把牌，手气 +1', 2400);
+      var cid = j.shuffleCheer ? (Number(j.shuffleCheer.id) || 0) : 0;
+      var v = window.WWShuffle ? (cid > 0 ? WWShuffle.variantForId(cid) : WWShuffle.randomVariant()) : 0;
+      playWaitShuffle(v);
+    }, function () { P.helpBusy = false; });
   }
   var JOIN_ERR = {
     name_required: '请先填一个昵称', bad_room: '房间号是 4 位数字', room_not_found: '房间不存在，检查一下房间号',

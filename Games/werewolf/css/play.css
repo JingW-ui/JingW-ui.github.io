@@ -138,6 +138,62 @@
   transition: transform .12s ease, opacity .18s ease;
 }
 .wait-shuffle-btn:active { transform: scale(.94); opacity: .75; }
+
+/* 帮上帝洗牌：整屏 10 张牌舞台，与上帝端 .shuffle-stage 同一套视觉 */
+.wait-shuffle-stage {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+  background: #000;
+  container-type: size;
+}
+body.player-shuffling .wait-shuffle-stage { display: flex; }
+body.player-shuffling .play-top { visibility: hidden; }
+.wait-shuffle-stage .shuffle-aura {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+.wait-shuffle-stage .scard {
+  --sw: 100cqw;
+  --sh: 100cqh;
+  --cw: clamp(100px, min(48cqw, calc(100cqh * 0.30)), 230px);
+  position: absolute;
+  width: var(--cw);
+  height: auto;
+  object-fit: cover;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.72), 0 0 24px rgba(255, 255, 255, 0.08);
+  opacity: 0;
+  transform-origin: 50% 50%;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+body.player-shuffling .wait-shuffle-stage .scard { opacity: 1; }
+.wait-shuffle-label {
+  position: absolute;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  left: 0;
+  right: 0;
+  z-index: 5;
+  text-align: center;
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: var(--dim);
+  opacity: 0.7;
+  pointer-events: none;
+}
 .wait-info {
   position: relative; z-index: 2;
   flex: none;
