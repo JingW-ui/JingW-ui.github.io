@@ -46,6 +46,7 @@
     shuffling: false,         // 回到大厅后的洗牌动画中
     shuffleJustFinished: false,
     shuffleTimer: null,
+    shuffleAnim: null,
   };
 
   /* ---------------- 小工具 ---------------- */
@@ -279,6 +280,9 @@
       wrap.classList.toggle('shuffling', !!H.shuffling);
       wrap.classList.toggle('shuffle-done', !!H.shuffleJustFinished && !H.shuffling);
     }
+    var lobbyScreen = $('lobbyScreen');
+    if (lobbyScreen) lobbyScreen.classList.toggle('shuffling', !!H.shuffling);
+    if (document.body) document.body.classList.toggle('lobby-shuffling', !!H.shuffling);
     var eyebrow = $('lobbyEyebrow');
     if (eyebrow) eyebrow.textContent = H.shuffling ? '正在洗牌' : '扫码入座';
 
@@ -1380,8 +1384,235 @@
     dealAgain(roles, '下一局已开始');
   }
 
+  /* ---------------- 大厅洗牌动画（与安卓端同一套 5 段编舞） ---------------- */
+  var SHUFFLE_MS = 2800;
+  function shuffleClamp01(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
+  function shuffleLerp(a, b, t) { return a + (b - a) * t; }
+  function shuffleEaseInOut(t) { t = shuffleClamp01(t); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+  function shuffleEaseOut(t) { t = shuffleClamp01(t); return 1 - Math.pow(1 - t, 3); }
+
+  function shuffleFanPose(i, w, h, cw, sx, sy, tilt, mirrored) {
+    var side = i < 5 ? -1 : 1;
+    var lane = (i % 5) - 2;
+    var split = mirrored ? -side : side;
+    return {
+      x: split * w * 0.175 * sx + lane * cw * 0.02,
+      y: lane * h * 0.1175 * sy,
+      rotZ: (lane * 0.05 + split * 0.05) * tilt,
+      rotY: 0, rotX: 0, scale: 1, depth: i * 0.02, glow: 0
+    };
+  }
+
+  function shuffleRingAngle(i, u) { return -Math.PI / 2 + i * Math.PI * 0.2 + u * Math.PI * 2 * 1.35; }
+
+  function shuffleRingPose(i, u, w, h) {
+    var angle = shuffleRingAngle(i, u);
+    var rp = 1 + 0.075 * Math.sin(u * Math.PI * 3 + i * 0.7);
+    return {
+      x: Math.cos(angle) * w * 0.285 * rp,
+      y: Math.sin(angle) * h * 0.270 * rp,
+      rotZ: angle + Math.PI / 2 + Math.sin(u * Math.PI * 4 + i * 0.5) * 0.16,
+      rotY: Math.sin(u * Math.PI * 4 + i * 0.6) * 0.62,
+      rotX: Math.sin(u * Math.PI * 2 + i * 0.4) * 0.12,
+      scale: 0.93 + 0.08 * Math.sin(u * Math.PI * 4 + i * 0.8),
+      depth: 0.5 + 0.5 * Math.sin(angle),
+      glow: 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(u * Math.PI * 2 + i * 0.3))
+    };
+  }
+
+  function shufflePoseAt(i, p, w, h, cw, ch) {
+    var side = i < 5 ? -1 : 1;
+    var lane = (i % 5) - 2;
+
+    if (p < 0.11) {
+      var a = shuffleEaseOut(p / 0.11);
+      return shuffleFanPose(i, w, h, cw, 1 + 0.12 * a, 1 + 0.07 * a, 1 + 0.35 * a, false);
+    }
+
+    if (p < 0.455) {
+      var step = i < 5 ? i * 2 : (i - 5) * 2 + 1;
+      var b0 = 0.11 + step * 0.011;
+      var q = shuffleClamp01((p - b0) / 0.245);
+      var from = shuffleFanPose(i, w, h, cw, 1.12, 1.07, 1.35, false);
+      var to = shuffleFanPose(i, w, h, cw, 1.07, 1.04, 1.20, true);
+      if (q <= 0) return from;
+      var qe = shuffleEaseInOut(q);
+      var arc = Math.sin(Math.PI * q);
+      return {
+        x: shuffleLerp(from.x, to.x, qe),
+        y: shuffleLerp(from.y, to.y, qe) - side * arc * h * 0.095 + arc * lane * h * 0.006,
+        rotZ: shuffleLerp(from.rotZ, to.rotZ, qe) + side * arc * 0.55,
+        rotY: side * q * Math.PI * 2,
+        rotX: arc * 0.18,
+        scale: 1 + 0.10 * arc,
+        depth: arc * 1.2 + i * 0.01,
+        glow: arc
+      };
+    }
+
+    if (p < 0.78) {
+      var u = shuffleClamp01((p - 0.455) / 0.325);
+      var target = shuffleFanPose(i, w, h, cw, 1.07, 1.04, 1.20, true);
+      var ring = shuffleRingPose(i, u, w, h);
+      var blend = shuffleEaseInOut(shuffleClamp01(u / 0.22));
+      return {
+        x: shuffleLerp(target.x, ring.x, blend),
+        y: shuffleLerp(target.y, ring.y, blend),
+        rotZ: shuffleLerp(target.rotZ, ring.rotZ, blend),
+        rotY: shuffleLerp(side * Math.PI * 2, ring.rotY, blend),
+        rotX: ring.rotX * blend,
+        scale: shuffleLerp(1, ring.scale, blend),
+        depth: shuffleLerp(i * 0.01, ring.depth, blend),
+        glow: ring.glow * blend
+      };
+    }
+
+    if (p < 0.945) {
+      var d = shuffleClamp01((p - 0.78) / 0.165);
+      var de = shuffleEaseInOut(d);
+      var ringEnd = shuffleRingPose(i, 1, w, h);
+      var deckX = (i - 4.5) * cw * 0.012;
+      var deckY = (i - 4.5) * ch * 0.006;
+      var deckRot = (i - 4.5) * 0.022;
+      var twoPi = Math.PI * 2;
+      var startRot = ringEnd.rotZ - Math.round((ringEnd.rotZ - deckRot) / twoPi) * twoPi;
+      var arcD = Math.sin(Math.PI * d);
+      return {
+        x: shuffleLerp(ringEnd.x, deckX, de),
+        y: shuffleLerp(ringEnd.y, deckY, de) + arcD * Math.sin(shuffleRingAngle(i, 1)) * h * 0.02,
+        rotZ: shuffleLerp(startRot, deckRot, de),
+        rotY: ringEnd.rotY * (1 - de),
+        rotX: ringEnd.rotX * (1 - de),
+        scale: shuffleLerp(ringEnd.scale, 1.02, de) + 0.06 * arcD,
+        depth: shuffleLerp(ringEnd.depth, i * 0.02, de),
+        glow: (1 - de) * ringEnd.glow + arcD * 0.8
+      };
+    }
+
+    var settle = shuffleEaseOut((p - 0.945) / 0.055);
+    return {
+      x: (i - 4.5) * cw * 0.012,
+      y: (i - 4.5) * ch * 0.006,
+      rotZ: (i - 4.5) * 0.022,
+      rotY: 0, rotX: 0,
+      scale: 1.02 - 0.02 * settle,
+      depth: i * 0.02,
+      glow: (1 - settle) * 0.8
+    };
+  }
+
+  function drawShuffleFrame(p) {
+    var st = H.shuffleAnim;
+    if (!st) return;
+    var stage = st.stage, cards = st.cards;
+    var w = stage.clientWidth, h = stage.clientHeight;
+    if (!w || !h || !cards.length) return;
+    var cw = Math.max(100, Math.min(w * 0.48, h * 0.30, 230));
+    var ch = cw / 0.6604;
+    stage.style.setProperty('--cw', cw + 'px');
+    stage.style.setProperty('--sw', w + 'px');
+    stage.style.setProperty('--sh', h + 'px');
+    var poses = [];
+    for (var i = 0; i < cards.length; i++) poses.push(shufflePoseAt(i, p, w, h, cw, ch));
+    var order = poses.map(function (_, idx) { return idx; }).sort(function (a, b) { return poses[a].depth - poses[b].depth; });
+    for (var r = 0; r < order.length; r++) {
+      var idx = order[r], ps = poses[idx], el = cards[idx];
+      el.style.opacity = '1';
+      el.style.zIndex = String(2 + r);
+      el.style.transform = 'perspective(1200px) translate3d(' + ps.x.toFixed(2) + 'px,' + ps.y.toFixed(2) + 'px,0) rotate(' +
+        ps.rotZ.toFixed(4) + 'rad) rotateY(' + ps.rotY.toFixed(4) + 'rad) rotateX(' + ps.rotX.toFixed(4) +
+        'rad) scale(' + ps.scale.toFixed(4) + ')';
+    }
+
+    var canvas = stage.querySelector('.shuffle-aura');
+    if (!canvas) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+    if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    var enter = shuffleEaseOut((p - 0.06) / 0.20);
+    var exit = 1 - Math.pow(shuffleClamp01((p - 0.94) / 0.06), 3);
+    var aura = enter * exit;
+    if (aura <= 0.001) return;
+    var pulse = 0.5 + 0.5 * Math.sin(p * Math.PI * 4 - Math.PI / 2);
+    var ct = shuffleClamp01((p - 0.78) / 0.22);
+    var collapse = Math.sin(Math.PI * ct) * Math.sin(Math.PI * ct);
+    var cx = w / 2, cy = h / 2;
+    var radius = Math.min(w, h) * (0.50 + 0.10 * pulse);
+    var grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+    grad.addColorStop(0, 'rgba(255,255,255,' + ((0.10 + 0.06 * pulse + 0.16 * collapse) * aura).toFixed(3) + ')');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.save();
+    ctx.rotate(p * Math.PI * 2 * 0.9);
+    ctx.strokeStyle = 'rgba(255,255,255,' + (0.16 * aura).toFixed(3) + ')';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.ellipse(0, 0, w * 0.33, h * 0.30, 0, 0.1, 0.1 + Math.PI * 1.15); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, 0, w * 0.33, h * 0.30, 0, Math.PI + 0.1, Math.PI + 0.1 + Math.PI * 0.55); ctx.stroke();
+    ctx.restore();
+    ctx.save();
+    ctx.rotate(-p * Math.PI * 2 * 1.3);
+    ctx.strokeStyle = 'rgba(255,255,255,' + (0.10 * aura).toFixed(3) + ')';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.ellipse(0, 0, w * 0.26, h * 0.37, 0, 0.6, 0.6 + Math.PI * 0.8); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, 0, w * 0.26, h * 0.37, 0, Math.PI + 0.6, Math.PI + 0.6 + Math.PI * 0.5); ctx.stroke();
+    ctx.restore();
+    for (var k = 0; k < 10; k++) {
+      var sa = p * Math.PI * 2 * 1.4 + k * Math.PI * 2 / 10;
+      var tw = 0.5 + 0.5 * Math.sin(p * Math.PI * 8 + k * 1.7);
+      ctx.fillStyle = 'rgba(255,255,255,' + ((0.10 + 0.22 * tw) * aura).toFixed(3) + ')';
+      ctx.beginPath();
+      ctx.arc(Math.cos(sa) * w * 0.36, Math.sin(sa) * h * 0.33, 1.2 + 1.6 * tw, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function stopShuffleAnim(reset) {
+    if (!H.shuffleAnim) return;
+    if (H.shuffleAnim.raf) cancelAnimationFrame(H.shuffleAnim.raf);
+    if (reset) {
+      for (var i = 0; i < H.shuffleAnim.cards.length; i++) {
+        H.shuffleAnim.cards[i].style.transform = '';
+        H.shuffleAnim.cards[i].style.opacity = '';
+        H.shuffleAnim.cards[i].style.zIndex = '';
+      }
+      var canvas = H.shuffleAnim.stage.querySelector('.shuffle-aura');
+      var ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null;
+      if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+    H.shuffleAnim = null;
+  }
+
+  function startShuffleAnim() {
+    stopShuffleAnim(true);
+    var stage = document.querySelector('.shuffle-stage');
+    if (!stage) return;
+    var cards = Array.prototype.slice.call(stage.querySelectorAll('.scard'));
+    if (!cards.length) return;
+    H.shuffleAnim = { stage: stage, cards: cards, start: performance.now(), raf: 0 };
+    drawShuffleFrame(0);
+    var tick = function (now) {
+      if (!H.shuffleAnim || !H.shuffling) return;
+      var p = shuffleClamp01((now - H.shuffleAnim.start) / SHUFFLE_MS);
+      drawShuffleFrame(p);
+      if (p < 1) H.shuffleAnim.raf = requestAnimationFrame(tick);
+    };
+    H.shuffleAnim.raf = requestAnimationFrame(tick);
+  }
+
   function stopLobbyShuffle() {
     if (H.shuffleTimer) { clearTimeout(H.shuffleTimer); H.shuffleTimer = null; }
+    stopShuffleAnim(true);
     H.shuffling = false;
     H.shuffleJustFinished = false;
   }
@@ -1391,14 +1622,16 @@
     H.shuffling = true;
     H.shuffleJustFinished = false;
     renderAll();
+    startShuffleAnim();
     H.shuffleTimer = setTimeout(function () {
       H.shuffleTimer = null;
+      stopShuffleAnim(true);
       H.shuffling = false;
       if (H.room && H.room.status === 'lobby') {
         H.shuffleJustFinished = true;
         renderAll();
       }
-    }, 2800);
+    }, SHUFFLE_MS);
   }
 
   function doReset() {
@@ -1410,7 +1643,6 @@
       if (j && j.ok) {
         renderAll();
         startLobbyShuffle();
-        toast('已回到大厅，正在洗牌');
       }
     });
   }
