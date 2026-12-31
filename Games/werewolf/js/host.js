@@ -77,6 +77,7 @@
     bad_room_code: '房间号需为 4 位数字（首位不能为 0）', room_exists: '这个房间号正在使用，换一个试试',
     create_failed: '暂时没有可用房间号，请稍后再试',
     not_lobby: '现在不在大厅阶段', not_playing: '现在不在游戏阶段', no_such_player: '没有这个座位',
+    cannot_transfer_bot: '人机不能接任上帝',
     roles_count_mismatch: '角色数 ≠ 玩家数', unknown_role: '有未知角色', bad_roles: '角色配置不对',
     not_enough_players: '人数不足', bad_max_players: '人数上限不合法', max_players_too_small: '存在超出新上限的玩家',
     bad_winner: '胜负参数不对', name_taken: '昵称已被占用', network: '网络不通，请检查网络', timeout: '请求超时', bad_response: '服务返回异常',
@@ -261,11 +262,13 @@
   function renderLobby() {
     var r = H.room;
     var n = playerCount();
+    var maxP = r.maxPlayers || WW.MAX_PLAYERS;
     var minimal = isMinimal(r);
-    if (n >= 10 && !H.qrTouched) H.qrCollapsed = true;
-    $('roomCodeText').textContent = H.roomId;
-    $('playerCountText').textContent = n + ' / ' + (r.maxPlayers || WW.MAX_PLAYERS);
+    $('roomCodeText').innerHTML = '<span>房间</span><b>' + esc(H.roomId) + '</b>';
+    $('playerCountText').textContent = n + ' / ' + maxP;
     $('roomStatusText').textContent = r.locked ? '已锁定' : '';
+    var bar = $('lobbyProgressBar');
+    if (bar) bar.style.width = Math.min(100, maxP > 0 ? (n / maxP) * 100 : 0) + '%';
     var lockBtn = $('btnLockToggle');
     if (lockBtn) {
       lockBtn.textContent = r.locked ? '解锁房间' : '锁定房间';
@@ -273,14 +276,11 @@
     }
     var wrap = document.querySelector('.lobby-wrap');
     if (wrap) {
-      wrap.classList.toggle('qr-collapsed', !!H.qrCollapsed);
       wrap.classList.toggle('shuffling', !!H.shuffling);
       wrap.classList.toggle('shuffle-done', !!H.shuffleJustFinished && !H.shuffling);
     }
     var eyebrow = $('lobbyEyebrow');
     if (eyebrow) eyebrow.textContent = H.shuffling ? '正在洗牌' : '扫码入座';
-    var qt = $('btnQrToggle');
-    if (qt) qt.textContent = H.qrCollapsed ? '展开二维码' : '收起二维码';
 
     var list = (r.players || []).slice().sort(function (a, b) { return a.seat - b.seat; });
     var botCount = list.filter(function (p) { return !!p.isBot; }).length;
@@ -288,7 +288,6 @@
       return '<button type="button" class="lp-chip' + (p.isBot ? ' bot' : '') + '" data-kick-seat="' + p.seat + '" title="' + (p.isBot ? '点击移出人机' : '点击移出玩家') + '">' +
         '<b>' + p.seat + '</b>' + esc(p.name) + '<i>×</i></button>';
     }).join('');
-    var maxP = r.maxPlayers || WW.MAX_PLAYERS;
     var addBtn = $('btnAddBot');
     if (addBtn) addBtn.disabled = n >= maxP;
     var fillBtn = $('btnFillBots');
@@ -1759,6 +1758,67 @@
       else toast('移出失败：' + errText(j || { error: 'network' }));
     });
   }
+
+  /* ---------------- 大厅：转让上帝 ---------------- */
+  function playersUrlFor(room) {
+    var p = window.location.pathname;
+    if (/\/host(?:\/index\.html|\/)?$/.test(p)) p = p.replace(/\/host(?:\/index\.html|\/)?$/, '/players/');
+    else if (/\/host\.html$/.test(p)) p = p.replace(/\/host\.html$/, '/players/');
+    else p = p.replace(/[^/]*$/, '') + 'players/';
+    return p + '?room=' + encodeURIComponent(room);
+  }
+  function openTransferGod() {
+    var r = H.room; if (!r || r.status !== 'lobby') return;
+    vibrate();
+    H.transferSeat = null;
+    var list = (r.players || []).filter(function (p) { return !p.isBot; }).sort(function (a, b) { return a.seat - b.seat; });
+    var box = $('transferList');
+    $('transferTip').textContent = '选择接任上帝的真人玩家；确认后你将变成玩家，坐到对方原来的座位，对方设备会自动切到上帝端。';
+    if (!list.length) {
+      box.innerHTML = '<p class="transfer-empty">还没有真人玩家入座，暂时不能转让</p>';
+    } else {
+      box.innerHTML = list.map(function (p) {
+        return '<button type="button" class="transfer-player" data-transfer-seat="' + p.seat + '">' +
+          '<span><b>' + p.seat + ' 号</b>' + esc(p.name) + '</span><em>转让 ›</em></button>';
+      }).join('');
+    }
+    $('transferModal').classList.remove('hidden');
+  }
+  function closeTransferGod() { H.transferSeat = null; $('transferModal').classList.add('hidden'); }
+  function chooseTransferTarget(seat) {
+    var r = H.room; if (!r || r.status !== 'lobby') return;
+    var p = (r.players || []).filter(function (x) { return x.seat === seat; })[0];
+    if (!p || p.isBot) return;
+    vibrate();
+    H.transferSeat = seat;
+    $('transferTip').textContent = '确认把上帝转让给 ' + seat + ' 号「' + p.name + '」？转让后你将变成玩家，坐到 ' + seat + ' 号。';
+    $('transferList').innerHTML =
+      '<div class="transfer-confirm-actions">' +
+        '<button type="button" class="link-btn" data-transfer-cancel>取消</button>' +
+        '<button type="button" class="transfer-player transfer-confirm-btn" data-transfer-confirm="' + seat + '"><span>确认转让</span><em>›</em></button>' +
+      '</div>';
+  }
+  function transferGod(seat) {
+    var r = H.room; if (!r || r.status !== 'lobby') return;
+    var p = (r.players || []).filter(function (x) { return x.seat === seat; })[0];
+    if (!p || p.isBot) return;
+    vibrate();
+    var roomId = H.roomId, token = H.godToken;
+    WWApi.action(roomId, token, 'transferGod', { seat: seat }).then(function (j) {
+      if (j && j.ok && j.playerToken) {
+        // 记录原上帝的新玩家凭证，清除旧上帝凭证，跳到玩家端等待页
+        try { localStorage.setItem('ww_player_v1_' + roomId, JSON.stringify({ token: j.playerToken, name: j.name || r.hostName || '上帝', seat: j.seat || seat })); } catch (e) {}
+        try { localStorage.removeItem(LS_KEY); } catch (e) {}
+        stopPolling();
+        cancelStepSync();
+        window.location.href = playersUrlFor(roomId);
+        return;
+      }
+      closeTransferGod();
+      toast('转让失败：' + errText(j || { error: 'network' }));
+      refreshState();
+    });
+  }
   function addBots(count) {
     var r = H.room; if (!r || r.status !== 'lobby') return;
     vibrate();
@@ -1866,7 +1926,8 @@
       if (H.shuffleJustFinished && !H.shuffling) startLobbyShuffle();
     });
     $('btnCopyLink').addEventListener('click', copyLink);
-    $('btnCopyCode').addEventListener('click', copyCode);
+    var copyCodeBtn = $('btnCopyCode');
+    if (copyCodeBtn) copyCodeBtn.addEventListener('click', copyCode);
     $('roomCodeText').addEventListener('click', copyCode);
     $('lobbyPlayers').addEventListener('click', function (ev) {
       var b = ev.target.closest('button[data-kick-seat]'); if (!b) return;
@@ -1884,10 +1945,29 @@
     });
     var clearBotsBtn = $('btnClearBots');
     if (clearBotsBtn) clearBotsBtn.addEventListener('click', clearBots);
-    $('btnQrToggle').addEventListener('click', function () {
-      H.qrTouched = true;
-      H.qrCollapsed = !H.qrCollapsed;
+    var transferBtn = $('btnTransferGod');
+    if (transferBtn) transferBtn.addEventListener('click', openTransferGod);
+    $('transferClose').addEventListener('click', closeTransferGod);
+    $('transferModal').addEventListener('click', function (ev) {
+      if (ev.target === $('transferModal')) { closeTransferGod(); return; }
+      var confirmBtn = ev.target.closest('button[data-transfer-confirm]');
+      if (confirmBtn && !confirmBtn.disabled) {
+        transferGod(parseInt(confirmBtn.getAttribute('data-transfer-confirm'), 10));
+        return;
+      }
+      if (ev.target.closest('button[data-transfer-cancel]')) { openTransferGod(); return; }
+      var b = ev.target.closest('button[data-transfer-seat]');
+      if (!b || b.disabled) return;
+      chooseTransferTarget(parseInt(b.getAttribute('data-transfer-seat'), 10));
+    });
+    $('btnLobbyManage').addEventListener('click', function () {
+      if (!H.room || H.room.status !== 'lobby') return;
       renderLobby();
+      $('lobbyManageModal').classList.remove('hidden');
+    });
+    $('lobbyManageClose').addEventListener('click', function () { $('lobbyManageModal').classList.add('hidden'); });
+    $('lobbyManageModal').addEventListener('click', function (ev) {
+      if (ev.target === $('lobbyManageModal')) $('lobbyManageModal').classList.add('hidden');
     });
     $('btnSettingsTop').addEventListener('click', function () { openSettings(); });
     $('lobbyBoardBtn').addEventListener('click', function () { if (H.room && H.room.status === 'lobby' && !H.boardDraft) openBoardModal(); });

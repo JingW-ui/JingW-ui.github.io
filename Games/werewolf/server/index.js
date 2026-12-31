@@ -16,8 +16,11 @@
  *   POST /api/join     玩家加入/重连       -> { ok, playerToken, seat, roomId }
  *   POST /api/state    轮询状态（可带 v）   -> { ok, you, room } | { ok, unchanged:true, version }
  *   POST /api/action   上帝操作（token=godToken）
- *        action: updateSettings | kick | addBots | clearBots | redirect | start | deal | phase | flow | mark | finish | reset
+ *        action: updateSettings | kick | addBots | clearBots | transferGod | redirect | start | deal | phase | flow | mark | finish | reset
  *        addBots / clearBots：大厅里由上帝添加/清空人机座位，用于排练或补位
+ *        transferGod：仅大厅可用，上帝与指定真人玩家原子互换身份：目标玩家原 token 成为新 godToken，
+ *                     原上帝获得新 playerToken 坐到目标原座位；目标设备轮询 /api/state 或 /api/join
+ *                     时会收到 you:'god' / god:true 并自动切到上帝端。
  *        redirect：旧房间被新房间取代时记录 redirectTo，玩家端轮询/加入会收到 room_moved 并自动跟随
  *
  *   flow：一步原子写入提词（phase/round/line）+ 上帝端流程记录 game + 可选出局座位 deaths。
@@ -368,8 +371,11 @@ async function apiJoin(client, body) {
     if (state.redirectTo) return { abort: true, ok: false, error: 'room_moved', roomId: state.redirectTo };
     const players = state.players || (state.players = []);
 
-    // 1) 带 token 重连
+    // 1) 带 token 重连；若该 token 已被转让成上帝凭证，明确告知客户端切换身份
     if (token) {
+      if (state.godToken === token) {
+        return { abort: true, ok: true, roomId, playerToken: token, you: 'god', god: true };
+      }
       const me = players.find((p) => p.token === token);
       if (me) {
         return { abort: true, ok: true, roomId, playerToken: token, seat: me.seat, rejoined: true };
@@ -521,6 +527,41 @@ async function apiAction(client, body) {
           if (players[i].isBot) { players.splice(i, 1); removed++; }
         }
         return { ok: true, removed, room: godView(state) };
+      }
+
+      case 'transferGod': {
+        if (state.status !== 'lobby') return { abort: true, ok: false, error: 'not_lobby' };
+        const seat = Number(body.seat);
+        const idx = players.findIndex((p) => p.seat === seat);
+        if (idx < 0) return { abort: true, ok: false, error: 'no_such_player' };
+        const target = players[idx];
+        if (target.isBot || !target.token) return { abort: true, ok: false, error: 'cannot_transfer_bot' };
+
+        const oldHostName = cleanName(state.hostName) || '上帝';
+        const oldHostSeat = target.seat;
+        const newGodName = target.name;
+        const newPlayer = {
+          seat: oldHostSeat,
+          name: oldHostName,
+          token: randToken(),
+          joinedAt: Date.now(),
+          role: null,
+          alive: true,
+        };
+        // 目标玩家沿用自己原来的 playerToken 作为 godToken，设备无需重新入座即可识别身份升级
+        state.godToken = target.token;
+        state.hostName = newGodName;
+        players[idx] = newPlayer;
+        players.sort((a, b) => a.seat - b.seat);
+        return {
+          ok: true,
+          room: godView(state),
+          playerToken: newPlayer.token,
+          seat: newPlayer.seat,
+          name: newPlayer.name,
+          godName: newGodName,
+          godSeat: oldHostSeat,
+        };
       }
 
       case 'redirect': {

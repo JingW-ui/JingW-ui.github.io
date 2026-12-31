@@ -12,19 +12,24 @@
   <title>狼人杀 · 身份牌</title>
   <link rel="manifest" href="manifest.json?v=20261227a">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="css/base.css?v=20261220c">
-  <link rel="stylesheet" href="css/play.css?v=20261231a">
+  <link rel="stylesheet" href="css/base.css?v=20261231c">
+  <link rel="stylesheet" href="css/play.css?v=20261231g">
 </head>
 <body class="play-body">
   <header class="play-top">
-    <div class="play-room">房间 <strong id="pRoomCode">----</strong></div>
+    <div class="play-room" id="playRoomWrap">
+      <span class="play-room-label">房间</span>
+      <strong id="pRoomCode">----</strong>
+      <button id="btnEditRoom" type="button" class="room-edit-btn">✎ 换房</button>
+    </div>
     <div class="play-me">
       <span id="pSeatBadge" class="seat-badge hidden">—</span>
       <span id="pNameText" class="play-name"></span>
     </div>
     <div class="play-top-right">
-      <button type="button" class="icon-btn" data-open-gallery>图鉴</button>
       <span id="pNetBadge" class="badge ok hidden">已连接</span>
+      <button type="button" class="icon-btn" data-open-gallery>图鉴</button>
+      <button id="btnRoster" type="button" class="icon-btn roster-entry">名单</button>
     </div>
   </header>
 
@@ -52,27 +57,37 @@
     </div>
   </section>
 
-  <!-- ② 等待发牌 -->
+  <!-- ② 等待发牌：牌堆是唯一主角 -->
   <section id="waitScreen" class="play-screen hidden">
-    <div class="wait-card panel">
-      <div class="wait-deck" aria-hidden="true">
-        <img src="assets/cards/back.webp" alt="">
-        <img src="assets/cards/back.webp" alt="">
+    <div class="wait-stage">
+      <div class="wait-deck" id="waitDeck" aria-hidden="true">
         <img src="assets/cards/back.webp" alt="">
       </div>
-      <h2>等待上帝发牌</h2>
-      <p class="wait-sub" id="waitHint">上帝正在准备本局身份牌，请稍候</p>
-      <div class="wait-me">
-        <span class="wait-seat-chip" id="waitSeat">— 号</span>
-        <span class="wait-name" id="waitName"></span>
-      </div>
-      <div class="wait-progress">
-        <div class="wait-progress-head"><span>已入座</span><strong id="waitCount">0 人</strong></div>
+      <div class="wait-info">
+        <div class="wait-me">
+          <span class="wait-seat-chip" id="waitSeat">— 号</span>
+          <span class="wait-name" id="waitName"></span>
+        </div>
+        <div class="wait-count-row">
+          <span class="wait-count-label" id="waitHint">已入座</span>
+          <span class="wait-count" id="waitCount"><b>0</b><span>/ 20</span></span>
+        </div>
         <div class="wait-progress-track"><i id="waitProgressBar"></i></div>
       </div>
-      <div id="waitRoster" class="wait-roster"></div>
-      <p class="wait-foot" id="waitFoot">发牌后身份牌会自动亮起 3 秒，也可随时轻触牌面查看</p>
     </div>
+  </section>
+
+  <!-- 入座名单详情页 -->
+  <section id="rosterScreen" class="roster-screen hidden" role="dialog" aria-modal="true" aria-labelledby="rosterTitle">
+    <header class="roster-top">
+      <button id="btnRosterBack" type="button" class="icon-btn roster-back" aria-label="返回等待页">←</button>
+      <div class="roster-head-text">
+        <h2 id="rosterTitle">入座名单</h2>
+        <span id="rosterRoom" class="roster-room">房间 ----</span>
+      </div>
+      <span id="rosterCount" class="roster-count">0 / 20 人</span>
+    </header>
+    <div id="rosterList" class="roster-list"></div>
   </section>
 
   <!-- ③ 身份卡 -->
@@ -97,6 +112,25 @@
     </div>
   </section>
 
+  <!-- 修改房间号 -->
+  <div id="roomEditModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="roomEditTitle">
+    <div class="modal-card room-edit-card">
+      <div class="modal-head">
+        <h2 id="roomEditTitle">修改房间号</h2>
+        <button id="btnEditRoomClose" type="button" class="icon-btn" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="room-edit-tip">输入上帝屏幕上的 4 位房间号，当前昵称会保留</p>
+        <input id="editRoomInput" class="input room-input" maxlength="4" inputmode="numeric" pattern="[0-9]*" placeholder="1234" autocomplete="off" spellcheck="false">
+        <p id="editRoomError" class="form-error hidden"></p>
+      </div>
+      <div class="modal-foot">
+        <button id="btnEditRoomCancel" type="button" class="btn ghost small">取消</button>
+        <button id="btnEditRoomOk" type="button" class="btn">进入房间</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast hidden"></div>
 
   <script src="js/config.js?v=20261220c"></script>
@@ -105,7 +139,8 @@
   <script src="js/audio.js?v=20261220c"></script>
   <script src="js/gallery.js?v=20261220c"></script>
   <script src="js/nicknames.js?v=20261220g"></script>
-  <script src="js/play.js?v=20261231a"></script>
+  <script src="js/play.js?v=20261231f"></script>
   <script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.)/.test(location.hostname))) { addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }</script>
 </body>
 </html>
+

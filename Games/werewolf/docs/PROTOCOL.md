@@ -34,7 +34,9 @@
 
 请求：`{ "room": "4821", "name": "张三", "token": "<已有 playerToken，可省略>" }`
 
-- **带 `token`**：若 token 在房间内 → `{ ok:true, roomId, playerToken, seat, rejoined:true }`（任何状态都可重连，不发新座位）。
+- **带 `token`**：
+  - 若 token 是当前 `godToken`（例如原玩家被转让成上帝）→ `{ ok:true, roomId, playerToken, you:'god', god:true }`，客户端应保存上帝凭证并切到上帝端。
+  - 若 token 在房间内玩家列表中 → `{ ok:true, roomId, playerToken, seat, rejoined:true }`（任何状态都可重连，不发新座位）。
 - **不带 `token`**：仅在大厅阶段可入座，分配最小空座位号。
 
 成功：`{ ok:true, roomId, playerToken, seat }`
@@ -91,6 +93,7 @@
 |---|---|---|
 | `updateSettings` | `settings: { auto?:bool, manual?:{role:count}|null, maxPlayers?:int, locked?:bool, hostName?:string }` | `manual` 传 `null` 表示关闭手动板子；各角色数服务端只逐项 clamp 到 0..20（**不校验总数**，总数在 `start` 时校验）。`maxPlayers` 2..20 → `bad_max_players`，小于当前人数 → `max_players_too_small` |
 | `kick` | `seat: int` | 仅大厅 → `not_lobby`；座位不存在 → `no_such_player` |
+| `transferGod` | `seat: int` | 仅大厅 → `not_lobby`；上帝与指定**真人玩家**原子互换身份。成功时额外返回 `{ playerToken, seat, name, godName, godSeat }`：目标玩家原 `playerToken` 成为新 `godToken`（目标设备下次 `state` 收到 `you:'god'`，自动切到上帝端），原上帝获得新 `playerToken` 并坐到目标原座位（昵称沿用原 `hostName`）。人机 → `cannot_transfer_bot`；座位不存在 → `no_such_player` |
 | `start`（别名 `deal`） | `roles: [roleKey...]` | 长度必须 = 当前玩家数（`roles_count_mismatch`）；人数 ≥2（`not_enough_players`）；未知角色 `unknown_role`；缺/空 `bad_roles`。成功后：随机洗牌发牌、`status=playing, locked=true, round=1, phase=night, line='天黑请闭眼', board={roles,counts}, game=null`、所有玩家 `alive=true` |
 | `phase` | `phase?: string`, `round?: int`, `line?: string` | 仅 `playing` 时可用（`not_playing`）。改阶段/轮次/大字字幕（`line` 最长 60 字符，会同步到玩家端 ticker）；旧版简单提词接口，新版上帝端使用 `flow` |
 | `flow` | `phase?: string`, `round?: int`, `line?: string`, `game?: object\|null`, `deaths?: int[]` | 仅 `playing` 时可用（`not_playing`）。一条请求原子写入阶段/轮次/字幕、流程状态 `game` 与出局座位：`deaths` 只把对应玩家 `alive` 置为 `false`，不复活；`game` 序列化后须 ≤ 40000 字符且为对象，否则 `bad_game`。玩家端只看到 `line` 与 `alive`，不会收到 `game` |
@@ -147,7 +150,7 @@
 ## 6. 错误码速查
 
 `bad_request` `bad_room` `room_not_found` `room_expired` `room_started` `room_locked` `room_full`
-`name_required` `invalid_token` `forbidden` `bad_max_players` `max_players_too_small`
+`name_required` `invalid_token` `forbidden` `bad_max_players` `max_players_too_small` `cannot_transfer_bot`
 `not_enough_players` `roles_count_mismatch` `unknown_role` `bad_roles` `not_playing` `not_lobby`
 `bad_winner` `no_such_player` `unknown_action` `bad_game` `internal_error` `create_failed`
 

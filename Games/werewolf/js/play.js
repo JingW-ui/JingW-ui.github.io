@@ -21,6 +21,7 @@
     autoNick: true, joinTries: 0,  // 随机昵称重名时自动换一个重试
     roomLocked: false,              // 扫码带入房间号时锁定房间，只填昵称
     following: false, movedJoinTries: 0,  // 上帝重开房间后自动跟随新房间号
+    roomEpoch: 0, roomSwitching: false,   // 玩家手动修改房间号时隔离旧房间轮询
   };
 
   function lsKey() { return 'ww_player_v1_' + P.roomId; }
@@ -61,37 +62,75 @@
     $('waitScreen').classList.toggle('hidden', name !== 'wait');
     $('cardScreen').classList.toggle('hidden', name !== 'card');
     document.body.classList.toggle('in-card', name === 'card');
+    document.body.classList.toggle('in-wait', name === 'wait');
+    if (name !== 'wait' && $('rosterScreen')) $('rosterScreen').classList.add('hidden');
     updateWakeLock(name === 'card' || name === 'wait');
+  }
+  function renderRoster(players, seat, count, maxP) {
+    var list = $('rosterList');
+    var cnt = $('rosterCount');
+    if (cnt) cnt.textContent = count + ' / ' + maxP + ' 人';
+    if (!list) return;
+    if (!players.length) {
+      list.innerHTML = '<div class="roster-empty">等待其他玩家入座…</div>';
+      return;
+    }
+    list.innerHTML = players.map(function (p) {
+      var me = p.seat === seat;
+      return '<div class="roster-player' + (me ? ' me' : '') + (p.isBot ? ' bot' : '') + '">' +
+        '<b>' + p.seat + '</b><span class="roster-name">' + esc(p.name) + '</span>' +
+        (me ? '<em>你</em>' : (p.isBot ? '<em>人机</em>' : '')) + '</div>';
+    }).join('');
+  }
+  function openRoster() {
+    var rr = $('rosterRoom');
+    if (rr) rr.textContent = '房间 ' + (P.roomId || '----');
+    $('rosterScreen').classList.remove('hidden');
+  }
+  function closeRoster() {
+    $('rosterScreen').classList.add('hidden');
   }
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
+  function renderDeck(count) {
+    var deck = $('waitDeck');
+    if (!deck) return;
+    var n = Math.max(1, Math.min(40, count || 1));
+    while (deck.children.length < n) {
+      var img = document.createElement('img');
+      img.src = 'assets/cards/back.webp';
+      img.alt = '';
+      deck.appendChild(img);
+    }
+    while (deck.children.length > n) deck.removeChild(deck.lastElementChild);
+    var spread = n <= 1 ? 0 : Math.min(0.34, 0.05 + 0.026 * (n - 1));
+    for (var i = 0; i < n; i++) {
+      var el = deck.children[i];
+      var t = n === 1 ? 0 : (i / (n - 1)) * 2 - 1;
+      var angle = t * spread * 180 / Math.PI;
+      var dx = (t * 10).toFixed(2);
+      var dy = (t * t * 5).toFixed(2);
+      el.style.transform = 'translate(-50%, -50%) translate(' + dx + '%, ' + dy + '%) rotate(' + angle.toFixed(2) + 'deg)';
+      el.style.zIndex = String(Math.round((1 - Math.abs(t)) * 100) + 1);
+      el.style.opacity = (0.78 + 0.22 * (1 - Math.abs(t))).toFixed(3);
+    }
+  }
   function renderWait(s, syncing) {
     var seat = P.seat || s.seat || 0;
     var players = (s.players || []).slice().sort(function (a, b) { return a.seat - b.seat; });
     var count = s.playerCount || players.length || 0;
     var maxP = s.maxPlayers || 20;
-    $('waitSeat').textContent = (seat || '-') + ' 号';
-    $('waitName').textContent = s.name || P.name || '';
-    $('waitCount').textContent = count + ' / ' + maxP + ' 人';
+    if ($('waitSeat')) $('waitSeat').textContent = seat > 0 ? seat + ' 号' : '— 号';
+    if ($('waitName')) $('waitName').textContent = s.name || P.name || '';
+    if ($('waitCount')) $('waitCount').innerHTML = '<b>' + count + '</b><span>/ ' + maxP + '</span>';
     var bar = $('waitProgressBar');
     if (bar) bar.style.width = (maxP > 0 ? Math.min(100, Math.round(count / maxP * 100)) : 0) + '%';
-    $('waitHint').textContent = syncing ? '正在同步你的身份牌…' : '上帝正在准备本局身份牌，请稍候';
-    $('waitFoot').textContent = syncing ? '请稍候，身份牌同步后会自动亮起' : '发牌后身份牌会自动亮起 3 秒，也可随时轻触牌面查看';
-    var roster = $('waitRoster');
-    if (roster) {
-      if (!players.length) {
-        roster.innerHTML = '<span class="wait-roster-empty">等待其他玩家入座…</span>';
-      } else {
-        roster.innerHTML = players.map(function (p) {
-          var me = p.seat === seat;
-          return '<span class="wait-player' + (me ? ' me' : '') + (p.isBot ? ' bot' : '') + '">' +
-            '<b>' + p.seat + '</b>' + esc(p.name) + (me ? '<em>你</em>' : '') + '</span>';
-        }).join('');
-      }
-    }
+    if ($('waitHint')) $('waitHint').textContent = syncing ? '同步身份牌…' : '已入座';
+    renderDeck(count);
+    renderRoster(players, seat, count, maxP);
   }
   function setJoinError(msg) {
     var el = $('joinError');
@@ -192,6 +231,11 @@
 
   function tryRejoin() {
     WWApi.join(P.roomId, P.name, P.token).then(function (j) {
+      if (j && j.ok && (j.you === 'god' || j.god)) {
+        if (j.playerToken) P.token = j.playerToken;
+        becomeGod();
+        return;
+      }
       if (j && j.ok && j.playerToken) {
         P.seat = j.seat || P.seat;
         enterRoom();
@@ -213,6 +257,22 @@
     $('pNameText').textContent = P.name || '';
     setNet('ok');
     startPolling();
+  }
+
+  /* 上帝把身份转让给当前玩家：旧 playerToken 已升级为 godToken，存好上帝凭证并跳到上帝端 */
+  function hostUrlFor(room) {
+    var p = window.location.pathname;
+    if (/\/players(?:\/index\.html|\/)?$/.test(p)) p = p.replace(/\/players(?:\/index\.html|\/)?$/, '/host/');
+    else if (/\/play\.html$/.test(p)) p = p.replace(/\/play\.html$/, '/host/');
+    else p = p.replace(/[^/]*$/, '') + 'host/';
+    return p + '?room=' + encodeURIComponent(room);
+  }
+  function becomeGod() {
+    if (!P.roomId || !P.token) return;
+    try { localStorage.setItem('ww_host_v1', JSON.stringify({ roomId: P.roomId, godToken: P.token })); } catch (e) {}
+    clearSaved();
+    stopPolling();
+    window.location.href = hostUrlFor(P.roomId);
   }
 
   /* 上帝重开房间：旧房间返回 room_moved 后，用原昵称自动入座新房间 */
@@ -259,6 +319,81 @@
     }, function () { failFollow({ error: 'network' }); });
   }
 
+  /* ---------------- 修改房间号 ---------------- */
+  function setEditRoomError(msg) {
+    var el = $('editRoomError');
+    if (!el) return;
+    if (!msg) { el.classList.add('hidden'); el.textContent = ''; return; }
+    el.textContent = msg; el.classList.remove('hidden');
+  }
+  function openEditRoom() {
+    if (!P.roomId || P.roomSwitching) return;
+    var inp = $('editRoomInput');
+    if (!inp) return;
+    inp.value = P.roomId;
+    setEditRoomError('');
+    var btn = $('btnEditRoomOk'); if (btn) { btn.disabled = false; btn.textContent = '进入房间'; }
+    $('roomEditModal').classList.remove('hidden');
+    setTimeout(function () { try { inp.focus(); inp.select(); } catch (e) {} }, 40);
+  }
+  function closeEditRoom() {
+    var m = $('roomEditModal');
+    if (m) m.classList.add('hidden');
+  }
+  function submitEditRoom() {
+    if (P.roomSwitching) return;
+    var room = normRoom($('editRoomInput').value);
+    if (room.length !== 4) { setEditRoomError('房间号是 4 位数字'); return; }
+    if (room === P.roomId) { setEditRoomError('已是当前房间'); return; }
+    var btn = $('btnEditRoomOk');
+    var oldRoom = P.roomId;
+    var name = P.name || $('joinNameInput').value.trim();
+    if (!name) { fillRandomNick(); name = $('joinNameInput').value.trim(); }
+    P.roomSwitching = true;
+    if (btn) { btn.disabled = true; btn.textContent = '进入中…'; }
+    setEditRoomError('');
+    function finishFail(j) {
+      P.roomSwitching = false;
+      if (btn) { btn.disabled = false; btn.textContent = '进入房间'; }
+      setEditRoomError(j && j.error === 'room_moved' && j.roomId
+        ? ('房间已更换为 ' + normRoom(j.roomId) + '，请重新输入')
+        : joinErr(j));
+    }
+    function tryJoin(nm, tries) {
+      WWApi.join(room, nm, '').then(function (j) {
+        if (j && j.ok && j.playerToken) {
+          P.roomSwitching = false;
+          if (btn) { btn.disabled = false; btn.textContent = '进入房间'; }
+          closeEditRoom();
+          P.roomEpoch++;
+          stopPolling();
+          if (P.autoTimer) { clearTimeout(P.autoTimer); P.autoTimer = null; }
+          try { localStorage.removeItem('ww_player_v1_' + oldRoom); } catch (e) {}
+          P.roomId = room;
+          P.token = j.playerToken; P.seat = j.seat; P.name = nm;
+          P.version = null; P.state = null; P.failCount = 0;
+          P.lastRoleKey = ''; P.shownRoleKey = ''; P.lastStatus = ''; P.lastRound = 0; P.lastPlayedAt = null;
+          P.flipped = false; P.lastDead = false;
+          $('joinNameInput').value = nm;
+          $('joinRoomInput').value = room;
+          if ($('roomLockedCode')) $('roomLockedCode').textContent = room;
+          setRoomLocked(true);
+          savePlayer();
+          enterRoom();
+          toast('已进入房间 ' + room, 2200);
+          return;
+        }
+        if (j && j.error === 'name_taken' && tries < 3) {
+          fillRandomNick(nm, true);
+          var alt = $('joinNameInput').value.trim();
+          if (alt && alt !== nm) { tryJoin(alt, tries + 1); return; }
+        }
+        finishFail(j);
+      }, function () { finishFail({ error: 'network' }); });
+    }
+    tryJoin(name, 0);
+  }
+
   /* ---------------- 轮询 ---------------- */
   function pollDelayFor(fails) {
     var base = (window.WW_CONFIG && WW_CONFIG.POLL_MS) || 1200;
@@ -273,11 +408,15 @@
     if (P.polling || !P.roomId || !P.token) return;
     if (document.hidden) return;
     P.polling = true;
+    var epoch = P.roomEpoch;
+    var pollRoom = P.roomId;
     // 网络恢复后拉一次全量状态（不带版本号）
     var useVersion = P.failCount > 0 ? undefined : P.version;
     WWApi.state(P.roomId, P.token, useVersion).then(function (j) {
       P.polling = false;
+      if (epoch !== P.roomEpoch || pollRoom !== P.roomId) return;
       if (j && j.ok) {
+        if (j.you === 'god') { becomeGod(); return; }
         P.failCount = 0;
         setNet('ok');
         if (j.room) {
@@ -432,6 +571,32 @@
       setRoomLocked(false);
       setTimeout(function () { try { $('joinRoomInput').focus(); $('joinRoomInput').select(); } catch (e) {} }, 30);
     });
+    var editBtn = $('btnEditRoom');
+    if (editBtn) editBtn.addEventListener('click', openEditRoom);
+    if ($('btnRoster')) $('btnRoster').addEventListener('click', openRoster);
+    if ($('btnRosterBack')) $('btnRosterBack').addEventListener('click', closeRoster);
+    if ($('rosterScreen')) {
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape' && !$('rosterScreen').classList.contains('hidden')) closeRoster();
+      });
+    }
+    var editModal = $('roomEditModal');
+    if (editModal) {
+      editModal.addEventListener('click', function (ev) { if (ev.target === editModal) closeEditRoom(); });
+    }
+    if ($('btnEditRoomClose')) $('btnEditRoomClose').addEventListener('click', closeEditRoom);
+    if ($('btnEditRoomCancel')) $('btnEditRoomCancel').addEventListener('click', closeEditRoom);
+    if ($('btnEditRoomOk')) $('btnEditRoomOk').addEventListener('click', submitEditRoom);
+    if ($('editRoomInput')) {
+      $('editRoomInput').addEventListener('input', function () {
+        this.value = String(this.value || '').replace(/[^0-9]/g, '').slice(0, 4);
+        setEditRoomError('');
+      });
+      $('editRoomInput').addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter') { ev.preventDefault(); submitEditRoom(); }
+        if (ev.key === 'Escape') closeEditRoom();
+      });
+    }
     $('idCard').addEventListener('click', tapCard);
     $('idCard').addEventListener('keydown', function (ev) {
       if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); tapCard(); }

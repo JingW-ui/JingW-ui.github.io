@@ -12,8 +12,8 @@
   <title>狼人杀 · 上帝端</title>
   <link rel="manifest" href="manifest.json?v=20261227a">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="css/base.css?v=20261231a">
-  <link rel="stylesheet" href="css/host.css?v=20261231f">
+  <link rel="stylesheet" href="css/base.css?v=20261231c">
+  <link rel="stylesheet" href="css/host.css?v=20261231j">
 </head>
 <body class="host-body">
   <header class="topbar">
@@ -48,12 +48,11 @@
     </div>
   </section>
 
-  <!-- ② 大厅：全屏二维码 + 入座名单 -->
+  <!-- ② 大厅：超大二维码为唯一视觉中心 + 精简入座信息 -->
   <section id="lobbyScreen" class="screen hidden">
     <div class="lobby-wrap">
       <div class="lobby-qr-head">
         <span id="lobbyEyebrow" class="lobby-eyebrow">扫码入座</span>
-        <button id="btnQrToggle" type="button" class="link-btn qr-toggle">收起</button>
       </div>
       <div class="shuffle-stage" aria-hidden="true">
         <img class="scard" src="assets/cards/back.webp" alt="" style="--i:0;--split:-1;--lane:-1.5">
@@ -66,29 +65,14 @@
         <img class="scard" src="assets/cards/back.webp" alt="" style="--i:7;--split:1;--lane:1.5">
       </div>
       <div class="qr-box"><div id="qrTarget" class="qr-code"></div></div>
-      <div class="lobby-code">
-        <button id="roomCodeText" type="button" class="room-code" title="点击复制房间号">----</button>
+      <div class="lobby-meta">
+        <button id="roomCodeText" type="button" class="lobby-room" title="点击复制房间号">----</button>
+        <span class="lobby-sep" aria-hidden="true"></span>
+        <span class="lobby-seated">已入座 <b id="playerCountText">0 / 12</b></span>
+        <span id="roomStatusText" class="lobby-status"></span>
       </div>
-      <div class="lobby-copy-row">
-        <button id="btnCopyCode" type="button" class="link-btn">复制房间号</button>
-        <button id="btnCopyLink" type="button" class="link-btn">复制邀请链接</button>
-      </div>
-      <div class="lobby-count">
-        <span id="playerCountText">0 / 12</span>
-        <span id="roomStatusText"></span>
-        <button id="btnLockToggle" type="button" class="link-btn lobby-lock">锁定房间</button>
-      </div>
-      <div class="lobby-bots">
-        <button id="btnAddBot" type="button" class="link-btn lobby-bot-btn">＋ 添加人机</button>
-        <button id="btnFillBots" type="button" class="link-btn lobby-bot-btn">补到 12 人</button>
-        <button id="btnClearBots" type="button" class="link-btn lobby-bot-btn hidden">清空人机</button>
-      </div>
-      <p id="botHint" class="lobby-bot-hint hidden"></p>
-      <div id="lobbyPlayers" class="lobby-players"></div>
-      <button id="lobbyBoardBtn" type="button" class="lobby-board lobby-board-btn">
-        <span id="lobbyBoardText"></span>
-        <em>调整板子 ›</em>
-      </button>
+      <div class="lobby-progress" aria-hidden="true"><i id="lobbyProgressBar"></i></div>
+      <button id="btnLobbyManage" type="button" class="lobby-manage-btn">名单与管理 ›</button>
     </div>
     <div class="lobby-foot">
       <p id="startHint" class="hint"></p>
@@ -96,6 +80,33 @@
       <button id="btnStart" class="btn big block">开始发牌</button>
     </div>
   </section>
+
+  <!-- 大厅名单与管理弹层 -->
+  <div id="lobbyManageModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="lobbyManageTitle">
+    <div class="modal-card sheet-card">
+      <div class="modal-head">
+        <h2 id="lobbyManageTitle">名单与管理</h2>
+        <button id="lobbyManageClose" class="icon-btn" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-body lobby-manage-body">
+        <div class="lobby-sec-head"><span>入座名单</span><span class="lobby-sec-tip">点击座位可移出</span></div>
+        <div id="lobbyPlayers" class="lobby-players"></div>
+        <p id="botHint" class="lobby-bot-hint hidden"></p>
+        <button id="lobbyBoardBtn" type="button" class="lobby-board lobby-board-btn">
+          <span id="lobbyBoardText"></span>
+          <em>调整板子 ›</em>
+        </button>
+        <div class="lobby-bots">
+          <button id="btnLockToggle" type="button" class="link-btn lobby-bot-btn lobby-lock">锁定房间</button>
+          <button id="btnAddBot" type="button" class="link-btn lobby-bot-btn">＋ 添加人机</button>
+          <button id="btnFillBots" type="button" class="link-btn lobby-bot-btn">补到 12 人</button>
+          <button id="btnClearBots" type="button" class="link-btn lobby-bot-btn hidden">清空人机</button>
+          <button id="btnTransferGod" type="button" class="link-btn lobby-bot-btn">转让上帝</button>
+          <button id="btnCopyLink" type="button" class="link-btn lobby-bot-btn">复制邀请链接</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- ③ 上帝提词台 -->
   <section id="playScreen" class="screen hidden">
@@ -308,6 +319,20 @@
     </div>
   </div>
 
+  <!-- 转让上帝 -->
+  <div id="transferModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="transferTitle">
+    <div class="modal-card sheet-card">
+      <div class="modal-head">
+        <h2 id="transferTitle">转让上帝</h2>
+        <button id="transferClose" class="icon-btn" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-body transfer-body">
+        <p id="transferTip" class="transfer-tip">选择接任上帝的真人玩家；确认后你将变成玩家，坐到对方原来的座位，对方设备会自动切到上帝端。</p>
+        <div id="transferList" class="transfer-list"></div>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast hidden"></div>
 
   <script src="js/config.js?v=20261224g"></script>
@@ -317,7 +342,8 @@
   <script src="js/audio.js?v=20261224j"></script>
   <script src="js/qrcode-generator.js?v=20261224g"></script>
   <script src="js/gallery.js?v=20261224g"></script>
-  <script src="js/host.js?v=20261231f"></script>
+  <script src="js/host.js?v=20261231i"></script>
   <script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.)/.test(location.hostname))) { addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }</script>
 </body>
 </html>
+
