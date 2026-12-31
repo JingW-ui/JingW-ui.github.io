@@ -24,7 +24,7 @@
 | FastCutPro | 长视频快速浏览、关键帧打点与批量截取 | [PI-MAPP](https://github.com/JingW-ui/PI-MAPP) |
 | ToLive（Windows） | 把运动相机视频变成手机相册可长按播放的动态照片 | [ToLive](https://github.com/JingW-ui/ToLive) |
 | ToLive（Android） | 同上，Android 10+ 移动端 | [ToLive](https://github.com/JingW-ui/ToLive) |
-| 狼人杀·面杀版 | 面杀专用 Flutter 安卓 App：上帝提词台与玩家身份牌（v1.6.2 正式版） | [werewolf-flutter](https://github.com/JingW-ui/werewolf-flutter) |
+| 狼人杀·面杀版 | 面杀专用 Flutter 安卓 App：上帝提词台与玩家身份牌（v1.6.3 正式版） | [werewolf-flutter](https://github.com/JingW-ui/werewolf-flutter) |
 | UP主解析 | B 站 UP 主创作画像、字幕提取与本地离线转写、弹幕分析与音乐库（Android 7.0+，[官网](https://jingw-ui.github.io/bilibili-up-insight/)） | [bilibili-up-insight](https://github.com/JingW-ui/bilibili-up-insight) |
 | OpenJobAutofill | AI 辅助、隐私优先的网申表单自动填写浏览器扩展 | [OpenJobAutofill](https://github.com/JingW-ui/OpenJobAutofill) |
 

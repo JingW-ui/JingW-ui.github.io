@@ -252,6 +252,7 @@
     $('btnMore').classList.toggle('hidden', lobby);
     var quickNext = $('btnQuickNext');
     if (quickNext) quickNext.classList.toggle('hidden', r.status !== 'playing');
+    $('btnMuteTop').classList.toggle('hidden', r.status !== 'playing');
     $('topRoomCode').textContent = lobby ? '' : '房间 ' + H.roomId;
     $('topRoomCode').classList.toggle('hidden', lobby);
     if (lobby) renderLobby(); else renderPlay();
@@ -357,7 +358,6 @@
   function renderPlay() {
     var r = H.room;
     var finished = r.status === 'finished';
-    $('ambientBar').classList.toggle('hidden', finished);
     $('flowHint').classList.toggle('hidden', finished);
     if (finished) {
       H.narrating = false;
@@ -774,18 +774,12 @@
   }
 
   function renderAmbient() {
-    var amb = WWAudio.currentAmbient();
-    var btns = document.querySelectorAll('#ambientBar .amb-btn');
-    for (var i = 0; i < btns.length; i++) {
-      var k = btns[i].getAttribute('data-amb');
-      if (k === 'night') btns[i].classList.toggle('active', amb === 'night_ambience');
-      else if (k === 'day') btns[i].classList.toggle('active', amb === 'day_ambient');
-      else if (k === 'mute') {
-        var m = WWAudio.isMuted();
-        btns[i].classList.toggle('active', m);
-        btns[i].textContent = m ? '已静音' : '静音';
-      }
-    }
+    var m = WWAudio.isMuted();
+    var b = $('btnMuteTop');
+    if (!b) return;
+    b.classList.toggle('muted', m);
+    b.setAttribute('aria-label', m ? '取消静音' : '静音');
+    b.title = m ? '取消静音' : '静音';
   }
 
   function renderSeatsModal() {
@@ -1874,6 +1868,7 @@
     $('btnSettingsTop').classList.add('hidden');
     $('btnMore').classList.add('hidden');
     $('btnQuickNext').classList.add('hidden');
+    $('btnMuteTop').classList.add('hidden');
     $('netBadge').classList.add('hidden');
     $('topRoomCode').classList.add('hidden');
   }
@@ -2330,11 +2325,9 @@
     var reopen2 = $('btnReopen2');
     if (reopen2) reopen2.addEventListener('click', doReopen);
 
-    $('ambientBar').addEventListener('click', function (ev) {
-      var b = ev.target.closest('button[data-amb]'); if (!b) return;
-      var k = b.getAttribute('data-amb');
+    $('btnMuteTop').addEventListener('click', function () {
       WWAudio.unlock();
-      if (k === 'mute') WWAudio.toggleMute();
+      WWAudio.toggleMute();
       renderAmbient();
     });
 
