@@ -162,6 +162,27 @@
     return set;
   }
 
+  function actionHint(action) {
+    if (action === 'wolf') return '请选择你要刀的玩家';
+    if (action === 'wolf_child') return '请选择一名玩家作为你的榜样';
+    if (action === 'seer') return '请选择你要查验的玩家或对象';
+    if (action === 'witch') return '请选择是否使用解药或毒药';
+    if (action === 'guard') return '请选择今晚你要守护的玩家';
+    if (action === 'knight') return '可选择是否发动决斗，并指定一名玩家';
+    if (action === 'speak') return '按顺序依次发言，说明你的判断和怀疑';
+    if (action === 'vote') return '所有存活玩家同时投票，放逐一名玩家';
+    return '';
+  }
+  function actionNarr(action) {
+    if (action === 'wolf') return 'wolf_action';
+    if (action === 'wolf_child') return 'wolf_child_action';
+    if (action === 'seer') return 'seer_action';
+    if (action === 'witch') return 'witch_action';
+    if (action === 'guard') return 'guard_action';
+    if (action === 'knight') return 'knight_action';
+    return '';
+  }
+
   function buildSteps(counts, game, players) {
     counts = counts || {};
     var g = game || initial(counts);
@@ -170,7 +191,10 @@
     steps.push({ key: 'night_close', text: '天黑请闭眼', narr: 'night_close', phase: 'night' });
 
     function addRole(role, openKey, closeKey, action, label) {
-      steps.push({ key: 'open:' + role, role: role, action: action, text: label + '请睁眼', narr: openKey, phase: 'night' });
+      steps.push({
+        key: 'open:' + role, role: role, action: action, text: label + '请睁眼',
+        sub: actionHint(action), narr: openKey, actionNarr: actionNarr(action), phase: 'night'
+      });
       steps.push({ key: 'close:' + role, role: role, text: label + '请闭眼', narr: closeKey, phase: 'night' });
     }
 
@@ -202,11 +226,14 @@
 
     // 天亮结算与昨晚结果合并为同一屏，由天亮面板展示并在播报时连读
     steps.push({ key: 'day_break', text: '天亮了', narr: 'day_break', phase: 'day' });
-    steps.push({ key: 'speak', text: '请发言', narr: 'speak', phase: 'day' });
+    steps.push({ key: 'speak', action: 'speak', text: '请发言', sub: actionHint('speak'), narr: 'speak', phase: 'day' });
     if ((counts.knight || 0) > 0) {
-      steps.push({ key: 'knight_duel', role: 'knight', action: 'knight', text: '骑士可发动决斗', narr: 'knight_duel', phase: 'day' });
+      steps.push({
+        key: 'knight_duel', role: 'knight', action: 'knight', text: '骑士可发动决斗',
+        sub: actionHint('knight'), narr: 'knight_duel', actionNarr: actionNarr('knight'), phase: 'day'
+      });
     }
-    steps.push({ key: 'vote', text: '请投票', narr: 'vote', phase: 'day' });
+    steps.push({ key: 'vote', action: 'vote', text: '请投票', sub: actionHint('vote'), narr: 'vote', phase: 'day' });
     return steps;
   }
 

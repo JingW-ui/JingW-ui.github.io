@@ -71,11 +71,11 @@
 .shuffle-stage {
   display: none;
   position: relative;
-  width: min(54vw, 220px);
-  height: min(42vw, 170px);
+  width: min(58vw, 232px);
+  height: min(46vw, 184px);
   align-items: center;
   justify-content: center;
-  overflow: hidden;
+  overflow: visible;
   flex: none;
 }
 .lobby-wrap.shuffling .shuffle-stage { display: flex; }
@@ -83,38 +83,38 @@
 .lobby-wrap.shuffling .qr-toggle { display: none; }
 .scard {
   position: absolute;
-  width: 44px;
-  height: 64px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #161616;
-  border: 1px solid #6b6b6b;
-  border-radius: 8px;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
-  color: var(--muted);
-  font-size: 22px;
-  font-weight: 700;
+  width: 48px;
+  height: 73px;
+  object-fit: cover;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.65);
   opacity: 0;
+  transform-origin: 50% 60%;
 }
 .lobby-wrap.shuffling .scard {
-  animation: shuffleCard 0.85s ease-in-out infinite alternate;
-  animation-delay: calc(var(--i) * -0.12s);
+  animation: riffleCard 0.93s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  animation-delay: calc(var(--i) * -0.03s);
 }
-@keyframes shuffleCard {
-  0% {
-    opacity: 0.95;
-    transform: translate(calc((var(--i) - 2) * -16px), 0) rotate(calc((var(--i) - 2) * -6deg));
-  }
-  45% {
+@keyframes riffleCard {
+  0%, 100% {
     opacity: 1;
-    transform: translate(calc((var(--i) - 2) * 34px), -12px) rotate(calc((var(--i) - 2) * 15deg));
+    transform: translate(calc((var(--i) - 3.5) * 1.6px), calc((var(--i) - 3.5) * -1.2px)) rotate(0deg);
   }
-  100% {
-    opacity: 0.9;
-    transform: translate(calc((var(--i) - 2) * 30px), 10px) rotate(calc((var(--i) - 2) * 22deg));
+  24% {
+    opacity: 1;
+    transform: translate(calc(var(--split) * 58px + var(--lane) * 5px), calc(var(--lane) * -4px)) rotate(calc(var(--split) * 15deg));
+  }
+  50% {
+    opacity: 1;
+    transform: translate(calc(var(--split) * -20px + var(--lane) * 8px), calc(var(--lane) * -6px)) rotate(calc(var(--split) * -7deg));
+  }
+  76% {
+    opacity: 1;
+    transform: translate(calc(var(--split) * -56px + var(--lane) * 5px), calc(var(--lane) * 5px)) rotate(calc(var(--split) * -15deg));
   }
 }
+.shuffle-again { margin-top: -4px; font-size: 13px; color: var(--text); border: 1px solid var(--line-2); border-radius: 999px; padding: 5px 14px; }
 .qr-code { width: 100%; height: 100%; }
 .qr-code svg { width: 100%; height: 100%; display: block; }
 .lobby-code { display: flex; align-items: baseline; justify-content: center; gap: 12px; }
@@ -293,6 +293,17 @@
 }
 .director.has-panel .cue-card { min-height: 0; padding: 2px 0 8px; }
 .director.has-panel .cue-text { font-size: clamp(28px, 8vw, 40px); }
+.cue-sub {
+  margin-top: 12px;
+  font-size: clamp(15px, 4.4vw, 19px);
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  text-align: center;
+}
+.cue-sub.hidden { display: none; }
+.director.has-panel .cue-sub { margin-top: 8px; font-size: 14px; }
 
 /* 夜间的目标选择 / 记录面板 */
 .action-panel {
@@ -451,24 +462,24 @@
   flex: none;
 }
 .amb-btn {
-  min-width: 168px;
-  padding: 10px 18px;
-  border-radius: 10px;
+  min-width: 124px;
+  padding: 9px 18px;
+  border-radius: 999px;
   border: 1px solid var(--line-2);
-  background: #0a0a0a;
-  color: var(--text);
-  font-size: 14px;
+  background: #0e0e0e;
+  color: var(--muted);
+  font-size: 13px;
   font-weight: 500;
   cursor: pointer;
   line-height: 1.2;
   white-space: nowrap;
-  transition: opacity 0.1s ease, border-color 0.1s ease;
+  transition: opacity 0.1s ease, border-color 0.1s ease, color 0.1s ease;
 }
 .amb-btn:active { opacity: 0.7; }
 .amb-btn.active {
-  background: var(--text);
-  border-color: var(--text);
-  color: #000;
+  background: #1c1c1c;
+  border-color: rgba(255, 255, 255, 0.45);
+  color: var(--text);
   font-weight: 600;
 }
 

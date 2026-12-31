@@ -35,7 +35,7 @@
     gameFresh: false,         // 服务端尚无 game 时，本地先初始化并在渲染后补同步
     qrCollapsed: false,       // 大厅二维码是否收起（人多时自动收起）
     qrTouched: false,         // 用户是否手动操作过二维码折叠
-    autoNarrate: true,        // 自动播报（默认开启，可随时关闭）
+    autoNarrate: false,       // 自动播报（默认关闭，由上帝手动点击「播报」）
     narrating: false,         // 当前是否正在播报
     narrToken: 0,             // 播报序号：切步/停止后丢弃旧回调
     lastStepKey: '',          // 上一步提词 key，用于轻微淡入过渡
@@ -321,6 +321,11 @@
     $('btnStart').disabled = reasons.length > 0 || H.shuffling;
     $('btnStart').textContent = H.shuffling ? '洗牌中…' : '开始发牌';
     $('startHint').textContent = reasons.join('；') || (H.shuffleJustFinished && !H.shuffling ? '牌堆已洗好，点击「开始发牌」' : '');
+    var again = $('btnShuffleAgain');
+    if (again) {
+      again.classList.toggle('hidden', !(H.shuffleJustFinished && !H.shuffling));
+      again.disabled = !!H.shuffling;
+    }
   }
 
   function finishRosterHtml(r) {
@@ -348,6 +353,8 @@
       $('roleMeta').classList.add('hidden');
       $('roleMeta').textContent = '';
       $('cueText').textContent = r.winner === 'wolf' ? '狼人胜利' : '好人胜利';
+      var winSub = $('cueSub');
+      if (winSub) { winSub.textContent = ''; winSub.classList.add('hidden'); }
       $('cueActions').classList.add('hidden');
       $('btnPrev').classList.add('hidden');
       $('finishActions').classList.remove('hidden');
@@ -368,6 +375,11 @@
     $('flowHint').classList.toggle('hidden', minimal);
     $('flowHint').textContent = '流程设置';
     $('cueText').textContent = st.text;
+    var subEl = $('cueSub');
+    if (subEl) {
+      subEl.textContent = st.sub || '';
+      subEl.classList.toggle('hidden', !st.sub);
+    }
     var seatsLine = minimal ? '' : roleSeatsText(st, g, flowPlayers());
     var metaEl = $('roleMeta');
     metaEl.textContent = minimal ? '精简模式 · 只发牌与提词，不记牌' : seatsLine;
@@ -1275,7 +1287,13 @@
       }
       return items;
     }
-    return st.narr ? [{ narr: st.narr }] : [];
+    if (!st.narr) return [];
+    var items = [{ narr: st.narr }];
+    if (st.actionNarr) {
+      items.push({ wait: 220 });
+      items.push({ narr: st.actionNarr });
+    }
+    return items;
   }
   function updateNarrButton() {
     var btn = $('btnNarr');
@@ -1381,7 +1399,7 @@
         H.shuffleJustFinished = true;
         renderAll();
       }
-    }, 1800);
+    }, 2800);
   }
 
   function doReset() {
@@ -1844,6 +1862,9 @@
     roomCodeInput.addEventListener('input', function () { this.value = this.value.replace(/\D/g, '').slice(0, 4); });
     roomCodeInput.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') doCreate(); });
     $('btnStart').addEventListener('click', doStart);
+    $('btnShuffleAgain').addEventListener('click', function () {
+      if (H.shuffleJustFinished && !H.shuffling) startLobbyShuffle();
+    });
     $('btnCopyLink').addEventListener('click', copyLink);
     $('btnCopyCode').addEventListener('click', copyCode);
     $('roomCodeText').addEventListener('click', copyCode);
@@ -2094,7 +2115,7 @@
   }
 
   function init() {
-    try { H.autoNarrate = localStorage.getItem('ww_auto_narr') !== '0'; } catch (e) { H.autoNarrate = true; }
+    try { H.autoNarrate = localStorage.getItem('ww_auto_narr') === '1'; } catch (e) { H.autoNarrate = false; }
     bindEvents();
     var saved = null;
     try { saved = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch (e) { saved = null; }
