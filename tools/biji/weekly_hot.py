@@ -515,8 +515,8 @@ def merge_day(payload: dict, day: dict) -> dict:
                     break
     else:
         week_manual = {}
-        for day_iso in sorted(payload.get("days", {})):
-            prev_day = payload["days"].get(day_iso) or {}
+        for prev_iso in sorted(payload.get("days", {})):
+            prev_day = payload["days"].get(prev_iso) or {}
             for it in prev_day.get("github") or []:
                 if isinstance(it, dict) and it.get("summary_source") == "manual" and it.get("summary"):
                     week_manual[it.get("name")] = it
